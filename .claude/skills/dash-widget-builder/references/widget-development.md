@@ -177,7 +177,8 @@ can communicate via pub/sub events (see Section 6).
 ```javascript
 // MyWidget.js
 import React, { useState, useEffect, useContext } from "react";
-import { Widget, Panel, Heading, SubHeading } from "@trops/dash-react";
+import { Panel, Heading, SubHeading } from "@trops/dash-react";
+import { Widget } from "@trops/dash-core";
 import { ThemeContext } from "@trops/dash-react";
 
 export const MyWidget = ({
@@ -224,36 +225,36 @@ standard widget chrome (drag handle, resize, etc.) and passes through framework 
 Import all UI components from `@trops/dash-react`:
 
 ```javascript
+// Widget comes from @trops/dash-core; everything you render from dash-react.
+// Each component's exact props: references/dash-react-components.md.
+import { Widget } from "@trops/dash-core";
 import {
-    Widget,
     Panel,
+    PanelHeader,
     DashPanel,
     Heading,
     SubHeading,
+    SubHeading2,
+    Paragraph,
+    Caption,
     Button,
+    Button2,
     ButtonIcon,
     InputText,
     Menu,
     MenuItem,
     Toggle,
-    Modal,
-    Notification,
-    SlidePanelOverlay,
     Tag,
-    CodeEditor,
+    StatusBadge,
+    ListRow,
+    DataList,
+    EmptyState,
+    Skeleton,
+    AlertBanner,
     CodeRenderer,
     Container,
     LayoutContainer,
-    Header,
-    SubHeader,
-    Footer,
-    MainLayout,
     MainSection,
-    MainContent,
-    ErrorBoundary,
-    ErrorMessage,
-    Text,
-    Draggable,
 } from "@trops/dash-react";
 ```
 
@@ -266,7 +267,7 @@ import {
     <Panel>
         <Heading title={title} />
         <SubHeading title={subtitle} />
-        <Text>Some content here</Text>
+        <Paragraph text="Some content here" />
     </Panel>
 </Widget>
 ```
@@ -627,7 +628,8 @@ between widgets.
 
 ```javascript
 // UI components — ALWAYS from @trops/dash-react
-import { Panel, Button, Heading, Widget } from "@trops/dash-react";
+import { Panel, Button, Heading } from "@trops/dash-react";
+import { Widget } from "@trops/dash-core";
 import { ThemeContext } from "@trops/dash-react";
 import { FontAwesomeIcon } from "@trops/dash-react";
 

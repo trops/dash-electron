@@ -15,6 +15,15 @@ export {
     validateComponentReferences,
     validateProviderCredentials,
 } from "./widgetCodeValidator";
+export {
+    validateComponentProps,
+    dashReactImports,
+} from "./componentPropsCheck";
+export {
+    buildWidgetGuide,
+    GUIDE_LIMIT,
+    bytes as guideBytes,
+} from "./widgetGuide";
 export { evaluateScorecard } from "./composer/scorecardChecks";
 export {
     MCP_KNOWN_TOOLS,

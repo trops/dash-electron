@@ -201,6 +201,9 @@ npm run test:jest
 # The main-process copy of the Widget Builder's checks (the Dash team's
 # Checker) must match src/AiAssistant.
 node scripts/build-widget-checks.js --check
+# The Widget Builder's generated props and the skill's props table must match
+# the dash-react just installed (DASH-201).
+node scripts/build-widget-guide-data.js --check
 
 # 6. The widget loader/registry integration suite runs in dash-core's CI
 #    (scripts/testWidgetIntegration.cjs there, since v0.1.819).

@@ -176,12 +176,20 @@ describe("dash-widget-builder skill — credential example is hooks-first", () =
 });
 
 describe("dash-widget-builder skill — dash-react prop names", () => {
-    test("Heading, Button and EmptyState use title (not text / message)", () => {
-        expect(dashReactRef).toMatch(/<Heading title="\.\.\."/);
-        expect(dashReactRef).toMatch(/<Button title="\.\.\."/);
-        expect(dashReactRef).toMatch(/<EmptyState title="\.\.\."/);
-        expect(dashReactRef).toMatch(/NEVER `text=`/);
-        expect(dashReactRef).toMatch(/NEVER `message=`/);
+    // DASH-201: the table is generated from dash-react (widgetGuideData.test.js
+    // holds it and every snippet to it), not written by hand.
+    test("the props table is generated, with each component's real label prop", () => {
+        expect(dashReactRef).toMatch(/generated from dash-react's own code/);
+        const row = (name) =>
+            (dashReactRef.match(
+                new RegExp(`^\\| \`${name}\` +\\|([^|]*)\\|`, "m")
+            ) || [])[1] || "";
+        expect(row("Heading")).toMatch(/\btitle\b/);
+        expect(row("Button")).toMatch(/\btitle\b/);
+        expect(row("EmptyState")).toMatch(/\btitle\b/);
+        expect(row("EmptyState")).toMatch(/\bdescription\b/);
+        expect(row("Tag")).toMatch(/\btext\b/);
+        expect(row("Tag")).not.toMatch(/\btitle\b/);
     });
 });
 
