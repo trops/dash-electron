@@ -118,6 +118,13 @@ if (require("electron-squirrel-startup")) app.quit();
 // live at {asar}.unpacked/ (e.g., app-arm64.asar.unpacked/).
 // esbuild's require.resolve() returns an asar-internal path that spawn()
 // can't execute, so we point ESBUILD_BINARY_PATH to the unpacked binary.
+//
+// It stays process-wide (DASH-188): esbuild has no per-call binary option and
+// reads ESBUILD_BINARY_PATH from process.env once, when its module first
+// loads (lib/main.js keeps it in a module-scope variable), and dash-core's
+// widget compiler loads esbuild lazily. Bots never inherit it: dash-core's
+// runEnv() drops it (and ELECTRON_*) from the environment of every bot
+// command, command check, repo check and setup command.
 if (!process.env.ESBUILD_BINARY_PATH) {
     const appPath = app.getAppPath();
     if (appPath.endsWith(".asar")) {
