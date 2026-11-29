@@ -45,6 +45,8 @@ jest.mock("@trops/dash-core", () => {
                       "panel"
                   );
         },
+        // DASH-175: the dock also hosts the Jobs rail panel.
+        JobsRailPanel: () => null,
     };
 });
 

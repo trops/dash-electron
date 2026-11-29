@@ -37,11 +37,16 @@ describe("AssistantDock — the AI Assistant panel is retired (create-entry 5e-2
         assert.doesNotMatch(src, /wand-magic-sparkles/);
         assert.doesNotMatch(src, /"AI Assistant"/);
     });
-    it("the rail is Bots only — no Create button (Phase 2a)", () => {
+    it("the rail is Bots then Jobs — no Create button (Phase 2a, DASH-175)", () => {
         assert.doesNotMatch(src, /railButton\("create"/);
         assert.match(src, /railButton\(\s*"bots",\s*"robot"/);
-        // The one rail button.
-        assert.equal(src.split("railButton(").length - 1, 1);
+        // Two rail buttons: Bots, and Jobs below it.
+        assert.equal(src.split("railButton(").length - 1, 2);
+        assert.ok(
+            src.search(/railButton\(\s*"jobs"/) >
+                src.search(/railButton\(\s*"bots"/),
+            "Jobs sits below Bots"
+        );
     });
     it("the panel file is gone", () => {
         assert.equal(
