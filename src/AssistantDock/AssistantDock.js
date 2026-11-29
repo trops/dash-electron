@@ -6,6 +6,7 @@ import React, {
     useCallback,
 } from "react";
 import { ThemeContext, ButtonIcon2, useStatusTokens } from "@trops/dash-react";
+import { JobsRailPanel } from "@trops/dash-core";
 import { BotActivityPanel } from "../BotActivity/BotActivityPanel";
 
 /**
@@ -17,6 +18,10 @@ import { BotActivityPanel } from "../BotActivity/BotActivityPanel";
  * stays mounted while collapsed so its subscriptions — and the approvals
  * badge — stay live.
  *
+ * Jobs (DASH-175), under the robot: NEEDS YOU, RUNNING, RECENT for the
+ * dashboard shown (or All), from dash-core's JobsRailPanel, with a badge
+ * for jobs waiting on the user. It replaced the dashboard header's Jobs.
+ *
  * The AI Assistant panel (wand) was retired in create-entry 5e-2c, and the
  * Create panel in lead-workspace release 6c: asking and making things both
  * happen in the lead workspace's conversations.
@@ -27,7 +32,13 @@ export const AssistantDock = () => {
     const borderColor =
         currentTheme?.["border-primary-dark"] || "border-gray-700";
 
-    const [open, setOpen] = useState(null); // null | "bots"
+    const [open, setOpen] = useState(null); // null | "bots" | "jobs"
+    // Jobs waiting on the user, anywhere: the Jobs button's badge.
+    const [jobNeeds, setJobNeeds] = useState(0);
+    const onJobNeedsChange = useCallback(
+        ({ count = 0 } = {}) => setJobNeeds(count),
+        []
+    );
     const statusTokens = useStatusTokens();
     // What needs the user: the rail's dot, and the panel opening by itself
     // for something new (frame 27) — not for what was already there when
@@ -97,6 +108,26 @@ export const AssistantDock = () => {
                 openRequest={openRequest}
             />
             <div
+                className={
+                    open === "jobs" ? "flex flex-row shrink-0 h-screen" : ""
+                }
+                style={open === "jobs" ? { width: 384 } : undefined}
+            >
+                <div
+                    className={
+                        open === "jobs"
+                            ? `flex flex-col flex-1 min-w-0 chrome-glass overflow-hidden border-l ${borderColor}`
+                            : ""
+                    }
+                >
+                    <JobsRailPanel
+                        collapsed={open !== "jobs"}
+                        onClose={() => setOpen(null)}
+                        onNeedsChange={onJobNeedsChange}
+                    />
+                </div>
+            </div>
+            <div
                 className={`chrome-rail flex flex-col items-center w-12 border-l ${borderColor} ${bgDark} shrink-0 h-screen gap-2 pt-3`}
             >
                 {railButton(
@@ -111,6 +142,22 @@ export const AssistantDock = () => {
                         <span
                             aria-hidden="true"
                             data-testid="bot-notifications-dot"
+                            className={`absolute top-0 right-0 h-2.5 w-2.5 rounded-full ${statusTokens.warning.solidBg}`}
+                        />
+                    ) : null
+                )}
+                {railButton(
+                    "jobs",
+                    "list-check",
+                    jobNeeds > 0
+                        ? `Jobs — ${jobNeeds} ${
+                              jobNeeds === 1 ? "needs" : "need"
+                          } you`
+                        : "Jobs",
+                    jobNeeds > 0 ? (
+                        <span
+                            aria-hidden="true"
+                            data-testid="jobs-rail-dot"
                             className={`absolute top-0 right-0 h-2.5 w-2.5 rounded-full ${statusTokens.warning.solidBg}`}
                         />
                     ) : null
