@@ -533,9 +533,12 @@ edit the widget — don't pre-emptively run the app yourself.
 > **Component prop names are exact.** dash-react components silently ignore
 > unknown props and render with empty defaults. See
 > [`references/dash-react-components.md`](references/dash-react-components.md)
-> for the full prop reference. Common gotchas: `<Heading title="..." />` not
-> `text=`; `<Button title="..." />` not `text=`; `<EmptyState title="..."
-description="..." />` not `message=`.
+> for the full prop reference (generated from dash-react's code; inside
+> Dash, `widget_guide` returns the props of the components you name, and
+> the build rejects any other prop). Common gotchas: `<Heading title="..." />`
+> and `<Button title="..." />`, but `<Tag text="..." />` and
+> `<Caption text="..." />`; `<StatusBadge state label />`; `<EmptyState
+title="..." description="..." />` not `message=`.
 
 ### Minimal Widget
 
@@ -1432,4 +1435,6 @@ Read these as needed during each phase:
 
 **Always read `references/dash-react-components.md` before writing widget
 JSX.** The wrong prop name renders an empty component with no error — the #1
-cause of "preview is black" bugs.
+cause of "preview is black" bugs. Its table is generated from dash-react
+(`node scripts/build-widget-guide-data.js`), and a test holds every snippet
+in this skill to it.

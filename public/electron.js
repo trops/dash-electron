@@ -1015,18 +1015,6 @@ function teamWidgetTools() {
                     args
                 ),
             getWindows: () => windows,
-            // The app folder in dev and packaged runs; next to public/ when
-            // Electron is started on public/electron.js directly (tests).
-            skillPath: [app.getAppPath(), path.join(__dirname, "..")].map(
-                (root) =>
-                    path.join(
-                        root,
-                        ".claude",
-                        "skills",
-                        "dash-widget-builder",
-                        "SKILL.md"
-                    )
-            ),
         });
     }
     return teamWidgetToolsInstance;

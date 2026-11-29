@@ -6,7 +6,7 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
-const { tempDir, tempFile } = require("../scripts/testUtils/tempDir");
+const { tempDir } = require("../scripts/testUtils/tempDir");
 const path = require("path");
 const {
     createTeamWidgetTools,
@@ -48,8 +48,6 @@ export default {
 function setup(over = {}) {
     const installed = new Map(Object.entries(over.installed || {}));
     const calls = { build: [], compile: [] };
-    const skillPath = tempFile("skill-", ".md");
-    fs.writeFileSync(skillPath, "# Widget rules\nUse dash-react.");
     const tools = createTeamWidgetTools({
         getRegistry: () => ({ getWidget: (n) => installed.get(n) || null }),
         readWidgetSources: async ({ widgetName }) => {
@@ -64,7 +62,6 @@ function setup(over = {}) {
                 : { success: false, error: `Widget not found: ${widgetName}` };
         },
         getWindows: () => [],
-        skillPath,
         aiBuild: async (msg) => {
             calls.build.push(msg);
             return (
@@ -306,25 +303,170 @@ describe("check", () => {
     });
 });
 
-describe("guide", () => {
-    it("tries each path in order", () => {
-        const skill = tempFile("skill2-", ".md");
-        fs.writeFileSync(skill, "# Found");
-        const t = createTeamWidgetTools({
-            getRegistry: () => ({ getWidget: () => null }),
-            readWidgetSources: async () => ({ success: false }),
-            getWindows: () => [],
-            skillPath: ["/nope/SKILL.md", skill],
-        });
-        assert.match(t.guide({}).rules, /# Found/);
-    });
+describe("guide (DASH-201: short, generated, required)", () => {
+    const checks = require("./lib/widgetChecks.cjs");
 
-    it("returns the rules and known tool names per provider type", () => {
+    it("returns the short guide and known tool names per provider type", () => {
         const { tools } = setup();
         const g = tools.guide({ providers: ["gmail", "made-up"] });
-        assert.match(g.rules, /Widget rules/);
+        assert.match(g.rules, /DASH WIDGET GUIDE/);
+        assert.match(g.rules, /PROPS \(generated from dash-react/);
         assert.ok(g.tools.gmail.some((t) => t.name === "search_messages"));
         assert.deepEqual(g.tools["made-up"], []);
+    });
+
+    it("fits inline: under 8 KB, provider tools aside", () => {
+        const { tools } = setup();
+        for (const req of [
+            {},
+            { providers: ["slack"] },
+            { providers: ["jira"], components: ["Panel", "Tag"] },
+            // A busy widget's components (the guide takes up to 20).
+            {
+                providers: ["github"],
+                components: [
+                    "Panel",
+                    "PanelHeader",
+                    "SubHeading2",
+                    "Caption",
+                    "Button",
+                    "Button2",
+                    "ButtonIcon",
+                    "InputText",
+                    "SelectInput",
+                    "Tag",
+                    "StatusBadge",
+                    "ListRow",
+                    "DataList",
+                    "EmptyState",
+                    "Skeleton.Text",
+                    "AlertBanner",
+                    "Tabs",
+                    "Tabs.Trigger",
+                    "Switch",
+                    "StatCard",
+                ],
+            },
+        ]) {
+            const g = tools.guide(req);
+            assert.ok(
+                checks.guideBytes(g.rules) <= 8 * 1024,
+                `${JSON.stringify(req)}: ${checks.guideBytes(g.rules)} bytes`
+            );
+        }
+    });
+
+    it("lists exactly the components asked for, with their real props", () => {
+        const { tools } = setup();
+        const g = tools.guide({ components: ["Tag", "AlertBanner", "Nope"] });
+        assert.deepEqual(g.components, ["Tag", "AlertBanner"]);
+        assert.match(g.rules, /^- Tag: .*\btext\b/m);
+        assert.match(g.rules, /^- AlertBanner: .*\bsize="default"/m);
+        assert.doesNotMatch(g.rules, /^- Button2:/m);
+    });
+
+    it("hands over the closest example widget's code", () => {
+        const { tools } = setup();
+        const g = tools.guide({ providers: ["slack"] });
+        assert.equal(g.example, "SlackListChannels");
+        assert.match(g.rules, /EXAMPLE — SlackListChannels/);
+        assert.match(g.rules, /useMcpProvider\("slack"\)/);
+    });
+
+    it("build_widget refuses until the session read the guide", async () => {
+        const { tools } = setup();
+        const req = {
+            name: "HelloWidget",
+            componentCode: GOOD_COMPONENT,
+            configCode: GOOD_CONFIG,
+            session: "builder@1",
+        };
+        const refused = await tools.build(req);
+        assert.equal(refused.success, false);
+        assert.equal(refused.needsGuide, true);
+        assert.match(refused.error, /Read widget_guide first/);
+        assert.match(refused.error, /"components":\["Panel","Heading"\]/);
+        // Another run's guide doesn't count.
+        tools.guide({ session: "builder@0" });
+        assert.equal((await tools.build(req)).needsGuide, true);
+        tools.guide({ components: ["Panel", "Heading"], session: "builder@1" });
+        const built = await tools.build(req);
+        assert.equal(built.success, true);
+        assert.equal(built.widgetName, "draft:HelloWidget");
+    });
+
+    it("a change to a widget is held to the guide too", async () => {
+        const { tools } = setup();
+        const res = await tools.build({
+            name: "HelloWidget",
+            componentCode: GOOD_COMPONENT,
+            configCode: GOOD_CONFIG,
+            edit: {
+                mode: "update",
+                package: "x",
+                componentName: "HelloWidget",
+            },
+            session: "builder@2",
+        });
+        assert.equal(res.needsGuide, true);
+    });
+
+    it("without a session (an older dash-core) nothing is held", async () => {
+        const { tools } = setup();
+        const res = await tools.build({
+            name: "HelloWidget",
+            componentCode: GOOD_COMPONENT,
+            configCode: GOOD_CONFIG,
+        });
+        assert.equal(res.success, true);
+    });
+});
+
+describe("unknown dash-react props (DASH-201)", () => {
+    const TAG = (attr) => `import React from "react";
+import { Panel, Tag } from "@trops/dash-react";
+export default function HelloWidget() {
+    return (
+        <Panel>
+            <Tag ${attr} />
+        </Panel>
+    );
+}
+`;
+    it("fails <Tag title=…> and names the right prop", () => {
+        const p = codeProblems(TAG('title="bug"'));
+        assert.equal(p.length, 1);
+        assert.match(p[0], /line 6: <Tag> has no "title" prop.*use text/);
+    });
+    it("passes <Tag text=…> (Tag's label really is text)", () => {
+        assert.deepEqual(codeProblems(TAG('text="bug"')), []);
+    });
+    it("build refuses it, so the Builder retries with the fix", async () => {
+        const { tools } = setup();
+        const res = await tools.build({
+            name: "HelloWidget",
+            componentCode: TAG('title="bug"'),
+            configCode: GOOD_CONFIG,
+        });
+        assert.equal(res.success, false);
+        assert.ok(res.problems.some((p) => /no "title" prop/.test(p)));
+    });
+    it("an edit is held only to the unknown props it adds", () => {
+        const old = TAG('title="bug"');
+        assert.deepEqual(codeProblems(old, "", { previousCode: old }), []);
+        const added = old.replace("<Tag ", '<Tag2 tone="x" /><Tag ');
+        const withTag2 = added.replace("Panel, Tag }", "Panel, Tag, Tag2 }");
+        const p = codeProblems(withTag2, "", { previousCode: old });
+        assert.equal(p.length, 1);
+        assert.match(p[0], /<Tag2> has no "tone" prop/);
+    });
+    it("the install gate only warns", () => {
+        const warnings = [];
+        assert.deepEqual(
+            codeProblems(TAG('title="bug"'), "", { warnings }),
+            []
+        );
+        assert.equal(warnings.length, 1);
     });
 });
 

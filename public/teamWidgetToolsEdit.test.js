@@ -9,7 +9,7 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
-const { tempDir, tempFile } = require("../scripts/testUtils/tempDir");
+const { tempDir } = require("../scripts/testUtils/tempDir");
 const path = require("path");
 const { createTeamWidgetTools } = require("./lib/teamWidgetTools.cjs");
 
@@ -53,8 +53,6 @@ function setup() {
         ["@ai-built/notes", { name: "@ai-built/notes", path: pkgDir }],
     ]);
     const calls = { build: [], compiled: [] };
-    const skillPath = tempFile("skill-edit-", ".md");
-    fs.writeFileSync(skillPath, "# Widget rules");
     const tools = createTeamWidgetTools({
         getRegistry: () => ({ getWidget: (n) => installed.get(n) || null }),
         // What's installed now (an install writes the new code there).
@@ -72,7 +70,6 @@ function setup() {
                   }
                 : { success: false, error: "not found" },
         getWindows: () => [],
-        skillPath,
         aiBuild: async (msg) => {
             calls.build.push(msg);
             // Like the real install: the package now holds the new code

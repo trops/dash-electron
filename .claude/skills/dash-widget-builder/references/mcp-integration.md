@@ -239,7 +239,7 @@ import {
     Panel,
     Heading,
     EmptyState,
-    ErrorMessage,
+    AlertBanner,
     Skeleton,
 } from "@trops/dash-react";
 import { useWidgetProviders, useProviderClient } from "@trops/dash-core";
@@ -292,7 +292,11 @@ export default function AlgoliaIndexList({ title = "Algolia indices" }) {
     if (error)
         return (
             <Panel>
-                <ErrorMessage message={error.message || String(error)} />
+                <AlertBanner
+                    variant="error"
+                    size="compact"
+                    message={error.message || String(error)}
+                />
             </Panel>
         );
     if (indices === null)
@@ -404,13 +408,12 @@ MCP Resource: file://...   → Embedded file viewer using CodeRenderer
 
 The dash-react library provides these categories:
 
-**Layout**: `Panel`, `DashPanel`, `Container`, `LayoutContainer`, `Header`, `SubHeader`,
-`Footer`, `MainLayout`, `MainSection`, `MainContent`, `Workspace`, `Widget`
+**Layout**: `Panel`, `PanelHeader`, `DashPanel`, `Card`, `Container`, `LayoutContainer`,
+`MainSection` (and `Widget`, from `@trops/dash-core`)
 
-**Interactive**: `Button`, `ButtonIcon`, `Menu`, `MenuItem`, `Toggle`, `Modal`,
-`Notification`, `SlidePanelOverlay`, `Tag`
+**Interactive**: `Button`, `Button2`, `ButtonIcon`, `Menu`, `MenuItem`, `ListRow`, `Toggle`, `Tag`
 
-**Input**: `InputText`, `CodeEditor`, `CodeRenderer`
+**Input**: `InputText`, `SearchInput`, `TextArea`, `SelectInput`, `CodeRenderer`
 
 **Text formatting**: `RichText` — renders provider-flavored formatted text.
 Use `<RichText format="slack" text={msg.text} />` for Slack messages so
@@ -419,7 +422,9 @@ HTML entities (`&gt;` etc.) render the way Slack itself renders them.
 Also exports `slackEmojiForName(shortcode)` and
 `SLACK_QUICK_REACTION_SHORTCODES` for reaction-picker UIs.
 
-**Utility**: `ErrorBoundary`, `ErrorMessage`, `Text`, `Draggable`
+**States**: `Skeleton`, `AlertBanner`, `EmptyState`
+
+Exact props for each: `references/dash-react-components.md` (generated from dash-react).
 
 **All imported from `@trops/dash-react`** — never from `@dash/Common` or local paths.
 
