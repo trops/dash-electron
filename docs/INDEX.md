@@ -27,7 +27,7 @@ Framework-level PRDs are in [@trops/dash-core](https://github.com/trops/dash-cor
 
 ## MCP Dash Server
 
--   **[MCP_DASH_SERVER.md](./MCP_DASH_SERVER.md)** - Complete MCP server reference — all 19 tools, 3 prompts, 5 resources, setup, and usage examples
+-   **[MCP_DASH_SERVER.md](./MCP_DASH_SERVER.md)** - Complete MCP server reference — tools, 3 prompts, 5 resources, setup, and usage examples
 
 ## Template-Specific Documentation
 
@@ -55,6 +55,12 @@ The widget system, provider architecture, and widget API are documented in `@tro
 
 -   [Provider Architecture](https://github.com/trops/dash-core/blob/master/docs/PROVIDER_ARCHITECTURE.md) - Three-tier storage model, encryption, MCP
 -   [Widget Provider Configuration](https://github.com/trops/dash-core/blob/master/docs/WIDGET_PROVIDER_CONFIGURATION.md) - Provider config in .dash.js
+
+**Bots, Checks and Jobs:**
+
+-   [User Guide](https://github.com/trops/dash-core/blob/master/docs/BOTS_AND_JOBS.md) - Teams, bot permissions, checks, jobs, the Jobs rail panel, self-tests
+-   [Developer Guide](https://github.com/trops/dash-core/blob/master/docs/BOTS_DEVELOPER.md) - Job tracker, store and logs, check runner, adding a check, releases
+-   [@trops/dash-check](https://github.com/trops/dash-check#readme) - The check library and its helper reference
 
 **Testing:**
 

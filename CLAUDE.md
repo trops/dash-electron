@@ -303,7 +303,11 @@ The **`bump-deps`** workflow (`.github/workflows/bump-deps.yml`) checks npm ever
 minutes (or at once, on a dispatch from dash-core/dash-react) and opens a PR
 `chore(deps): take @trops/dash-core X, @trops/dash-react Y` on a `deps/…` branch. To ship
 it: `git fetch origin && git switch <that deps/… branch>`, then
-`npm run ci:release -- -m "<the PR title>"`. Start a check now with
+`npm run ci:release -- -m "<the PR title>"`, which also bumps the app version.
+**A bump PR made any other way (by hand, or with app changes for a new dash-core
+feature) must bump the app version too** (`npm version <next> --no-git-tag-version`,
+committed as "Bump version to <next>"), or `ci:release` stops with "Tag v0.0.N already
+exists". Start a check now with
 `gh workflow run bump-deps.yml`. It needs "Allow GitHub Actions to create and approve
 pull requests" (Settings › Actions › General; on). The app is built by the `v*` tag
 (Release App, about 20 minutes).
@@ -330,6 +334,31 @@ If the publish workflow fails, report:
 1. The workflow run URL (from `gh run list`)
 2. The exact error from `gh run view <id> --log-failed`
 3. Then stop. Wait for the user to fix the workflow / secret / npm state.
+
+---
+
+## Bots, checks and jobs (from dash-core)
+
+The bots, checks and jobs code lives in dash-core (`electron/bots/`, `electron/jobs/`,
+`electron/checks/`, `src/Components/Jobs/`); this app hosts it. Read dash-core's
+[Bots and Jobs: Developer Guide](https://github.com/trops/dash-core/blob/master/docs/BOTS_DEVELOPER.md)
+and [User Guide](https://github.com/trops/dash-core/blob/master/docs/BOTS_AND_JOBS.md). What is
+here: the right rail (`src/AssistantDock/AssistantDock.js`), which mounts dash-core's Bots panel
+and, under it, `JobsRailPanel` (DASH-175) with its "needs you" badge, and the IPC/preload wiring
+for dash-core's handlers.
+
+**Rules:**
+
+-   **Repo CI lives in repo scripts** (`npm run ci`, `.dash/checks/validate.sh`), never in a bot's
+    command: a bot or check runs the script.
+-   **New deterministic checks go into @trops/dash-check** as a helper (then dash-core's
+    `FACTORY_HELPERS`), not as shell typed into a bot.
+-   **Reuse dash-core's Build log** (LeadWorkspace `BuildLogRows`, Jobs `JobLog`) for any job or
+    activity UI; don't build another one here.
+-   **Theme tokens only**: Aurora roles, `currentTheme[...]` tokens or dash-react components, never
+    palette shades or a theme key written as a class (dash-core lints this with
+    `dash/no-theme-key-classes`; here `check-tailwind-safelist` guards `src/`).
+-   A feature that needs both repos lands in dash-core first, then here in a bump PR.
 
 ---
 

@@ -2,7 +2,7 @@
 
 The MCP Dash Server is a built-in Model Context Protocol server that lets external LLM clients — Claude Desktop, Cursor, or any MCP-compatible agent — connect to your running Dash instance and control dashboards, widgets, themes, and providers programmatically.
 
-**Quick links:** [Setup](#setup) | [Tools](#tools-22) | [Prompts](#prompts-3) | [Resources](#resources-5) | [Workflows](#common-workflows) | [Security](#security) | [Troubleshooting](#troubleshooting)
+**Quick links:** [Setup](#setup) | [Tools](#tools) | [Prompts](#prompts-3) | [Resources](#resources-5) | [Workflows](#common-workflows) | [Security](#security) | [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -77,17 +77,27 @@ The server uses HTTPS with an auto-generated self-signed certificate:
 
 ### 3. Verify Connection
 
-Once connected, your MCP client should show the Dash server with its 22 tools, 3 prompts, and 5 resources. In Claude Desktop, look for the hammer icon showing "dash" in the MCP server list.
+Once connected, your MCP client should show the Dash server with its tools, 3 prompts, and 5 resources. In Claude Desktop, look for the hammer icon showing "dash" in the MCP server list.
 
 ---
 
-## Tools (22)
+## Tools
 
 **Which tools a client sees** is set in Dash: Settings › MCP Server › Tools has a switch for every tool. A tool that's off isn't offered at all.
 
 ### Bot Tools (off by default)
 
-`list_bots`, `create_bot`, `update_bot` and `confirm_bot` let a client see a team's bots and make or change them. They work only on the teams chosen under Tools › Bots › "Which teams", never on the Dash team. With "Ask for the task passphrase…" on (the default), `create_bot` and `update_bot` return a summary of everything the bot will get: show it to the user, ask for their task passphrase, then call `confirm_bot(requestId, passphrase)`. New bots start on unless `startPaused` is set.
+`list_bots`, `check_team_setup`, `test_team`, `create_bot`, `update_bot`, `set_team_settings` and `confirm_bot` let a client see a team's bots and make or change them. They work only on the teams chosen under Tools › Bots › "Which teams", never on the Dash team. With "Ask for the task passphrase…" on (the default), `create_bot` and `update_bot` return a summary of everything the bot will get: show it to the user, ask for their task passphrase, then call `confirm_bot(requestId, passphrase)`. New bots start on unless `startPaused` is set.
+
+-   `check_team_setup`: the team's Check setup (providers, AI sign-in, settings with no value, repos the GitHub token can't use, missing repo checks), each problem with its fix.
+-   `test_team`: a self-test. The chain runs on the team's test item (`testItem` sets it) with outward actions off: provider tools that could change something are skipped and logged, `git push` / `gh pr` / `gh issue` are blocked. Returns the job's id.
+-   `set_team_settings`: declare team settings (and tables such as Repos, one row per repo) and set their values.
+
+### Team and Task Tools
+
+`list_teams`, `ask_team_lead`, `give_task`, `confirm_task`, `get_task_status`, `list_tasks` and `answer_approval` (that one off by default) give work to a team through its lead (only when the lead's "Takes tasks via MCP" is on) and follow it. A task's status is `waiting` (for the passphrase), `queued` (with `position`; its team does one job at a time), `running`, `needs` (a bot waits on the user; `approvals` lists each), `done` (with `summary` and `handOns`), `failed` or `expired`. **`jobNumber`** is the task's job number in its team, shown as `#N` in Dash, so the user may name a job that way.
+
+The full how-to for an AI building a team is `get_setup_guide({ topic: "bots" })`; for checks, `get_setup_guide({ topic: "checks" })`. The user guide is dash-core's [Bots, Checks and Jobs](https://github.com/trops/dash-core/blob/master/docs/BOTS_AND_JOBS.md).
 
 ### Dashboard Tools
 
@@ -569,11 +579,15 @@ Move a widget to a different grid cell. If the target cell is occupied, the two 
 
 Get a contextual setup guide with step-by-step instructions.
 
-| Parameter | Type   | Required | Description                                                              |
-| --------- | ------ | -------- | ------------------------------------------------------------------------ |
-| `topic`   | string | No       | One of: `"dashboard"`, `"theme"`, `"provider"`, `"widget"`, `"overview"` |
+| Parameter | Type   | Required | Description                                                                                    |
+| --------- | ------ | -------- | ---------------------------------------------------------------------------------------------- |
+| `topic`   | string | No       | One of: `"dashboard"`, `"theme"`, `"provider"`, `"widget"`, `"bots"`, `"checks"`, `"overview"` |
 
 Omit `topic` or use `"overview"` for a general capabilities guide.
+
+#### `list_check_helpers`
+
+The building blocks a check is made of (@trops/dash-check): every helper and matcher with its params and defaults. With `workspace` (a repo's folder), the repo's own helpers too, from its base branch. Read only.
 
 ---
 
