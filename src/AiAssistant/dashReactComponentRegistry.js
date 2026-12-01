@@ -105,6 +105,7 @@ export const DASH_REACT_COMPONENTS = new Set([
     "MenuItem2",
     "MenuItem3",
     "MockAlgolia",
+    "MockFrameContext",
     "MockLayout",
     "MockWrapper",
     "Modal",
