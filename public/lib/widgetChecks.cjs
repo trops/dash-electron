@@ -2812,6 +2812,11 @@ const DASH_REACT_PROPS = {
         },
         forwards: false,
     },
+    MockAlgolia: {
+        props: ["children"],
+        defaults: {},
+        forwards: false,
+    },
     MockWrapper: {
         props: ["api", "children", "theme", "variant"],
         defaults: {
