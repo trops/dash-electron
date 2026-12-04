@@ -89,6 +89,7 @@ import { scanCredentialMethodCalls } from "./widgetCredentialPermissionScanner";
 import { setGrants as setCredentialGrants } from "./widgetCredentialGrants";
 import { WidgetCredentialPermissionModal } from "./WidgetCredentialPermissionModal";
 import { installedBadgeText } from "./installedBadgeText";
+import { builderHeading, previewPaneView } from "./previewPaneView";
 
 // Slice 17c — iframe-isolated preview is the only path. The legacy
 // localStorage opt-out (`dash:preview-iframe = "0"`) used to flip to
@@ -2707,6 +2708,14 @@ export const WidgetBuilderModal = ({
               surfaceClass: `${bgDark} ${borderColor}`,
           };
 
+    // What Preview shows with no widget to run (DASH-259).
+    const paneView = previewPaneView({
+        sourceError: effectiveEditContext?.sourceError || null,
+        previewComponent,
+        emptyGrid: !!detectedCode.emptyGrid,
+        previewError,
+        isCompiling,
+    });
     return (
         <ThemeContext.Provider value={chatThemeCtx}>
             <Frame {...frameProps}>
@@ -2735,20 +2744,10 @@ export const WidgetBuilderModal = ({
                                         undefined
                                     }
                                 >
-                                    {effectiveEditContext?.componentCode
-                                        ? `${
-                                              (
-                                                  effectiveEditContext?.originalComponentName ||
-                                                  ""
-                                              )
-                                                  .split(".")
-                                                  .pop()
-                                                  .replace(
-                                                      /([a-z0-9])([A-Z])/g,
-                                                      "$1 $2"
-                                                  ) || displayName
-                                          } · editing the code`
-                                        : "Build by hand"}
+                                    {builderHeading(
+                                        effectiveEditContext,
+                                        displayName
+                                    )}
                                 </span>
                             </span>
                         }
@@ -3128,85 +3127,78 @@ export const WidgetBuilderModal = ({
                             {activeTab === "preview" && (
                                 <div className="flex-1 overflow-auto p-4">
                                     {/* Source unavailable error (widget needs re-publish) */}
-                                    {effectiveEditContext?.sourceError &&
-                                        !previewComponent &&
-                                        !previewError &&
-                                        !isCompiling && (
-                                            <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
-                                                <div
-                                                    className={`w-16 h-16 rounded-2xl ${bt.status.warning.bg} border ${bt.status.warning.border} flex items-center justify-center`}
+                                    {paneView === "source-error" && (
+                                        <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
+                                            <div
+                                                className={`w-16 h-16 rounded-2xl ${bt.status.warning.bg} border ${bt.status.warning.border} flex items-center justify-center`}
+                                            >
+                                                <FontAwesomeIcon
+                                                    icon="exclamation-triangle"
+                                                    className={`h-7 w-7 ${bt.status.warning.icon}`}
+                                                />
+                                            </div>
+                                            <div className="space-y-2 max-w-md">
+                                                <p
+                                                    className={`text-sm font-medium ${bt.text}`}
                                                 >
-                                                    <FontAwesomeIcon
-                                                        icon="exclamation-triangle"
-                                                        className={`h-7 w-7 ${bt.status.warning.icon}`}
-                                                    />
-                                                </div>
-                                                <div className="space-y-2 max-w-md">
+                                                    Its code isn't available
+                                                </p>
+                                                <p
+                                                    className={`text-xs ${bt.muted}`}
+                                                >
+                                                    Its code isn't in its
+                                                    package — only the built
+                                                    widget is — so it can't be
+                                                    edited here. Ask the Dash
+                                                    team to rebuild it, or start
+                                                    a new widget from the
+                                                    options on the right.
+                                                </p>
+                                                {effectiveEditContext.originalPackage && (
                                                     <p
-                                                        className={`text-sm font-medium ${bt.text}`}
+                                                        className={`text-xs ${bt.muted} font-mono`}
                                                     >
-                                                        Can't load widget source
-                                                    </p>
-                                                    <p
-                                                        className={`text-xs ${bt.muted}`}
-                                                    >
-                                                        {effectiveEditContext.originalComponentName
-                                                            ? `"${effectiveEditContext.originalComponentName}" `
-                                                            : "This widget "}
-                                                        source couldn't be read.
-                                                        Try re-publishing the
-                                                        widget package with
-                                                        source files included.
-                                                    </p>
-                                                    {effectiveEditContext.originalPackage && (
-                                                        <p
-                                                            className={`text-xs ${bt.muted} font-mono`}
-                                                        >
-                                                            package:{" "}
-                                                            {
-                                                                effectiveEditContext.originalPackage
-                                                            }
-                                                        </p>
-                                                    )}
-                                                    <p
-                                                        className={`text-xs ${bt.muted} font-mono break-words`}
-                                                    >
-                                                        reason:{" "}
+                                                        package:{" "}
                                                         {
-                                                            effectiveEditContext.sourceError
+                                                            effectiveEditContext.originalPackage
                                                         }
                                                     </p>
-                                                </div>
-                                            </div>
-                                        )}
-                                    {/* Empty state: where the widget will show
-                                    (Compose's empty layout isn't a widget yet). */}
-                                    {(!previewComponent ||
-                                        detectedCode.emptyGrid) &&
-                                        !previewError &&
-                                        !isCompiling &&
-                                        !effectiveEditContext?.sourceError && (
-                                            <div
-                                                className="flex flex-col items-center justify-center h-full text-center space-y-4"
-                                                data-testid="builder-preview-empty"
-                                            >
-                                                <div
-                                                    className={`w-16 h-16 rounded-2xl ${bt.surface} border ${bt.border} flex items-center justify-center`}
-                                                >
-                                                    <FontAwesomeIcon
-                                                        icon="wrench"
-                                                        className={`h-7 w-7 ${bt.accent}`}
-                                                    />
-                                                </div>
+                                                )}
                                                 <p
-                                                    className={`text-sm max-w-sm ${bt.muted}`}
+                                                    className={`text-xs ${bt.muted} font-mono break-words`}
                                                 >
-                                                    {showCompose
-                                                        ? "Pick a kind of widget on the right — it shows here as you build it."
-                                                        : "The widget shows here once its code builds."}
+                                                    reason:{" "}
+                                                    {
+                                                        effectiveEditContext.sourceError
+                                                    }
                                                 </p>
                                             </div>
-                                        )}
+                                        </div>
+                                    )}
+                                    {/* Empty state: where the widget will show
+                                    (Compose's empty layout isn't a widget yet). */}
+                                    {paneView === "empty" && (
+                                        <div
+                                            className="flex flex-col items-center justify-center h-full text-center space-y-4"
+                                            data-testid="builder-preview-empty"
+                                        >
+                                            <div
+                                                className={`w-16 h-16 rounded-2xl ${bt.surface} border ${bt.border} flex items-center justify-center`}
+                                            >
+                                                <FontAwesomeIcon
+                                                    icon="wrench"
+                                                    className={`h-7 w-7 ${bt.accent}`}
+                                                />
+                                            </div>
+                                            <p
+                                                className={`text-sm max-w-sm ${bt.muted}`}
+                                            >
+                                                {showCompose
+                                                    ? "Pick a kind of widget on the right — it shows here as you build it."
+                                                    : "The widget shows here once its code builds."}
+                                            </p>
+                                        </div>
+                                    )}
 
                                     {/* Auth-gated preview: friendlier than a red error */}
                                     {previewError &&
