@@ -649,6 +649,23 @@ describe("what it commits (DASH-153)", () => {
         assert.equal(git(work, "status", "--porcelain"), "");
     });
 
+    it("commits a file removed with git rm, named in the list (DASH-167)", () => {
+        fs.writeFileSync(path.join(work, "gone.txt"), "g\n");
+        git(work, "add", "gone.txt");
+        git(work, "commit", "-q", "-m", "gone");
+        git(work, "push", "-q", "origin", MAIN);
+        git(work, "checkout", "-q", "-b", "feat/git-rm");
+        change("a.txt", "mine\n");
+        git(work, "rm", "-q", "gone.txt");
+        const named = listFile("a.txt", "gone.txt");
+        quiet(() =>
+            release({ ...opts("commit"), filesFrom: named }, { cwd: work, env })
+        );
+        assert.deepEqual(filesIn("HEAD~1").sort(), ["a.txt", "gone.txt"]);
+        assert.equal(fs.existsSync(path.join(work, "gone.txt")), false);
+        assert.equal(git(work, "status", "--porcelain"), "");
+    });
+
     it("won't commit a lockfile change no dependency explains", () => {
         seedLockfile();
         git(work, "checkout", "-q", "-b", "feat/lock");
