@@ -486,7 +486,14 @@ function release(opts, { cwd = process.cwd(), env = process.env } = {}) {
             }
             step("Committing changes");
             console.log(files.join("\n"));
-            run("git", ["add", "--", ...files]);
+            // A file removed with `git rm` is already staged, and `git add` on it
+            // fails ("pathspec did not match", DASH-167): only the rest are added.
+            const toAdd = files.filter(
+                (f) =>
+                    fs.existsSync(path.join(cwd, f)) ||
+                    !!tryOut("git", ["ls-files", "--", f])
+            );
+            if (toAdd.length) run("git", ["add", "--", ...toAdd]);
             run("git", ["commit", "-m", message, "--", ...files]);
         } else if (pr) {
             step(`Nothing new to commit; resuming PR ${pr.url}`);
