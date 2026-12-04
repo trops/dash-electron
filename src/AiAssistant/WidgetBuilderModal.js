@@ -88,6 +88,7 @@ import {
 import { scanCredentialMethodCalls } from "./widgetCredentialPermissionScanner";
 import { setGrants as setCredentialGrants } from "./widgetCredentialGrants";
 import { WidgetCredentialPermissionModal } from "./WidgetCredentialPermissionModal";
+import { installedBadgeText } from "./installedBadgeText";
 
 // Slice 17c — iframe-isolated preview is the only path. The legacy
 // localStorage opt-out (`dash:preview-iframe = "0"`) used to flip to
@@ -3004,10 +3005,11 @@ export const WidgetBuilderModal = ({
                                             icon="check-circle"
                                             className="h-3 w-3"
                                         />
-                                        {isRemixMode
-                                            ? "Remixed as"
-                                            : "Installed as"}{" "}
-                                        {installStatus.widgetName}
+                                        {installedBadgeText(
+                                            isRemixMode,
+                                            editMode,
+                                            installStatus.widgetName
+                                        )}
                                     </span>
                                 )}
                                 {/* Right-side draft toolbar — Open in Editor +
