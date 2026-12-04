@@ -1,32 +1,26 @@
 # dash-react Components — Exact Prop Names
 
 > **Read this BEFORE writing widget JSX.** dash-react components SILENTLY
-> ignore unknown props and render with empty defaults. Passing the wrong
-> prop name produces a widget tree with structure but zero visible content
-> — the preview looks black with no console error. This is the #1 cause
-> of "preview is black" bugs.
+> ignore props they don't take: the widget renders with empty defaults and
+> no console error (a Tag given `title=` is an empty chip — Tag's label is
+> `text`). The build's code checks reject any prop not in the table below.
 
 ## ⚠️ Hard rule — only the props in the table below are valid
 
-These components do NOT accept the props you might know from other React
-component libraries (Material UI, shadcn, Bootstrap, Ant Design, Chakra,
-Radix). The following are **NOT real props** on any dash-react primitive:
+The table is **generated from dash-react's own code**
+(`node scripts/build-widget-guide-data.js`; DASH-201), so it is the truth
+for the version Dash ships — not props you know from other libraries
+(Material UI, shadcn, Bootstrap, Chakra, Radix). There is no `color=`,
+`appearance=`, `intent=`, `tone=` or `kind=` anywhere. `variant` and `size`
+exist only where the table lists them (`AlertBanner variant="error"
+size="compact"`, `Button2 size="sm"`), and the label prop differs per
+component (`Heading title`, `Tag text`, `Caption text`, `StatusBadge label`,
+`AlertBanner message`) — check the row.
 
--   `variant=` (no `"primary"` / `"secondary"` / `"outline"` / `"danger"` etc.)
--   `size=` (no `"sm"` / `"md"` / `"lg"`)
--   `color=` (no `"success"` / `"warning"` / `"error"` etc.)
--   `text=` (the prop is `title=` everywhere except `<Alert>` and `<ErrorMessage>` which use `message=`)
--   `appearance=`, `intent=`, `tone=`, `kind=`, `theme=`
-
-If you want different visual treatment, **choose a different component**
+If you want a different look, **choose a different component**
 (`<ButtonIcon>` for an inline action button, `<Tag>` for a small inline
-label) — don't pass invented props. If you genuinely need styling that no
-listed component provides, fall through to inline `style={{...}}` on a
-wrapping `<div>` (with theme tokens from `ThemeContext`, see Section 6).
-
-Passing an unknown prop produces NO console error — the component just
-renders empty. If your preview is blank, the first thing to check is
-whether you typed `variant=` / `size=` / `text=` / `color=` anywhere.
+label) — don't pass invented props. "(+ HTML attributes)" means the other
+props reach the DOM element (`onMouseEnter`, `aria-*`, `title`).
 
 ## Table of Contents
 
@@ -42,21 +36,55 @@ whether you typed `variant=` / `size=` / `text=` / `color=` anywhere.
 
 ## 1. Component Prop Reference — use these prop names VERBATIM
 
-| Component                                             | Prop name              | Notes                                                                                                                 |
-| ----------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `<Heading title="..." />`                             | `title`                | NEVER `text=`, NEVER `<Heading>children</Heading>`. Visible label goes in `title`.                                    |
-| `<SubHeading title="..." />`                          | `title`                | Same shape as Heading. `title` only.                                                                                  |
-| `<Button title="..." onClick={...} disabled={...} />` | `title`                | Visible label goes in `title`. NEVER `text=`. Without `title`, Button renders the literal string "Cancel" by default. |
-| `<ButtonIcon icon="..." title="..." onClick={...} />` | `icon`, `title`        | `icon` is a FontAwesome name string, `title` is the visible label / tooltip.                                          |
-| `<EmptyState title="..." description="..." />`        | `title`, `description` | NEVER `message=`. Optional `children` for action buttons.                                                             |
-| `<Alert title="..." message="..." />`                 | `title`, `message`     | Both valid. Alert is the EXCEPTION — most other components use `title=` only.                                         |
-| `<ErrorMessage message="..." />`                      | `message`              | The visible error text.                                                                                               |
-| `<Tag title="..." />`                                 | `title`                | Visible label in `title`.                                                                                             |
-| `<Paragraph>text</Paragraph>`                         | children               | Use children.                                                                                                         |
-| `<Card>...</Card>`                                    | children               | Use children.                                                                                                         |
-| `<Panel>...</Panel>`                                  | children               | Use children. The canonical widget chrome.                                                                            |
-| `<Menu>...</Menu>`                                    | children               | Use children.                                                                                                         |
-| `<MenuItem>...</MenuItem>`                            | children               | Use children. Optional `onClick`.                                                                                     |
+<!-- PROPS:START — generated by scripts/build-widget-guide-data.js; don't edit -->
+
+Every component also takes `className`, `key` and `ref`.
+
+| Component       | Props                                                                                                                                                                                                                               | Defaults                                                                                                                                             |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Panel`         | border, brand, children, defaultPadding, direction, grow, height, horizontal, onClick, padding, rounded, scrollable, width (+ HTML attributes)                                                                                      | border=true, defaultPadding="p-6", grow=true, height="h-full", horizontal=false, padding=true, rounded="rounded-lg", scrollable=true, width="w-full" |
+| `PanelHeader`   | actions, backLabel, glyph, onBack, testId, title                                                                                                                                                                                    | backLabel="Back"                                                                                                                                     |
+| `Card`          | ariaLabel, children, disabled, hover, onClick, padding, rounded, selected, shadow, size, testId                                                                                                                                     | disabled=false, hover=false, padding="p-6", rounded="rounded-lg", selected=false, shadow="shadow-sm", size="md"                                      |
+| `Heading`       | as, backgroundColor, children, onClick, padding, textColor, title                                                                                                                                                                   | padding=true                                                                                                                                         |
+| `Heading2`      | as, backgroundColor, children, onClick, padding, textColor, title                                                                                                                                                                   | padding=true                                                                                                                                         |
+| `SubHeading2`   | as, backgroundColor, children, onClick, padding, textColor, title                                                                                                                                                                   | padding=true                                                                                                                                         |
+| `SubHeading3`   | as, backgroundColor, children, onClick, padding, textColor, title                                                                                                                                                                   | padding=true                                                                                                                                         |
+| `Paragraph`     | children, debug, grow, height, onClick, padding, scrollable, size, space, text, width                                                                                                                                               | debug=false, grow=false, padding="py-2", scrollable=false, size="md", space=false, width="w-full"                                                    |
+| `Caption`       | block, children, onClick, text (+ HTML attributes)                                                                                                                                                                                  | block=false                                                                                                                                          |
+| `Button`        | ariaLabel, block, children, danger, disabled, onClick, padding, size, testId, textSize, title, tooltip, type                                                                                                                        | block=false, danger=false, disabled=false, size="md", title="Cancel", type="button"                                                                  |
+| `Button2`       | ariaLabel, block, children, danger, disabled, onClick, padding, size, testId, textSize, title, tooltip, type                                                                                                                        | block=false, danger=false, disabled=false, size="md", title="Cancel", type="button"                                                                  |
+| `Button3`       | ariaLabel, block, children, danger, disabled, onClick, padding, size, testId, textSize, title, tooltip, type                                                                                                                        | block=false, danger=false, disabled=false, size="md", title="Cancel", type="button"                                                                  |
+| `ButtonIcon`    | ariaLabel, ariaPressed, backgroundColor, block, children, disabled, icon, iconSize, onClick, selected, selectedBackgroundColor, selectedTextColor, size, testId, text, textColor, textSize                                          | block=false, disabled=false, selected=false, size="md"                                                                                               |
+| `InputText`     | ariaLabel, autoFocus, backgroundColor, borderColor, disabled, focusBorderColor, focusRingColor, height, id, inputClassName, label, onChange, padding, placeholder, placeholderTextColor, textColor, type, value (+ HTML attributes) | autoFocus=false, disabled=false, height="h-10", padding="px-3 py-2", type="text"                                                                     |
+| `SearchInput`   | ariaLabel, backgroundColor, borderColor, disabled, focusBorderColor, focusRingColor, icon, id, inputClassName, label, onChange, placeholder, placeholderTextColor, textColor, value (+ HTML attributes)                             | disabled=false, icon="magnifying-glass", placeholder="Search..."                                                                                     |
+| `TextArea`      | ariaLabel, autoGrow, backgroundColor, borderColor, disabled, focusBorderColor, focusRingColor, id, inputClassName, label, onChange, padding, placeholder, placeholderTextColor, rows, textColor, value (+ HTML attributes)          | autoGrow=false, disabled=false, padding="px-3 py-2", rows=4                                                                                          |
+| `SelectInput`   | ariaLabel, id, inputClassName, label, onChange, options, placeholder, value                                                                                                                                                         | placeholder="Select an option"                                                                                                                       |
+| `Checkbox`      | checked, id, label, onChange                                                                                                                                                                                                        | checked=false                                                                                                                                        |
+| `Switch`        | ariaLabel, checked, id, label, onChange                                                                                                                                                                                             | checked=false                                                                                                                                        |
+| `Toggle`        | ariaLabel, children, disabled, enabled, id, setEnabled, text                                                                                                                                                                        | disabled=false, enabled=false                                                                                                                        |
+| `RadioGroup`    | label, name, onChange, options, value                                                                                                                                                                                               |                                                                                                                                                      |
+| `Slider`        | id, label, max, min, onChange, step, value                                                                                                                                                                                          | max=100, min=0, step=1, value=0                                                                                                                      |
+| `Tag`           | border, children, onClick, padding, rounded, size, text, textSize                                                                                                                                                                   | border=true, padding="px-3 py-1.5", rounded="rounded", size="md"                                                                                     |
+| `StatusBadge`   | children, compact, label, live, size, state                                                                                                                                                                                         | compact=false, live=false, size="md", state="neutral"                                                                                                |
+| `StatCard`      | badge, change, children, helpText, label, trend, value                                                                                                                                                                              | trend="neutral"                                                                                                                                      |
+| `ListRow`       | ariaLabel, icon, meta, mono, onClick, selected, testId, title, trailing                                                                                                                                                             | mono=false, selected=false                                                                                                                           |
+| `DataList`      | children                                                                                                                                                                                                                            |                                                                                                                                                      |
+| `DataList.Item` | children, divider, label, value                                                                                                                                                                                                     | divider=true                                                                                                                                         |
+| `Menu`          | border, children (+ HTML attributes)                                                                                                                                                                                                | border=false                                                                                                                                         |
+| `MenuItem`      | backgroundColor, border, borderColor, children, grow, hoverBackgroundColor, hoverTextColor, id, onClick, padding, rounded, selected, selectedBackgroundColor, selectedTextColor, size, textColor, theme                             | border=false, grow=false, padding="px-3 py-2", rounded="rounded-md", selected=false, size="md"                                                       |
+| `Table`         | bordered, columns, compact, data, hoverable, onRowClick, sortable, striped                                                                                                                                                          | bordered=true, compact=false, hoverable=true, sortable=true, striped=false                                                                           |
+| `Tabs`          | backgroundColor, border, borderColor, children, defaultValue, onValueChange, textColor, value (+ HTML attributes)                                                                                                                   | border=false                                                                                                                                         |
+| `Tabs.List`     | children                                                                                                                                                                                                                            |                                                                                                                                                      |
+| `Tabs.Trigger`  | children, disabled, value                                                                                                                                                                                                           | disabled=false                                                                                                                                       |
+| `Tabs.Content`  | children, value                                                                                                                                                                                                                     |                                                                                                                                                      |
+| `EmptyState`    | children, description, icon, testId, title                                                                                                                                                                                          |                                                                                                                                                      |
+| `Skeleton`      | height, rounded, width                                                                                                                                                                                                              | height="h-4", width="w-full"                                                                                                                         |
+| `Skeleton.Text` | lines                                                                                                                                                                                                                               | lines=3                                                                                                                                              |
+| `AlertBanner`   | animate, children, message, onClose, showIcon, size, title, variant                                                                                                                                                                 | animate=true, showIcon=true, size="default", variant="info"                                                                                          |
+| `Alert2`        | children, divider, message, onClose, padding, rounded, title                                                                                                                                                                        |                                                                                                                                                      |
+| `ProgressBar`   | animated, fillColor, showLabel, size, striped, value                                                                                                                                                                                | animated=false, fillColor="bg-primary-medium", showLabel=false, size="md", striped=false, value=0                                                    |
+
+<!-- PROPS:END -->
 
 If a primitive isn't listed here, prefer `<Paragraph>` + `<Heading>` over guessing. **Don't fall back to raw `<h2>` / `<button>` / `<p>`** — those bypass the active theme.
 
@@ -87,11 +115,11 @@ import {
 ```jsx
 import {
     Button, // <Button title="Save" onClick={...} />
-    ButtonIcon, // <ButtonIcon icon="trash" title="Delete row" onClick={...} />
+    ButtonIcon, // <ButtonIcon icon="trash" ariaLabel="Delete row" onClick={...} />
     Menu,
     MenuItem,
     DropdownPanel,
-    Tag, // <Tag title="critical" />
+    Tag, // <Tag text="critical" />
     Toggle,
     Switch,
     Checkbox,
@@ -113,7 +141,6 @@ import {
     TextArea,
     SearchInput,
     SelectInput,
-    CodeEditor,
     CodeRenderer,
 } from "@trops/dash-react";
 ```
@@ -126,18 +153,17 @@ Inputs accept the standard `value` / `onChange` pattern.
 
 ```jsx
 import {
+    AlertBanner,
     Alert,
-    ErrorMessage,
     EmptyState,
     Skeleton,
     ProgressBar,
     Toast,
-    Spinner,
 } from "@trops/dash-react";
 ```
 
 -   `<EmptyState title="No results" description="Try a different query" />` — never `message=`.
--   `<ErrorMessage message="..." />` — for error-state rendering inside a widget body. **Never silently swallow errors** with `catch { setData([]) }`. Render the error so the user sees it.
+-   `<AlertBanner variant="error" size="compact" message="..." />` — for error-state rendering inside a widget body (not `ErrorMessage`: its colours are fixed and don't follow the theme). **Never silently swallow errors** with `catch { setData([]) }`. Render the error so the user sees it.
 
 ---
 

@@ -118,6 +118,13 @@ if (require("electron-squirrel-startup")) app.quit();
 // live at {asar}.unpacked/ (e.g., app-arm64.asar.unpacked/).
 // esbuild's require.resolve() returns an asar-internal path that spawn()
 // can't execute, so we point ESBUILD_BINARY_PATH to the unpacked binary.
+//
+// It stays process-wide (DASH-188): esbuild has no per-call binary option and
+// reads ESBUILD_BINARY_PATH from process.env once, when its module first
+// loads (lib/main.js keeps it in a module-scope variable), and dash-core's
+// widget compiler loads esbuild lazily. Bots never inherit it: dash-core's
+// runEnv() drops it (and ELECTRON_*) from the environment of every bot
+// command, command check, repo check and setup command.
 if (!process.env.ESBUILD_BINARY_PATH) {
     const appPath = app.getAppPath();
     if (appPath.endsWith(".asar")) {
@@ -864,6 +871,8 @@ const {
     BOTS_ENSURE_LEAD,
     BOTS_SET_LEAD_ENABLED,
     BOTS_GET_TEAM_SETTINGS,
+    BOTS_GET_TEAM_VALUES,
+    BOTS_SET_TEAM_VALUES,
     BOTS_DISMISS_LEAD_INTRO,
     BOTS_BUILTIN_INSTRUCTIONS,
     BOTS_DISMISS_LAYERS_NOTICE,
@@ -877,10 +886,28 @@ const {
     BOTS_GET_JOB,
     BOTS_STOP_JOB,
     BOTS_DELETE_JOB,
+    BOTS_RERUN_STEP,
     BOTS_LIST_MCP_ROUTES,
     BOTS_LIST_MCP_TASK_TEAMS,
     BOTS_SET_TAKES_MCP_TASKS,
     BOTS_SET_ASKS_TASK_PASSPHRASE,
+    BOTS_SET_ONE_JOB_AT_A_TIME,
+    BOTS_SET_USES_HANDOFFS,
+    BOTS_CHECK_SETUP,
+    BOTS_CHECK_PACKAGES_LIST,
+    BOTS_CHECK_PACKAGES_SEARCH,
+    BOTS_CHECK_PACKAGE_INSTALL,
+    BOTS_CHECK_PACKAGE_REMOVE,
+    BOTS_SUGGEST_CHECKS,
+    BOTS_DRAFT_CHECK,
+    BOTS_TRY_CHECK,
+    BOTS_SAVE_CHECK,
+    BOTS_TEAM_CHECKS,
+    BOTS_RESOLVE_TEAM_CHECK,
+    BOTS_REPOS_WITHOUT_CHECKS,
+    BOTS_SET_UP_REPO_CHECKS,
+    BOTS_TEST_TEAM,
+    BOTS_SET_TEST_ITEM,
     BOTS_MCP_BOT_SETTINGS,
     BOTS_SET_ASKS_BOT_PASSPHRASE,
     BOTS_SET_TAKES_MCP_BOTS,
@@ -988,18 +1015,6 @@ function teamWidgetTools() {
                     args
                 ),
             getWindows: () => windows,
-            // The app folder in dev and packaged runs; next to public/ when
-            // Electron is started on public/electron.js directly (tests).
-            skillPath: [app.getAppPath(), path.join(__dirname, "..")].map(
-                (root) =>
-                    path.join(
-                        root,
-                        ".claude",
-                        "skills",
-                        "dash-widget-builder",
-                        "SKILL.md"
-                    )
-            ),
         });
     }
     return teamWidgetToolsInstance;
@@ -2914,7 +2929,9 @@ function createWindow() {
                 msg && msg.workspaceId,
                 msg && msg.manifest,
                 (msg && msg.choices) || {},
-                (msg && msg.roles) || null
+                (msg && msg.roles) || null,
+                // Its settings, filled in on the review screen (DASH-57).
+                (msg && msg.values) || null
             )
         );
         // Registry publish (TEAM-006 slice 3a): a bot or a team, rebuilt and
@@ -2941,7 +2958,8 @@ function createWindow() {
                 msg && msg.workspaceId,
                 msg && msg.previewId,
                 (msg && msg.choices) || {},
-                (msg && msg.roles) || null
+                (msg && msg.roles) || null,
+                (msg && msg.values) || null
             )
         );
         // Bot widgets on the dashboard (TEAM-012): place one, or link one to
@@ -3118,6 +3136,16 @@ function createWindow() {
         logger.loggedHandle(BOTS_GET_TEAM_SETTINGS, (e, msg) =>
             botController.getTeamSettings(msg && msg.workspaceId)
         );
+        // A team's settings, used as {name} by its bots (DASH-57).
+        logger.loggedHandle(BOTS_GET_TEAM_VALUES, (e, msg) =>
+            botController.teamValues(msg && msg.workspaceId)
+        );
+        logger.loggedHandle(BOTS_SET_TEAM_VALUES, (e, msg) =>
+            botController.setTeamValues(
+                msg && msg.workspaceId,
+                (msg && msg.change) || {}
+            )
+        );
         logger.loggedHandle(BOTS_DISMISS_LEAD_INTRO, (e, msg) =>
             botController.dismissLeadIntro(msg && msg.workspaceId)
         );
@@ -3188,6 +3216,14 @@ function createWindow() {
         logger.loggedHandle(BOTS_DELETE_JOB, (e, msg) =>
             botController.deleteJob(msg && msg.jobId)
         );
+        // A failed job's "Run again from <bot>" (DASH-122).
+        logger.loggedHandle(BOTS_RERUN_STEP, (e, msg) =>
+            botController.rerunStep(
+                msg && msg.jobId,
+                msg && msg.stepId,
+                msg && msg.note
+            )
+        );
         // Tasks via MCP (bot-teams TEAM-016): a team's tasks and switch, the
         // Dash Lead's routing log, and the task passphrase.
         logger.loggedHandle(BOTS_LIST_MCP_TASKS, (e, msg) =>
@@ -3226,6 +3262,86 @@ function createWindow() {
                 msg && msg.workspaceId,
                 !!(msg && msg.on)
             )
+        );
+        // A team runs one job at a time (DASH-81): its switch on the team page.
+        logger.loggedHandle(BOTS_SET_ONE_JOB_AT_A_TIME, (e, msg) =>
+            botController.setOneJobAtATime(
+                msg && msg.workspaceId,
+                !!(msg && msg.on)
+            )
+        );
+        // A team's bots use the standard handoff (DASH-101): its switch on the team page.
+        logger.loggedHandle(BOTS_SET_USES_HANDOFFS, (e, msg) =>
+            botController.setUsesHandoffs(
+                msg && msg.workspaceId,
+                !!(msg && msg.on)
+            )
+        );
+        // The bot handoff fundamentals: the team's setup, checked (DASH-108).
+        logger.loggedHandle(BOTS_CHECK_SETUP, (e, msg) =>
+            botController.checkSetup(msg && msg.workspaceId)
+        );
+        // The bot handoff fundamentals: check packages here (DASH-106).
+        logger.loggedHandle(BOTS_CHECK_PACKAGES_LIST, (e, msg) =>
+            botController.listCheckPackages()
+        );
+        logger.loggedHandle(BOTS_CHECK_PACKAGES_SEARCH, (e, msg) =>
+            botController.searchCheckPackages({
+                query: (msg && msg.query) || "",
+            })
+        );
+        logger.loggedHandle(BOTS_CHECK_PACKAGE_INSTALL, (e, msg) =>
+            botController.installCheckPackage(msg && msg.ref, {
+                version: (msg && msg.version) || null,
+            })
+        );
+        logger.loggedHandle(BOTS_CHECK_PACKAGE_REMOVE, (e, msg) =>
+            botController.removeCheckPackage(msg && msg.ref)
+        );
+        // The bot handoff fundamentals: the Add check screen (DASH-110).
+        logger.loggedHandle(BOTS_SUGGEST_CHECKS, (e, msg) =>
+            botController.suggestChecks(msg && msg.botId)
+        );
+        logger.loggedHandle(BOTS_DRAFT_CHECK, (e, msg) =>
+            botController.draftCheck(msg && msg.botId, msg && msg.ask)
+        );
+        logger.loggedHandle(BOTS_TRY_CHECK, (e, msg) =>
+            botController.tryCheck(msg && msg.botId, msg && msg.draft)
+        );
+        logger.loggedHandle(BOTS_SAVE_CHECK, (e, msg) =>
+            botController.saveCheck(msg && msg.botId, {
+                draft: msg && msg.draft,
+                where: msg && msg.where,
+                repo: msg && msg.repo,
+                stepName: msg && msg.stepName,
+                addStep: !(msg && msg.addStep === false),
+            })
+        );
+        logger.loggedHandle(BOTS_TEAM_CHECKS, (e, msg) =>
+            botController.teamChecks(msg && msg.workspaceId)
+        );
+        logger.loggedHandle(BOTS_RESOLVE_TEAM_CHECK, (e, msg) =>
+            botController.resolveTeamCheck(
+                msg && msg.workspaceId,
+                msg && msg.name,
+                msg && msg.choice
+            )
+        );
+        logger.loggedHandle(BOTS_REPOS_WITHOUT_CHECKS, (e, msg) =>
+            botController.reposWithoutChecks(msg && msg.workspaceId)
+        );
+        logger.loggedHandle(BOTS_SET_UP_REPO_CHECKS, (e, msg) =>
+            botController.setUpRepoChecks(
+                msg && msg.workspaceId,
+                msg && msg.repoKey
+            )
+        );
+        // The bot handoff fundamentals: self-tests (DASH-109).
+        logger.loggedHandle(BOTS_TEST_TEAM, (e, msg) =>
+            botController.testTeam(msg && msg.workspaceId)
+        );
+        logger.loggedHandle(BOTS_SET_TEST_ITEM, (e, msg) =>
+            botController.setTestItem(msg && msg.workspaceId, msg && msg.item)
         );
         // Bots made and changed over MCP (DASH-37): the passphrase, and which teams.
         logger.loggedHandle(BOTS_MCP_BOT_SETTINGS, () =>

@@ -11,7 +11,14 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
-const { release, compareVersions, nextPatch } = require("./release");
+const {
+    release,
+    compareVersions,
+    nextPatch,
+    resolveVersionOnlyConflict,
+    lockfileProblem,
+    filesToCommit,
+} = require("./release");
 
 const made = [];
 after(() => {
@@ -416,11 +423,354 @@ describe("release.js", () => {
     });
 });
 
+describe("two PRs open at once (DASH-60)", () => {
+    beforeEach(setup);
+
+    // Two branches from the same main, each opened as a PR (each bumps to
+    // 1.0.1), then released one after the other.
+    function twoPrs({ sameFile = false } = {}) {
+        git(work, "checkout", "-q", "-b", "feat/first");
+        change("a.txt", "first\n");
+        quiet(() => release(opts("pr"), { cwd: work, env }));
+        git(work, "checkout", "-q", "-b", "feat/second", `origin/${MAIN}`);
+        change(sameFile ? "a.txt" : "b.txt", "second\n");
+        if (!sameFile) git(work, "add", "b.txt");
+        quiet(() => release(opts("pr"), { cwd: work, env }));
+        git(work, "checkout", "-q", "feat/first");
+        const first = quiet(() => release(opts("release"), { cwd: work, env }));
+        assert.equal(first.tag, "v1.0.1");
+        git(work, "checkout", "-q", "feat/second");
+    }
+
+    it("the second takes main's version and bumps past it, with no hand fixes", () => {
+        twoPrs();
+        const r = quiet(() => release(opts("release"), { cwd: work, env }));
+        assert.equal(r.tag, "v1.0.2");
+        git(work, "fetch", "-q", "origin");
+        assert.equal(remoteMainVersion(), "1.0.2");
+        // Both PRs' work is on main.
+        assert.equal(git(work, "show", `origin/${MAIN}:a.txt`), "first");
+        assert.equal(git(work, "show", `origin/${MAIN}:b.txt`), "second");
+        assert.match(remoteTags(), /refs\/tags\/v1\.0\.2/);
+    });
+
+    it("three at once: the third's version clashes with main's, and is fixed", () => {
+        // All three opened from the same main (1.0.0), each claiming 1.0.1.
+        for (const [b, file] of [
+            ["feat/a", "a.txt"],
+            ["feat/b", "b.txt"],
+            ["feat/c", "c.txt"],
+        ]) {
+            git(work, "checkout", "-q", "-b", b, `origin/${MAIN}`);
+            change(file, `${b}\n`);
+            git(work, "add", file);
+            quiet(() => release(opts("pr"), { cwd: work, env }));
+        }
+        const said = [];
+        const log = console.log;
+        const tags = [];
+        try {
+            for (const b of ["feat/a", "feat/b", "feat/c"]) {
+                git(work, "checkout", "-q", b);
+                console.log = (...a) => said.push(`${b}: ${a.join(" ")}`);
+                tags.push(release(opts("release"), { cwd: work, env }).tag);
+                console.log = log;
+            }
+        } finally {
+            console.log = log;
+        }
+        assert.deepEqual(tags, ["v1.0.1", "v1.0.2", "v1.0.3"]);
+        git(work, "fetch", "-q", "origin");
+        assert.equal(remoteMainVersion(), "1.0.3");
+        for (const [file, text] of [
+            ["a.txt", "feat/a"],
+            ["b.txt", "feat/b"],
+            ["c.txt", "feat/c"],
+        ]) {
+            assert.equal(git(work, "show", `origin/${MAIN}:${file}`), text);
+        }
+        // The third went through the version clash (main 1.0.2, it 1.0.1).
+        assert.ok(
+            said.some((l) =>
+                /^feat\/c: Took main's version in package\.json/.test(l)
+            ),
+            said.join("\n")
+        );
+    });
+
+    it("a real conflict still stops, with nothing merged", () => {
+        twoPrs({ sameFile: true });
+        assert.throws(
+            () => quiet(() => release(opts("release"), { cwd: work, env })),
+            /Merging main into the branch failed \(conflicts in a\.txt\)/
+        );
+        git(work, "fetch", "-q", "origin");
+        assert.equal(remoteMainVersion(), "1.0.1");
+        // The merge was undone: no conflict left in the checkout.
+        assert.equal(
+            git(work, "status", "--porcelain", "--untracked-files=no"),
+            ""
+        );
+    });
+});
+
+describe("resolveVersionOnlyConflict", () => {
+    const conflict = (ours, theirs) => [
+        "<<<<<<< HEAD",
+        ...ours,
+        "=======",
+        ...theirs,
+        ">>>>>>> origin/main",
+    ];
+
+    it("takes main's side when only version lines clash", () => {
+        const text = [
+            "{",
+            '  "name": "x",',
+            ...conflict(['  "version": "1.0.1",'], ['  "version": "1.0.1",']),
+            '  "private": true',
+            "}",
+        ].join("\n");
+        assert.equal(
+            resolveVersionOnlyConflict(text),
+            '{\n  "name": "x",\n  "version": "1.0.1",\n  "private": true\n}'
+        );
+    });
+
+    it("refuses a clash that's about more than the version", () => {
+        const text = conflict(
+            ['  "version": "1.0.1",', '  "dependencies": { "a": "1" },'],
+            ['  "version": "1.0.1",', '  "dependencies": { "b": "2" },']
+        ).join("\n");
+        assert.equal(resolveVersionOnlyConflict(text), null);
+        assert.equal(
+            resolveVersionOnlyConflict(
+                conflict(
+                    ['    "lodash": "^4.0.0",'],
+                    ['    "lodash": "^4.1.0",']
+                ).join("\n")
+            ),
+            null
+        );
+    });
+});
+
 describe("versions", () => {
     it("compares and bumps x.y.z", () => {
         assert.equal(compareVersions("1.0.10", "1.0.9"), 1);
         assert.equal(compareVersions("0.1.953", "0.1.953"), 0);
         assert.equal(compareVersions("0.0.9", "0.1.0"), -1);
         assert.equal(nextPatch("0.1.953"), "0.1.954");
+    });
+});
+
+describe("what it commits (DASH-153)", () => {
+    beforeEach(setup);
+
+    // A package-lock.json on main, so a branch can change it.
+    const lock = (extra = {}, version = "1.0.0") =>
+        JSON.stringify(
+            {
+                name: "x",
+                version,
+                lockfileVersion: 3,
+                packages: { "": { name: "x", version }, ...extra },
+            },
+            null,
+            2
+        ) + "\n";
+    function seedLockfile() {
+        git(work, "checkout", "-q", MAIN);
+        fs.writeFileSync(path.join(work, "package-lock.json"), lock());
+        git(work, "add", "package-lock.json");
+        git(work, "commit", "-q", "-m", "lockfile");
+        git(work, "push", "-q", "origin", MAIN);
+    }
+    const listFile = (...files) => {
+        const f = path.join(tmp("release-files-"), "files.txt");
+        fs.writeFileSync(f, files.join("\n") + "\n");
+        return f;
+    };
+    const filesIn = (ref) =>
+        git(work, "show", "--name-only", "--format=", ref).split("\n");
+
+    it("commits only the files named before validation ran", () => {
+        git(work, "checkout", "-q", "-b", "feat/named");
+        change("a.txt", "mine\n");
+        const named = listFile("a.txt");
+        const r = quiet(() =>
+            release({ ...opts("commit"), filesFrom: named }, { cwd: work, env })
+        );
+        assert.equal(r.done, "commit");
+        assert.deepEqual(filesIn("HEAD~1"), ["a.txt"]);
+        assert.equal(git(work, "status", "--porcelain"), "");
+    });
+
+    it("stops, committing nothing, when validation changed another file", () => {
+        git(work, "checkout", "-q", "-b", "feat/rewrote");
+        change("a.txt", "mine\n");
+        const named = listFile("a.txt");
+        // What a formatter run over the whole repo does.
+        fs.writeFileSync(
+            path.join(work, "package.json"),
+            JSON.stringify({ name: "x", version: "1.0.0" }) + "\n"
+        );
+        const before = git(work, "rev-parse", "HEAD");
+        assert.throws(
+            () =>
+                quiet(() =>
+                    release(
+                        { ...opts("pr"), filesFrom: named },
+                        { cwd: work, env }
+                    )
+                ),
+            /changed during validation.*package\.json.*Nothing was committed/
+        );
+        assert.equal(git(work, "rev-parse", "HEAD"), before);
+        assert.equal(fs.existsSync(env.FAKE_GH_STATE), false);
+    });
+
+    it("without a list, commits every changed tracked file, deletions too", () => {
+        fs.writeFileSync(path.join(work, "b.txt"), "b\n");
+        git(work, "add", "b.txt");
+        git(work, "commit", "-q", "-m", "b");
+        git(work, "push", "-q", "origin", MAIN);
+        git(work, "checkout", "-q", "-b", "feat/all");
+        change("a.txt", "mine\n");
+        fs.rmSync(path.join(work, "b.txt"));
+        fs.writeFileSync(path.join(work, "new.txt"), "new\n");
+        git(work, "add", "new.txt");
+        quiet(() => release(opts("commit"), { cwd: work, env }));
+        assert.deepEqual(filesIn("HEAD~1").sort(), [
+            "a.txt",
+            "b.txt",
+            "new.txt",
+        ]);
+        assert.equal(git(work, "status", "--porcelain"), "");
+    });
+
+    it("commits a file removed with git rm, named in the list (DASH-167)", () => {
+        fs.writeFileSync(path.join(work, "gone.txt"), "g\n");
+        git(work, "add", "gone.txt");
+        git(work, "commit", "-q", "-m", "gone");
+        git(work, "push", "-q", "origin", MAIN);
+        git(work, "checkout", "-q", "-b", "feat/git-rm");
+        change("a.txt", "mine\n");
+        git(work, "rm", "-q", "gone.txt");
+        const named = listFile("a.txt", "gone.txt");
+        quiet(() =>
+            release({ ...opts("commit"), filesFrom: named }, { cwd: work, env })
+        );
+        assert.deepEqual(filesIn("HEAD~1").sort(), ["a.txt", "gone.txt"]);
+        assert.equal(fs.existsSync(path.join(work, "gone.txt")), false);
+        assert.equal(git(work, "status", "--porcelain"), "");
+    });
+
+    it("won't commit a lockfile change no dependency explains", () => {
+        seedLockfile();
+        git(work, "checkout", "-q", "-b", "feat/lock");
+        change("a.txt", "mine\n");
+        fs.writeFileSync(
+            path.join(work, "package-lock.json"),
+            lock({ "node_modules/foo": { version: "2.0.0" } })
+        );
+        const before = git(work, "rev-parse", "HEAD");
+        assert.throws(
+            () => quiet(() => release(opts("commit"), { cwd: work, env })),
+            /package-lock\.json changed, but no dependency in package\.json did/
+        );
+        assert.equal(git(work, "rev-parse", "HEAD"), before);
+        // A person can still say so.
+        quiet(() =>
+            release(opts("commit"), {
+                cwd: work,
+                env: { ...env, RELEASE_ALLOW_LOCKFILE: "1" },
+            })
+        );
+        assert.ok(filesIn("HEAD~1").includes("package-lock.json"));
+    });
+
+    it("commits a lockfile change that comes with a dependency change", () => {
+        seedLockfile();
+        git(work, "checkout", "-q", "-b", "feat/dep");
+        fs.writeFileSync(
+            path.join(work, "package.json"),
+            JSON.stringify(
+                {
+                    name: "x",
+                    version: "1.0.0",
+                    dependencies: { foo: "^2.0.0" },
+                },
+                null,
+                2
+            ) + "\n"
+        );
+        fs.writeFileSync(
+            path.join(work, "package-lock.json"),
+            lock({ "node_modules/foo": { version: "2.0.0" } })
+        );
+        quiet(() => release(opts("commit"), { cwd: work, env }));
+        assert.deepEqual(filesIn("HEAD~1").sort(), [
+            "package-lock.json",
+            "package.json",
+        ]);
+    });
+});
+
+describe("lockfileProblem / filesToCommit", () => {
+    const lock = (version, foo) =>
+        JSON.stringify({
+            version,
+            packages: {
+                "": { version },
+                ...(foo ? { "node_modules/foo": { version: foo } } : {}),
+            },
+        });
+    const pkg = (version, deps) =>
+        JSON.stringify({ version, ...(deps ? { dependencies: deps } : {}) });
+
+    it("lets the lockfile's own version fields change", () => {
+        assert.equal(
+            lockfileProblem({
+                lockBefore: lock("1.0.0", "1.0.0"),
+                lockNow: lock("1.0.1", "1.0.0"),
+                pkgBefore: [pkg("1.0.0")],
+                pkgNow: pkg("1.0.1"),
+            }),
+            null
+        );
+    });
+
+    it("refuses other lockfile changes when only package.json's version moved", () => {
+        assert.match(
+            lockfileProblem({
+                lockBefore: lock("1.0.0", "1.0.0"),
+                lockNow: lock("1.0.1", "1.2.0"),
+                pkgBefore: [pkg("1.0.0", { foo: "^1.0.0" })],
+                pkgNow: pkg("1.0.1", { foo: "^1.0.0" }),
+            }),
+            /no dependency in package\.json did/
+        );
+    });
+
+    it("allows them when the branch changed a dependency (against its base)", () => {
+        assert.equal(
+            lockfileProblem({
+                lockBefore: lock("1.0.0", "1.0.0"),
+                lockNow: lock("1.0.0", "2.0.0"),
+                pkgBefore: [
+                    pkg("1.0.0", { foo: "^2.0.0" }),
+                    pkg("1.0.0", { foo: "^1.0.0" }),
+                ],
+                pkgNow: pkg("1.0.0", { foo: "^2.0.0" }),
+            }),
+            null
+        );
+    });
+
+    it("names exactly the listed files, and stops on any other", () => {
+        assert.deepEqual(filesToCommit(["a", "b"], null), ["a", "b"]);
+        assert.deepEqual(filesToCommit(["a"], ["a", "gone"]), ["a"]);
+        assert.throws(() => filesToCommit(["a", "b"], ["a"]), /: b\./);
     });
 });

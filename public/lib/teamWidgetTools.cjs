@@ -26,9 +26,11 @@
  *       compile + code checks (incl. a connection's widget asking for keys)
  *       + scorecard (must-fix misses marked) for an installed widget, plus the
  *       config from before its last update (dash-core compares the two).
- *   guide({ providers })
- *       the Widget Builder's rules (SKILL.md) and the known tool names for
- *       those provider types.
+ *   guide({ providers, components, session })
+ *       the Widget Builder's short guide (DASH-201: rules, the generated
+ *       props of those components, the closest example — under 8 KB) and
+ *       the known tool names for those provider types. A build with a
+ *       session (the bot's run) is refused until that session read it.
  *
  * The checks are the Widget Builder's own (widgetChecks.cjs is generated
  * from src/AiAssistant). Result shapes are plain data; dash-core words them.
@@ -270,6 +272,29 @@ function codeProblems(
             );
         }
     }
+    // DASH-201: a prop the dash-react component doesn't take is dropped
+    // without a word (<Tag title> is an empty chip). Props from dash-react's
+    // own code; an edit is held only to the ones it adds, and the install
+    // gate only warns — as with raw controls.
+    const props = checks.validateComponentProps(componentCode);
+    if (!props.ok) {
+        const before = {};
+        if (previousCode) {
+            for (const e of checks.validateComponentProps(previousCode)
+                .errors) {
+                const k = `${e.component}.${e.prop}`;
+                before[k] = (before[k] || 0) + 1;
+            }
+        }
+        for (const e of props.errors) {
+            const k = `${e.component}.${e.prop}`;
+            if (before[k] > 0) {
+                before[k] -= 1;
+                continue;
+            }
+            (warnings || problems).push(`line ${e.line}: ${e.suggestion}`);
+        }
+    }
     const refs = checks.validateComponentReferences(componentCode);
     if (!refs.ok) {
         for (const e of refs.errors) {
@@ -326,12 +351,28 @@ function scorecardSummary(componentCode) {
 }
 
 /**
+ * build_widget before widget_guide in the same run (DASH-201): refused,
+ * saying exactly which guide to read — the components the code imports
+ * from dash-react and the providers its config declares.
+ */
+function unguided(componentCode, configCode) {
+    const components = [
+        ...new Set(checks.dashReactImports(componentCode || "").values()),
+    ];
+    const providers = declaredTypes(configCode || "");
+    const args = JSON.stringify({ components, providers });
+    return {
+        success: false,
+        needsGuide: true,
+        error: `Read widget_guide first — this build hasn't yet, and it has the props each component really takes. Call widget_guide with ${args}, check the code against it, then build_widget again.`,
+    };
+}
+
+/**
  * @param {object} deps
  *   getRegistry(): the dash-core widget registry (getWidget)
  *   readWidgetSources({ widgetName, componentName }): dash-core's reader
  *   getWindows(): app windows told about a fresh install
- *   skillPath: the Widget Builder's SKILL.md — a path, or paths to try in
- *     order (the app folder differs between dev, packaged and test runs)
  *   aiBuild / compilePreview: optional overrides (tests)
  *   compileWidget(dir) / getPackagePath(name): the whole-package compile
  *     and an installed package's folder — dash-core's by default
@@ -357,6 +398,15 @@ function createTeamWidgetTools(deps) {
             const w = deps.getRegistry().getWidget(name);
             return w && w.path && fs.existsSync(w.path) ? w.path : null;
         });
+    // The build sessions (a bot's run, from dash-core) that read the guide
+    // (DASH-201): build() with a session refuses until it has. The newest
+    // few are kept; a run is over long before it falls off.
+    const guided = [];
+    function noteGuided(session) {
+        if (guided.includes(session)) return;
+        guided.push(session);
+        if (guided.length > 50) guided.shift();
+    }
     // "draft:<Name>" → the Widget Builder's last check of its unsaved code,
     // for the Checker's check_widget.
     const drafts = new Map();
@@ -498,7 +548,14 @@ function createTeamWidgetTools(deps) {
         provider = null,
         update = false,
         edit = null,
+        session = null,
     } = {}) {
+        // DASH-201: the guide comes first — a widget written from memory
+        // invents props (<Tag title>) and the build can't tell it what
+        // the components really take until it's read the guide.
+        if (session && !guided.includes(String(session))) {
+            return unguided(componentCode, configCode);
+        }
         if (edit) {
             return buildChange({
                 name,
@@ -1026,19 +1083,19 @@ function createTeamWidgetTools(deps) {
         };
     }
 
-    function guide({ providers = [], live = null } = {}) {
-        let rules = null;
-        const candidates = Array.isArray(deps.skillPath)
-            ? deps.skillPath
-            : [deps.skillPath];
-        for (const p of candidates) {
-            try {
-                rules = fs.readFileSync(p, "utf8");
-                break;
-            } catch (_e) {
-                rules = null;
-            }
-        }
+    /**
+     * The short guide (DASH-201): the rules, the props of the components
+     * the widget uses (generated from dash-react) and the closest example —
+     * small enough to read inline, not a 68 KB file to grep. With a session
+     * (the bot's run, from dash-core), build() in that session is allowed.
+     */
+    function guide({
+        providers = [],
+        components = [],
+        live = null,
+        session = null,
+    } = {}) {
+        const g = checks.buildWidgetGuide({ providers, components });
         const tools = {};
         for (const type of Array.isArray(providers) ? providers : []) {
             const known = checks.getKnownToolsForType(String(type));
@@ -1048,9 +1105,16 @@ function createTeamWidgetTools(deps) {
                 args: t.args || [],
             }));
         }
+        if (session) noteGuided(String(session));
         // The user's live tools (what each takes), when the bot controller
         // has them — they win over the known list.
-        return { rules, tools, live: live || {} };
+        return {
+            rules: g.text,
+            components: g.components,
+            example: g.example,
+            tools,
+            live: live || {},
+        };
     }
 
     /**

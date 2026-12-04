@@ -126,3 +126,23 @@ describe("Quitting with bots mid-run (electron.js, US-018 AC6)", () => {
         );
     });
 });
+
+describe("Jobs on the right rail (DASH-175)", () => {
+    const dockSrc = fs.readFileSync(
+        path.join(__dirname, "../AssistantDock/AssistantDock.js"),
+        "utf8"
+    );
+    it("mounts dash-core's JobsRailPanel, with its own rail button under the robot", () => {
+        expect(dockSrc).toMatch(
+            /import \{ JobsRailPanel \} from "@trops\/dash-core"/
+        );
+        expect(dockSrc).toMatch(
+            /<JobsRailPanel[\s\S]*collapsed=\{open !== "jobs"\}/
+        );
+        const robot = dockSrc.indexOf('"robot"');
+        const jobs = dockSrc.indexOf('"list-check"');
+        expect(robot).toBeGreaterThan(0);
+        expect(jobs).toBeGreaterThan(robot);
+        expect(dockSrc).toMatch(/data-testid="jobs-rail-dot"/);
+    });
+});
