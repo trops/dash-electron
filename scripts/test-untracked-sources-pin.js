@@ -109,7 +109,7 @@ const preCommitAt = releaseSrc.search(
 // DASH-163: release.js stages named files (`git add -- ...files`), never
 // `git add -u`.
 const gitAddAt = releaseSrc.search(
-    /run\("git",\s*\["add",\s*"--",\s*\.\.\.files\]\)/
+    /run\("git",\s*\["add",\s*"--",\s*\.\.\.(files|toAdd)\]\)/
 );
 assert.ok(preCommitAt !== -1, "release.js must run opts.preCommit");
 assert.ok(
