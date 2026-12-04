@@ -28,8 +28,16 @@ describe("WidgetBuilderModal — polish", () => {
         expect(source).not.toMatch(/Discover existing|discoverResults/);
         expect(source).not.toMatch(/"How to make the widget"/);
         expect(source).toMatch(/glyph="wrench"/);
-        expect(source).toMatch(/: "Build by hand"/);
-        expect(source).toMatch(/· editing the code/);
+        // The heading (DASH-259: builderHeading, previewPaneView.js).
+        expect(source).toMatch(/builderHeading\(/);
+        const { builderHeading } = require("./previewPaneView");
+        expect(builderHeading(null)).toBe("Build by hand");
+        expect(
+            builderHeading({
+                componentCode: "x",
+                originalComponentName: "a.b.Clock",
+            })
+        ).toBe("Clock · editing the code");
     });
 
     test("Compose is for a new widget; an installed widget's code opens on Code", () => {
