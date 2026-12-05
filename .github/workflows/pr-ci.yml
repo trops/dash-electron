@@ -54,6 +54,13 @@ jobs:
                   node-version: 20
             - run: npm ci
             - run: npm run build:css
+            # Chromium's sandbox helper must be root-owned and setuid on
+            # Linux, which npm ci can't do. Set it up rather than run the
+            # security suite with --no-sandbox.
+            - name: Set up Electron's sandbox helper
+              run: |
+                  sudo chown root:root node_modules/electron/dist/chrome-sandbox
+                  sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
             - name: Security e2e (xvfb)
               run: xvfb-run -a npm run test:security:e2e
             - name: Keep the report when it fails
