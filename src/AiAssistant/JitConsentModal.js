@@ -543,7 +543,10 @@ export const JitConsentModal = () => {
                         )}
                         {domain === "mcp" && pathArg && (
                             <Button
-                                title="Allow this once"
+                                // A saved grant for this one file (DASH-50:
+                                // it said "Allow this once", but the grant
+                                // is kept until revoked).
+                                title="Allow for this file"
                                 onClick={() =>
                                     handleAllowToolWithPath(pathArg.value)
                                 }

@@ -8,6 +8,7 @@ set -euo pipefail
 # Usage:
 #   ./scripts/ci.sh                           # validate only (changes no files)
 #   ./scripts/ci.sh --update-deps             # validate with npm's latest @trops deps
+#   ./scripts/ci.sh --e2e-security            # validate + the security e2e suite (DASH-50)
 #   ./scripts/ci.sh --commit -m "message"     # validate + commit + bump
 #   ./scripts/ci.sh --push -m "message"       # above + push
 #   ./scripts/ci.sh --pr -m "message"         # above + create PR
@@ -32,6 +33,7 @@ export PATH
 MODE="validate"
 COMMIT_MSG=""
 UPDATE_DEPS=0
+E2E_SECURITY=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -40,6 +42,7 @@ while [[ $# -gt 0 ]]; do
         --pr)     MODE="pr";     shift ;;
         --release) MODE="release"; shift ;;
         --update-deps) UPDATE_DEPS=1; shift ;;
+        --e2e-security) E2E_SECURITY=1; shift ;;
         -m)
             shift
             COMMIT_MSG="$*"
@@ -214,6 +217,17 @@ node scripts/build-widget-checks.js --check
 # The Widget Builder's generated props and the skill's props table must match
 # the dash-react just installed (DASH-201).
 node scripts/build-widget-guide-data.js --check
+
+# 5e. The security e2e suite (DASH-50): the widget permission gates, JIT
+# consent, the grants panel and the install gate's permission scan, each in
+# its own Electron with throwaway data. Opt-in: it launches Electron and
+# needs a display (xvfb-run on Linux; PR CI runs it as its own job). It
+# drifted from the app while nothing ran it.
+if [[ "$E2E_SECURITY" == "1" ]]; then
+    step "Running the security e2e suite"
+    npm run build:css
+    npm run test:security:e2e
+fi
 
 # 6. The widget loader/registry integration suite runs in dash-core's CI
 #    (scripts/testWidgetIntegration.cjs there, since v0.1.819).

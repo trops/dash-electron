@@ -211,6 +211,19 @@ async function openPrivacyAndSecurity(window) {
 }
 
 /**
+ * Privacy & Security lists packages on the left and shows one on the
+ * right (DASH-50): open the entry that holds a widget's grant. A grant
+ * for a widget that isn't installed sits under "Ungrouped".
+ */
+async function openGrantFor(window, widgetId) {
+    await window.getByPlaceholder("Search packages...").fill(widgetId);
+    await window.waitForTimeout(300);
+    const entry = window.getByRole("button", { name: /Ungrouped/ }).first();
+    if (await entry.count()) await entry.click();
+    await window.waitForTimeout(300);
+}
+
+/**
  * Copy a fixture widget package into a temp dir and install it via
  * `widget:install-local` — the same IPC the install-from-folder UI
  * uses. This DOES trigger the consent emit (whereas
@@ -261,6 +274,7 @@ module.exports = {
     triggerToolCall,
     waitForJitModal,
     clickJitAllow,
+    openGrantFor,
     clickJitDeny,
     openPrivacyAndSecurity,
     installLocalWidget,

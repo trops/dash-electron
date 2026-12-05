@@ -66,7 +66,7 @@ test.describe("just-in-time consent", () => {
 
         await waitForJitModal(window);
         // Click the most permissive option that includes the path
-        await clickJitAllow(window, "Allow read_file for /tmp/x.txt");
+        await clickJitAllow(window, "^Allow for this file$");
 
         const result = await callPromise;
 
@@ -121,7 +121,7 @@ test.describe("just-in-time consent", () => {
             args: { path: "/tmp/first.txt" },
         });
         await waitForJitModal(window);
-        await clickJitAllow(window, "Allow read_file \\(no path scope");
+        await clickJitAllow(window, "^Allow without restricting to a file");
         const firstResult = await firstCall;
 
         // The "no path scope" grant has empty readPaths/writePaths.

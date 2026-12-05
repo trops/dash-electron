@@ -157,7 +157,7 @@ test.describe("fs domain (Phase 2 JIT consent)", () => {
         // Click "Allow saveToFile for jit-test.json"
         await window
             .getByRole("button", {
-                name: /Allow saveToFile for jit-test\.json/i,
+                name: /^Allow for this file$/i,
             })
             .click();
 

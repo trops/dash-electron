@@ -20,6 +20,7 @@ const {
     seedGrant,
     readAllGrants,
     openPrivacyAndSecurity,
+    openGrantFor,
 } = require("./helpers");
 
 let electronApp;
@@ -73,6 +74,7 @@ test.describe("Privacy & Security panel", () => {
             },
         });
         await openPrivacyAndSecurity(window);
+        await openGrantFor(window, "@e2e/badge-widget");
         // The badge text "manual" should appear next to the widget id
         await expect(window.getByText("@e2e/badge-widget")).toBeVisible();
         await expect(
@@ -108,6 +110,7 @@ test.describe("Privacy & Security panel", () => {
             },
         });
         await openPrivacyAndSecurity(window);
+        await openGrantFor(window, "@e2e/revokable-widget");
         const widgetIdLocator = window.getByText("@e2e/revokable-widget");
         await expect(widgetIdLocator).toBeVisible();
 
@@ -124,6 +127,8 @@ test.describe("Privacy & Security panel", () => {
             )
             .first();
         await row.getByRole("button", { name: /^Revoke all$/i }).click();
+        // It asks first (DASH-50: added after this test was written).
+        await row.getByRole("button", { name: /^Confirm$/i }).click();
 
         await window.waitForTimeout(500);
         const grants = await readAllGrants(electronApp);
