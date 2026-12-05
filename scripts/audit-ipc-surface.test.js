@@ -18,6 +18,8 @@ const {
     classifyEvent,
     parseInvokes,
     parseHandlers,
+    parseHandlerMapFactories,
+    parseHandlerMap,
     parseConstantDeclarations,
     resolveChannel,
     runCheck,
@@ -364,4 +366,92 @@ test("runCheck: ignores `system` and `gated` classifications", () => {
     const allowlist = { dead: [], "widget-passthru": [], phantom: [] };
     const result = runCheck(rows, allowlist);
     assert.deepStrictEqual(result.newFindings, []);
+});
+
+// --- Handlers registered in a loop over a dash-core map (DASH-265) ---
+
+const FLOW_CONSTANTS = new Map([
+    ["FLOWS_PICK_FOLDER", "flows-pick-folder"],
+    ["JOBS_AHEAD", "jobs-ahead"],
+    ["JOBS_STEP_LOG", "jobs-step-log"],
+]);
+
+test("parseInvokes: namespaced constant (E.X) resolves", () => {
+    const src = `
+        const E = require("../events/flowEvents");
+        const x = () => ipcRenderer.invoke(E.JOBS_AHEAD, { jobId });
+    `;
+    const out = parseInvokes(src, FLOW_CONSTANTS);
+    assert.deepStrictEqual(out, [
+        { displayName: "JOBS_AHEAD", value: "jobs-ahead", isLiteral: false },
+    ]);
+});
+
+test("parseInvokes: calls through a local invoke wrapper count", () => {
+    const src = `
+        const call = (channel, msg = {}) => ipcRenderer.invoke(channel, msg);
+        const api = {
+            pickFolder: (opts = {}) => call(E.FLOWS_PICK_FOLDER, opts),
+            other: () => recall(E.JOBS_AHEAD),
+        };
+    `;
+    const out = parseInvokes(src, FLOW_CONSTANTS);
+    assert.deepStrictEqual(
+        out.map((o) => o.value),
+        ["flows-pick-folder"]
+    );
+});
+
+test("parseHandlerMapFactories: finds a map registered in a loop", () => {
+    const src = `
+        for (const [channel, handle] of Object.entries(
+            flowHandlers({ dialog, getMainWindow: () => mainWindow })
+        )) {
+            logger.loggedHandle(channel, (e, msg) => handle(msg || {}));
+        }
+        // A loop that doesn't register its key is not one.
+        for (const [k, v] of Object.entries(otherMap())) {
+            console.log(k, v);
+        }
+    `;
+    assert.deepStrictEqual(parseHandlerMapFactories(src), ["flowHandlers"]);
+});
+
+test("parseHandlerMap: reads computed keys, bodies and delegates", () => {
+    const src = `
+        const E = require("../events/flowEvents");
+        function flowHandlers({ dialog = null, getMainWindow = () => null } = {}) {
+            const pick = async (properties) => dialog.showOpenDialog({ properties });
+            return {
+                [E.FLOWS_PICK_FOLDER]: async (m) => {
+                    const p = await pick(m.file ? ["openFile"] : ["openDirectory"], "a, b");
+                    return p ? { path: p } : { canceled: true };
+                },
+                [E.JOBS_STEP_LOG]: (m) =>
+                    require("../controller/botController").jobStepLog(m.jobId, m.stepId),
+                [E.JOBS_AHEAD]: (m) => gateToolCall(m.widgetId),
+                [E.NOT_A_CHANNEL]: () => null,
+            };
+        }
+    `;
+    const out = parseHandlerMap(src, "flowHandlers", FLOW_CONSTANTS);
+    assert.deepStrictEqual(
+        out.map((h) => [h.displayName, h.value, h.delegate]),
+        [
+            ["FLOWS_PICK_FOLDER", "flows-pick-folder", "pick"],
+            ["JOBS_STEP_LOG", "jobs-step-log", "jobStepLog"],
+            ["JOBS_AHEAD", "jobs-ahead", "gateToolCall"],
+        ]
+    );
+    assert.strictEqual(out[1].handlerHasWidgetId, false);
+    assert.strictEqual(out[2].handlerHasWidgetId, true);
+    assert.strictEqual(out[2].handlerHasGateRef, true);
+});
+
+test("parseHandlerMap: source without the factory → no handlers", () => {
+    const src = `function somethingElse() { return { [E.JOBS_AHEAD]: () => 1 }; }`;
+    assert.deepStrictEqual(
+        parseHandlerMap(src, "flowHandlers", FLOW_CONSTANTS),
+        []
+    );
 });
