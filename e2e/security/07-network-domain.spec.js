@@ -161,7 +161,7 @@ test.describe("network domain (Phase 3 JIT consent)", () => {
             .waitFor({ state: "visible", timeout: 5000 });
         await window
             .getByRole("button", {
-                name: /Allow readDataFromURL for jit\.example\.com/i,
+                name: /^Allow for this host$/i,
             })
             .click();
 

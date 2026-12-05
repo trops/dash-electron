@@ -35,3 +35,40 @@ jobs:
             - run: npm ci
             - name: Validate (scripts/ci.sh)
               run: ./scripts/ci.sh
+
+    # DASH-50: the security e2e suite (permission gates, JIT consent, the
+    # grants panel, the install gate's permission scan). It launches
+    # Electron, so it runs under a virtual display, on its own so a slow or
+    # failing e2e never hides the validate job's result.
+    security-e2e:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+        env:
+            npm_config_legacy_peer_deps: "true"
+            GH_TOKEN: ${{ github.token }}
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 20
+            - run: npm ci
+            - run: npm run build:css
+            # Chromium's sandbox helper must be root-owned and setuid on
+            # Linux, which npm ci can't do. Set it up rather than run the
+            # security suite with --no-sandbox.
+            - name: Set up Electron's sandbox helper
+              run: |
+                  sudo chown root:root node_modules/electron/dist/chrome-sandbox
+                  sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+            - name: Security e2e (xvfb)
+              run: xvfb-run -a npm run test:security:e2e
+            - name: Keep the report when it fails
+              if: failure()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: playwright-report-security
+                  path: |
+                      playwright-report-security
+                      test-results
+                  retention-days: 7

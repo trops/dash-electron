@@ -62,6 +62,27 @@ const WIDGET_CONFIG = (name) => `export default {
 test("aiBuild scans componentCode and writes dash.permissions.mcp block to package.json + dash.json", async () => {
     const result = await window.evaluate(
         async ({ widgetName, componentCode, configCode }) => {
+            // The install gate takes code that passed its checks (DASH-50:
+            // added after this test): check it first, as the Widget
+            // Builder does, and install with that check's name. No AI
+            // runs here, so the Dash team's Checker is paused: the gate
+            // then installs on the code checks alone (review skipped).
+            const team = (await window.mainApi.bots.listDashTeam()) || [];
+            const checker = team.find((b) => b && b.role === "checker");
+            if (checker && !checker.paused) {
+                await window.mainApi.bots.pauseBot(checker.id);
+            }
+            const check = await window.mainApi.widgetBuilder.checkDraft({
+                widgetName,
+                componentCode,
+                configCode,
+            });
+            if (!check || check.success === false) {
+                return {
+                    success: false,
+                    error: `check: ${JSON.stringify(check)}`,
+                };
+            }
             return await window.mainApi.widgetBuilder.aiBuild(
                 widgetName,
                 componentCode,
@@ -71,7 +92,9 @@ test("aiBuild scans componentCode and writes dash.permissions.mcp block to packa
                 "@test/slice-7-app",
                 null,
                 [],
-                null
+                null,
+                false,
+                widgetName
             );
         },
         {
@@ -81,6 +104,7 @@ test("aiBuild scans componentCode and writes dash.permissions.mcp block to packa
         }
     );
 
+    expect(result.error || "").toBe("");
     expect(result.success).toBe(true);
 
     const installDir = path.join(
@@ -129,6 +153,27 @@ export default function ${widgetName}() {
 
     const result = await window.evaluate(
         async ({ widgetName, componentCode, configCode }) => {
+            // The install gate takes code that passed its checks (DASH-50:
+            // added after this test): check it first, as the Widget
+            // Builder does, and install with that check's name. No AI
+            // runs here, so the Dash team's Checker is paused: the gate
+            // then installs on the code checks alone (review skipped).
+            const team = (await window.mainApi.bots.listDashTeam()) || [];
+            const checker = team.find((b) => b && b.role === "checker");
+            if (checker && !checker.paused) {
+                await window.mainApi.bots.pauseBot(checker.id);
+            }
+            const check = await window.mainApi.widgetBuilder.checkDraft({
+                widgetName,
+                componentCode,
+                configCode,
+            });
+            if (!check || check.success === false) {
+                return {
+                    success: false,
+                    error: `check: ${JSON.stringify(check)}`,
+                };
+            }
             return await window.mainApi.widgetBuilder.aiBuild(
                 widgetName,
                 componentCode,
@@ -138,7 +183,9 @@ export default function ${widgetName}() {
                 "@test/slice-7-app",
                 null,
                 [],
-                null
+                null,
+                false,
+                widgetName
             );
         },
         {
@@ -148,6 +195,7 @@ export default function ${widgetName}() {
         }
     );
 
+    expect(result.error || "").toBe("");
     expect(result.success).toBe(true);
 
     const installDir = path.join(
