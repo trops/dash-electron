@@ -388,3 +388,13 @@ node scripts/audit-ipc-surface.js > docs/security/ipc-surface-audit.md
     events file introduces them, the audit will treat the constant as
     unresolved (leading to a false `phantom`/`dead` if both sides
     don't use the same form).
+-   Handlers registered in a loop over a dash-core map are read too
+    (DASH-265). The audit finds `for (const [channel, …] of
+Object.entries(factory(…)))` loops in `public/electron.js` that
+    `loggedHandle(channel, …)`, then reads the computed keys
+    (`[E.JOBS_AHEAD]: (m) => …`) of that factory in dash-core. On the
+    invoke side, namespaced constants (`E.FLOWS_PICK_FOLDER`) and calls
+    through a local wrapper (`const call = (channel, …) =>
+ipcRenderer.invoke(channel, …)`) count. Other registration shapes
+    still need the parser taught about them, or the channels show as
+    `dead`/`phantom`.

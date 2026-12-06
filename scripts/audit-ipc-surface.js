@@ -57,8 +57,16 @@ const path = require("path");
 // Each pattern captures into one of three groups so the parser can
 // tell which form was used. The constant form's VALUE is then
 // resolved via the constant map; literal forms are their own value.
+//
+// A constant may be read off a namespace (`E.FLOWS_WRITE_SCRIPT` after
+// `const E = require("../events/flowEvents")`); the namespace is ignored.
 const INVOKE_RE =
-    /ipcRenderer\.invoke\(\s*(?:([A-Z_][A-Z0-9_]*)|"([^"]*)"|'([^']*)')\s*[,)]/g;
+    /ipcRenderer\.invoke\(\s*(?:(?:[A-Za-z_$][\w$]*\.)?([A-Z_][A-Z0-9_]*)|"([^"]*)"|'([^']*)')\s*[,)]/g;
+// A local wrapper that forwards its first parameter to invoke, e.g.
+//   const call = (channel, msg = {}) => ipcRenderer.invoke(channel, msg);
+// Calls to it (`call(E.FLOWS_PICK_FOLDER, opts)`) are invokes too.
+const INVOKE_WRAPPER_RE =
+    /const\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(\s*([A-Za-z_$][\w$]*)[^)]*\)\s*=>\s*ipcRenderer\.invoke\(\s*\2\s*[,)]/g;
 const HANDLER_RE =
     /(?:logger\.loggedHandle|ipcMain\.handle)\(\s*(?:([A-Z_][A-Z0-9_]*)|"([^"]*)"|'([^']*)')\s*,/g;
 // const NAME = "value" or const NAME = 'value' — used to build the
@@ -148,6 +156,13 @@ const DELEGATE_SKIP = new Set([
     "new",
     "typeof",
     "void",
+    // `require("../controller/botController").jobAhead(...)`: the
+    // delegate is the method, not require.
+    "require",
+    // Promise chaining (`foo().catch(…)`) names no delegate.
+    "then",
+    "catch",
+    "finally",
 ]);
 function _extractDelegate(body) {
     const re = /\b([A-Za-z_$][\w$]*)\s*(?:\.\s*([A-Za-z_$][\w$]*)\s*)?\(/g;
@@ -202,32 +217,52 @@ function parseConstantDeclarations(source) {
 function parseInvokes(source, constantMap) {
     source = _stripComments(source);
     const seen = new Map(); // value → entry
-    INVOKE_RE.lastIndex = 0;
-    let m;
-    while ((m = INVOKE_RE.exec(source)) !== null) {
-        const constName = m[1];
-        const dbl = m[2];
-        const sgl = m[3];
-        let displayName;
-        let value;
-        let isLiteral;
-        if (constName) {
-            displayName = constName;
-            value =
-                constantMap && constantMap.has(constName)
-                    ? constantMap.get(constName)
-                    : null;
-            isLiteral = false;
-        } else {
-            displayName = dbl !== undefined ? dbl : sgl;
-            value = displayName;
-            isLiteral = true;
-        }
-        if (!seen.has(displayName)) {
-            seen.set(displayName, { displayName, value, isLiteral });
+    const patterns = [INVOKE_RE];
+    INVOKE_WRAPPER_RE.lastIndex = 0;
+    let w;
+    while ((w = INVOKE_WRAPPER_RE.exec(source)) !== null) {
+        const name = w[1].replace(/\$/g, "\\$");
+        patterns.push(
+            new RegExp(
+                "(?<![\\w$.])" +
+                    name +
+                    "\\(\\s*(?:(?:[A-Za-z_$][\\w$]*\\.)?([A-Z_][A-Z0-9_]*)|\"([^\"]*)\"|'([^']*)')\\s*[,)]",
+                "g"
+            )
+        );
+    }
+    for (const re of patterns) {
+        re.lastIndex = 0;
+        let m;
+        while ((m = re.exec(source)) !== null) {
+            _recordInvokeMatch(m, constantMap, seen);
         }
     }
     return [...seen.values()];
+}
+
+function _recordInvokeMatch(m, constantMap, seen) {
+    const constName = m[1];
+    const dbl = m[2];
+    const sgl = m[3];
+    let displayName;
+    let value;
+    let isLiteral;
+    if (constName) {
+        displayName = constName;
+        value =
+            constantMap && constantMap.has(constName)
+                ? constantMap.get(constName)
+                : null;
+        isLiteral = false;
+    } else {
+        displayName = dbl !== undefined ? dbl : sgl;
+        value = displayName;
+        isLiteral = true;
+    }
+    if (!seen.has(displayName)) {
+        seen.set(displayName, { displayName, value, isLiteral });
+    }
 }
 
 function _extractHandlerBody(source, startIdx) {
@@ -276,6 +311,134 @@ function parseHandlers(source, constantMap) {
             displayName,
             value,
             isLiteral,
+            handlerHasWidgetId: /\bwidgetId\b/.test(body),
+            handlerHasGateRef: GATE_REFS.some((id) =>
+                new RegExp("\\b" + id + "\\b").test(body)
+            ),
+            delegate: _extractDelegate(body),
+        });
+    }
+    return out;
+}
+
+// Some handlers are registered in a loop over a map that dash-core
+// builds, rather than one `loggedHandle(CHANNEL, …)` call each:
+//
+//   for (const [channel, handle] of Object.entries(
+//       flowHandlers({ dialog, getMainWindow: () => mainWindow })
+//   )) {
+//       logger.loggedHandle(channel, (e, msg) => handle(msg || {}));
+//   }
+//
+// Returns the names of those map factories (here `flowHandlers`), so
+// their computed keys can be read as handlers (parseHandlerMap).
+const HANDLER_MAP_LOOP_RE =
+    /for\s*\(\s*const\s*\[\s*([A-Za-z_$][\w$]*)\s*,[^\]]*\]\s+of\s+Object\.entries\(\s*([A-Za-z_$][\w$]*)\s*\(/g;
+
+function parseHandlerMapFactories(source) {
+    source = _stripComments(source);
+    const out = new Set();
+    HANDLER_MAP_LOOP_RE.lastIndex = 0;
+    let m;
+    while ((m = HANDLER_MAP_LOOP_RE.exec(source)) !== null) {
+        const channelVar = m[1];
+        // Only a loop that registers its key as the channel counts.
+        const after = source.slice(m.index, m.index + 600);
+        const registers = new RegExp(
+            "(?:logger\\.loggedHandle|ipcMain\\.handle)\\(\\s*" +
+                channelVar +
+                "\\s*,"
+        );
+        if (registers.test(after)) out.add(m[2]);
+    }
+    return [...out];
+}
+
+// Index just past the bracket that closes the one opening at `open`,
+// skipping string literals. -1 when unbalanced.
+function _matchClose(source, open) {
+    const pairs = { "(": ")", "[": "]", "{": "}" };
+    const stack = [];
+    for (let i = open; i < source.length; i++) {
+        const c = source[i];
+        if (c === '"' || c === "'" || c === "`") {
+            i++;
+            while (i < source.length && source[i] !== c) {
+                if (source[i] === "\\") i++;
+                i++;
+            }
+            continue;
+        }
+        if (pairs[c]) stack.push(pairs[c]);
+        else if (c === ")" || c === "]" || c === "}") {
+            if (stack.pop() !== c) return -1;
+            if (stack.length === 0) return i + 1;
+        }
+    }
+    return -1;
+}
+
+// One map entry's value: from `start` to the `,` or `}` that ends it.
+function _extractMapValue(source, start) {
+    let i = start;
+    while (i < source.length) {
+        const c = source[i];
+        if (c === "," || c === "}") break;
+        if (c === "(" || c === "[" || c === "{") {
+            const end = _matchClose(source, i);
+            if (end === -1) break;
+            i = end;
+            continue;
+        }
+        if (c === '"' || c === "'" || c === "`") {
+            i++;
+            while (i < source.length && source[i] !== c) {
+                if (source[i] === "\\") i++;
+                i++;
+            }
+            i++;
+            continue;
+        }
+        i++;
+    }
+    return source.slice(start, i);
+}
+
+// The handlers in the map that `factoryName` returns, read from its
+// computed keys (`[E.JOBS_AHEAD]: (m) => …`). Same entry shape as
+// parseHandlers. Empty when `source` doesn't define the factory.
+function parseHandlerMap(source, factoryName, constantMap) {
+    source = _stripComments(source);
+    const decl = new RegExp(
+        "(?:function\\s+" +
+            factoryName +
+            "\\s*\\(|(?:const|let|var)\\s+" +
+            factoryName +
+            "\\s*=\\s*(?:async\\s*)?(?:function\\s*)?\\()"
+    ).exec(source);
+    if (!decl) return [];
+    // Skip the parameter list (it may destructure with braces), then
+    // take the function body.
+    const paramsOpen = decl.index + decl[0].length - 1;
+    const paramsEnd = _matchClose(source, paramsOpen);
+    if (paramsEnd === -1) return [];
+    const bodyOpen = source.indexOf("{", paramsEnd);
+    const bodyEnd = bodyOpen === -1 ? -1 : _matchClose(source, bodyOpen);
+    if (bodyEnd === -1) return [];
+    const fnBody = source.slice(bodyOpen, bodyEnd);
+
+    const keyRe = /\[\s*(?:[A-Za-z_$][\w$]*\.)?([A-Z_][A-Z0-9_]*)\s*\]\s*:/g;
+    const out = [];
+    let m;
+    while ((m = keyRe.exec(fnBody)) !== null) {
+        const constName = m[1];
+        if (!constantMap || !constantMap.has(constName)) continue;
+        const body = _extractMapValue(fnBody, keyRe.lastIndex);
+        out.push({
+            channel: constName,
+            displayName: constName,
+            value: constantMap.get(constName),
+            isLiteral: false,
             handlerHasWidgetId: /\bwidgetId\b/.test(body),
             handlerHasGateRef: GATE_REFS.some((id) =>
                 new RegExp("\\b" + id + "\\b").test(body)
@@ -409,7 +572,11 @@ function _walkJs(dir, out, skipDirs) {
     }
 }
 
-function _collectHandlersFromDashCore(dashCoreRoot, constantMap) {
+function _collectHandlersFromDashCore(
+    dashCoreRoot,
+    constantMap,
+    mapFactories = []
+) {
     const electronDir = path.join(dashCoreRoot, "electron");
     if (!fs.existsSync(electronDir)) return [];
     const skipDirs = new Set(["node_modules", "dist", "test"]);
@@ -418,6 +585,13 @@ function _collectHandlersFromDashCore(dashCoreRoot, constantMap) {
     const handlers = [];
     for (const file of files) {
         const src = fs.readFileSync(file, "utf8");
+        // Handler maps that dash-electron registers in a loop.
+        for (const factory of mapFactories) {
+            if (!src.includes(factory)) continue;
+            for (const h of parseHandlerMap(src, factory, constantMap)) {
+                handlers.push(h);
+            }
+        }
         // Cheap pre-filter so we don't slice every handler body in
         // every controller.
         if (
@@ -450,7 +624,11 @@ function buildAuditTable(dashElectronRoot, dashCoreRoot) {
     // handlers from inside dash-core.
     const allHandlers = [
         ...parseHandlers(electronSrc, constantMap),
-        ..._collectHandlersFromDashCore(dashCoreRoot, constantMap),
+        ..._collectHandlersFromDashCore(
+            dashCoreRoot,
+            constantMap,
+            parseHandlerMapFactories(electronSrc)
+        ),
     ];
 
     // Cross-reference is keyed by channel VALUE (the resolved string),
@@ -756,6 +934,8 @@ module.exports = {
     classifyEvent,
     parseInvokes,
     parseHandlers,
+    parseHandlerMapFactories,
+    parseHandlerMap,
     parseConstantDeclarations,
     resolveChannel,
     loadConstantMap,
