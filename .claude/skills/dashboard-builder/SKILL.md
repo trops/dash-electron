@@ -116,6 +116,26 @@ Refer to the [provider setup section](references/dashboard-assembly.md#provider-
 
 ---
 
+## Phase 3b: Review against the design guide
+
+A dashboard isn't done until a screenshot of it, in dark **and** light, passes the dash-react
+design guide (`docs/design-guide.html`): its "Screen layout" and "Less is more; keep me on screen"
+sections and the "Before a UI change is called done" checklist. For dashboards that means:
+
+-   **Fewer, single-purpose widgets.** Each widget does one job; no two show the same thing.
+-   **Each widget is a label and its controls.** No hint text that repeats what's on screen, no
+    taglines or counts nobody asked for.
+-   **No scroll inside a scroll.** A widget scrolls at its root only; long lists show the first few
+    items and "Show N more".
+-   **Edit in place.** A value the user changes often is changed in the widget, not only in its
+    settings; nothing sends the user to another screen to finish a task.
+-   **Options over prose.** Selects, toggles and chips, not text boxes to interpret.
+
+Fix a failure at its source (the widget, the Widget Builder's checks or the dash-react component),
+then rebuild and look again.
+
+---
+
 ## Phase 4: Publish (Optional)
 
 **Goal:** Export the dashboard for distribution.

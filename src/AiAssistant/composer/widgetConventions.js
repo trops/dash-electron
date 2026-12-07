@@ -507,4 +507,8 @@ export const ACCEPTANCE_CHECKLIST = [
     'Every button is a dash-react Button / Button2 / Button3 — never a raw <button className="..."> tag.',
     "Every status indicator or badge uses StatusBadge (state-based) or Tag (categorical) — never hand-rolled colored spans.",
     "Empty / loading / error states use EmptyState / Skeleton.Text / Alert respectively — never bare italic strings or 'Loading…' plaintext.",
+    'No scroll area inside the widget: the root is the only overflow-auto / overflow-y-auto; a long list shows the first few items and "Show N more".',
+    "Every row is a label and its control: no hint that repeats the label or what's on screen, no taglines or counts, no label that changes with state.",
+    'One list with the chosen items on top — never a "selected" list beside a "library" list.',
+    "Choices are things to pick (Select, toggles, Tag chips), not text to interpret; a setting the user changes often is changed right in the widget.",
 ];

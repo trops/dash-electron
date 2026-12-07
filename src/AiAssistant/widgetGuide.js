@@ -49,6 +49,8 @@ UI — @trops/dash-react only
 - States: Skeleton.Text while loading, AlertBanner (variant="error") on an error, EmptyState when there's nothing.
 - Only the props listed below exist. An unknown prop is silently ignored (an empty chip, a blank title), so build_widget rejects it.
 
+- Less is more: label + control, no hint repeating the screen; chosen items first; "Show N more", never an inner scroll box; options, not free text.
+
 DATA
 - MCP: const { callTool, isConnected, tools } = useMcpProvider("<type>") from @trops/dash-core; wait for isConnected and tools.length, then callTool("<tool>", args) with the tool names and inputs below. Results are external: check their shape.
 - Never fetch a provider's API with keys — its connection does that.

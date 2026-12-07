@@ -254,7 +254,13 @@ export function emitGridWidgetCode(grid) {
  * canvas, Heading-only sits at top, mixed widgets layer naturally"
  * for free — no per-row sizing knob needed.
  */
-function renderGridJsx(grid, gridId, indent, slotVarBySlotKey) {
+function renderGridJsx(
+    grid,
+    gridId,
+    indent,
+    slotVarBySlotKey,
+    insideScroller = false
+) {
     const pad = "    ".repeat(indent);
     const targetGrid = grid.grids[gridId];
     if (!targetGrid) return `${pad}<div />`;
@@ -278,7 +284,15 @@ function renderGridJsx(grid, gridId, indent, slotVarBySlotKey) {
         lines.push(`${pad}    <div className="${rowClass}">`);
         for (const cellId of row.cells) {
             const cell = grid.cells[cellId];
-            lines.push(renderCellJsx(grid, cell, indent + 2, slotVarBySlotKey));
+            lines.push(
+                renderCellJsx(
+                    grid,
+                    cell,
+                    indent + 2,
+                    slotVarBySlotKey,
+                    insideScroller
+                )
+            );
         }
         lines.push(`${pad}    </div>`);
     }
@@ -286,7 +300,13 @@ function renderGridJsx(grid, gridId, indent, slotVarBySlotKey) {
     return lines.join("\n");
 }
 
-function renderCellJsx(grid, cellIn, indent, slotVarBySlotKey) {
+function renderCellJsx(
+    grid,
+    cellIn,
+    indent,
+    slotVarBySlotKey,
+    insideScroller = false
+) {
     const pad = "    ".repeat(indent);
     if (!cellIn) return `${pad}{/* missing cell */}`;
     // Apply emission-time guardrails BEFORE deciding effective kind
@@ -355,7 +375,7 @@ function renderCellJsx(grid, cellIn, indent, slotVarBySlotKey) {
             cellToNode(cell),
             indent + 1,
             slotVarBySlotKey,
-            { wrapperFill: fills }
+            { wrapperFill: fills, insideScroller }
         );
         return (
             `${pad}<div className="${cellLayoutClass}">\n` +
@@ -368,7 +388,9 @@ function renderCellJsx(grid, cellIn, indent, slotVarBySlotKey) {
             grid,
             cell.gridId,
             indent + 2,
-            slotVarBySlotKey
+            slotVarBySlotKey,
+            // This container scrolls (below), so what's inside it doesn't.
+            insideScroller || fills
         );
         // Container components get the fill className so Card (which
         // has no h-full default) actually fills the wrapper. Panel
@@ -377,9 +399,11 @@ function renderCellJsx(grid, cellIn, indent, slotVarBySlotKey) {
         // Card behave like Panel does (Panel/Container already scroll
         // their content in dash-react) so a long child list scrolls
         // inside the container instead of spilling past it.
-        const componentClass = fills
-            ? ' className="h-full w-full min-h-0 overflow-y-auto"'
-            : "";
+        const componentClass = !fills
+            ? ""
+            : insideScroller
+            ? ' className="h-full w-full min-h-0"'
+            : ' className="h-full w-full min-h-0 overflow-y-auto"';
         return (
             `${pad}<div data-composer-node-id="${cell.id}" className="${cellLayoutClass}">\n` +
             `${pad}    <${cell.type}${componentClass}>\n` +

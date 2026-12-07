@@ -127,9 +127,15 @@ export function renderNodeJsx(
     node,
     indent = 0,
     slotVarBySlotKey = null,
-    { wrapperFill = false } = {}
+    { wrapperFill = false, insideScroller = false } = {}
 ) {
     if (!node || typeof node.type !== "string") return "";
+    // A leaf inside a container that already scrolls fills its cell but
+    // doesn't scroll itself: a scroll area inside a scroll area is the
+    // design guide's "No scroll inside a scroll" (DASH-276).
+    const fillClass = insideScroller
+        ? "h-full w-full min-h-0"
+        : "h-full w-full min-h-0 overflow-y-auto";
     const pad = "    ".repeat(indent);
     // The root wrapper carries explicit full-size flex styling so the
     // root component (Panel default `h-full w-full`, Card, etc.) has
@@ -187,9 +193,7 @@ export function renderNodeJsx(
             // instead of spilling past sibling cells. Skipped when
             // the node isn't acting as a fill cell (V1 emit path,
             // narrow embed).
-            const fillAttr = wrapperFill
-                ? ' className="h-full w-full min-h-0 overflow-y-auto"'
-                : "";
+            const fillAttr = wrapperFill ? ` className="${fillClass}"` : "";
             return (
                 `${pad}<div data-composer-node-id="${node.id}"${rootStyle}>\n` +
                 `${pad}    <DataList${fillAttr}>\n` +
@@ -239,9 +243,7 @@ export function renderNodeJsx(
                       "value"
                   )})}`
                 : "";
-            const fillAttr = wrapperFill
-                ? ' className="h-full w-full min-h-0 overflow-y-auto"'
-                : "";
+            const fillAttr = wrapperFill ? ` className="${fillClass}"` : "";
             return (
                 `${pad}<div data-composer-node-id="${node.id}"${rootStyle}>\n` +
                 `${pad}    <${node.type}${fillAttr}>\n` +
@@ -330,7 +332,7 @@ export function renderNodeJsx(
     // Skipped when the user already set a className via props (none
     // of the schemas surface one today, but the guard future-proofs it).
     if (wrapperFill && !propEntries.some((e) => e.startsWith("className="))) {
-        propEntries.push(`className="h-full w-full min-h-0 overflow-y-auto"`);
+        propEntries.push(`className="${fillClass}"`);
     }
 
     const propsStr = propEntries.length > 0 ? " " + propEntries.join(" ") : "";

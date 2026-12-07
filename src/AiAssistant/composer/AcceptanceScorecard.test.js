@@ -11,6 +11,7 @@ import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { AcceptanceScorecard, evaluateScorecard } from "./AcceptanceScorecard";
+import { ACCEPTANCE_CHECKLIST } from "./widgetConventions";
 
 // Strong "everything wrong" sample. Hits the color-Tailwind rule, the
 // raw-button rule, raw <Heading>, no EmptyState / Skeleton / Alert.
@@ -256,8 +257,8 @@ describe("evaluateScorecard — empty / unparseable input", () => {
 
     test("empty string returns one row per checklist item", () => {
         const result = evaluateScorecard("");
-        // Always 16 rows — one per ACCEPTANCE_CHECKLIST entry.
-        expect(result.length).toBe(16);
+        // One row per ACCEPTANCE_CHECKLIST entry.
+        expect(result.length).toBe(ACCEPTANCE_CHECKLIST.length);
     });
 });
 
@@ -353,5 +354,23 @@ export default function Ask() {
         );
         expect(byIndex[2]).toBe(false);
         expect(byIndex[3]).toBe(false);
+    });
+});
+
+describe("evaluateScorecard — no scroll inside a scroll (DASH-276)", () => {
+    const row = (code) => evaluateScorecard(code)[16];
+    test("one scrolling root passes", () => {
+        expect(
+            row(
+                '<div className="flex flex-col gap-4 h-full overflow-y-auto"><Menu /></div>'
+            ).pass
+        ).toBe(true);
+    });
+    test("a list that scrolls inside the scrolling root fails", () => {
+        const r = row(
+            '<div className="h-full overflow-y-auto"><Menu className="flex-1 overflow-y-auto" /></div>'
+        );
+        expect(r.pass).toBe(false);
+        expect(r.matches.length).toBe(2);
     });
 });
