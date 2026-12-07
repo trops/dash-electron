@@ -286,6 +286,15 @@ every widget is checked against. The short version:
    thing the widget is for; one primary `Button` at most.
 5. **Both themes, every time.** The widget must read right in dark and
    light mode — which it does when rules 1–3 hold.
+6. **Less is more; keep me on screen** (the guide's section of that name).
+   A label and its control, with no hint that repeats the label or what's
+   on screen, no taglines or counts, and no label that changes with state.
+   One list with the chosen items on top. Never a scroll area inside the
+   widget (its root already scrolls, and the scorecard fails a second
+   `overflow-auto` / `overflow-y-auto`): show the first few items and
+   "Show N more". Things to pick (`SelectMenu`, `Switch`, `Tag` chips),
+   not text to interpret; a setting the user changes often is changed
+   right in the widget.
 
 ```jsx
 const t = useDashTokens();

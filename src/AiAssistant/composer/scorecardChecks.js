@@ -194,7 +194,22 @@ const CHECKS = {
             matches: [],
         };
     },
+    // 16 — No scroll area inside the widget (design guide: "No scroll
+    //      inside a scroll"). The widget root scrolls, so a second
+    //      overflow-auto / overflow-y-auto / overflow-scroll class is a
+    //      scroll box nested inside it.
+    16: (code) => {
+        const matches = code.match(SCROLL_CLASS_REGEX) || [];
+        return {
+            pass: matches.length <= 1,
+            matches: matches.length > 1 ? matches.slice(0, 5) : [],
+        };
+    },
+    // 17–19 — wording, one list, options over prose: judged by the
+    //         reviewer, not statically checkable (no entry → null).
 };
+
+const SCROLL_CLASS_REGEX = /\boverflow-(?:y-)?(?:auto|scroll)\b/g;
 
 /**
  * Pure function — run all checks against the given widget source.

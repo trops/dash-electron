@@ -2,7 +2,7 @@
  * AcceptanceScorecard — static-analysis scorecard for Build-mode
  * widget code.
  *
- * Renders the 16-item ACCEPTANCE_CHECKLIST (from widgetConventions.js)
+ * Renders the ACCEPTANCE_CHECKLIST (from widgetConventions.js)
  * with a ✓ / ✗ marker per item, derived from a regex pass over the
  * provided widget source. The user gets a live signal whether the
  * AI-generated widget conforms to the cohesion rubric — they can ask

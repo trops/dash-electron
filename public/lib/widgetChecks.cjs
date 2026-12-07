@@ -4687,6 +4687,8 @@ UI — @trops/dash-react only
 - States: Skeleton.Text while loading, AlertBanner (variant="error") on an error, EmptyState when there's nothing.
 - Only the props listed below exist. An unknown prop is silently ignored (an empty chip, a blank title), so build_widget rejects it.
 
+- Less is more: label + control, no hint repeating the screen; chosen items first; "Show N more", never an inner scroll box; options, not free text.
+
 DATA
 - MCP: const { callTool, isConnected, tools } = useMcpProvider("<type>") from @trops/dash-core; wait for isConnected and tools.length, then callTool("<tool>", args) with the tool names and inputs below. Results are external: check their shape.
 - Never fetch a provider's API with keys — its connection does that.
@@ -4838,6 +4840,10 @@ const ACCEPTANCE_CHECKLIST = [
     'Every button is a dash-react Button / Button2 / Button3 — never a raw <button className="..."> tag.',
     "Every status indicator or badge uses StatusBadge (state-based) or Tag (categorical) — never hand-rolled colored spans.",
     "Empty / loading / error states use EmptyState / Skeleton.Text / Alert respectively — never bare italic strings or 'Loading…' plaintext.",
+    'No scroll area inside the widget: the root is the only overflow-auto / overflow-y-auto; a long list shows the first few items and "Show N more".',
+    "Every row is a label and its control: no hint that repeats the label or what's on screen, no taglines or counts, no label that changes with state.",
+    'One list with the chosen items on top — never a "selected" list beside a "library" list.',
+    "Choices are things to pick (Select, toggles, Tag chips), not text to interpret; a setting the user changes often is changed right in the widget.",
 ];
 
 /**
@@ -5031,7 +5037,22 @@ const CHECKS = {
             matches: [],
         };
     },
+    // 16 — No scroll area inside the widget (design guide: "No scroll
+    //      inside a scroll"). The widget root scrolls, so a second
+    //      overflow-auto / overflow-y-auto / overflow-scroll class is a
+    //      scroll box nested inside it.
+    16: (code) => {
+        const matches = code.match(SCROLL_CLASS_REGEX) || [];
+        return {
+            pass: matches.length <= 1,
+            matches: matches.length > 1 ? matches.slice(0, 5) : [],
+        };
+    },
+    // 17–19 — wording, one list, options over prose: judged by the
+    //         reviewer, not statically checkable (no entry → null).
 };
+
+const SCROLL_CLASS_REGEX = /\boverflow-(?:y-)?(?:auto|scroll)\b/g;
 
 /**
  * Pure function — run all checks against the given widget source.
