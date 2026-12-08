@@ -34,14 +34,16 @@ describe("Bot Factory budget IPC handlers (electron.js)", () => {
     });
 });
 
-describe("Bot Activity panel mount (AssistantDock)", () => {
-    const dockSrc = fs.readFileSync(
-        path.join(__dirname, "../AssistantDock/AssistantDock.js"),
-        "utf8"
-    );
-
-    it("Dash.js mounts the dock as the stage's assistant", () => {
-        expect(dashSrc).toMatch(/renderAiAssistant=\{<AssistantDock \/>\}/);
+describe("The Planner rail (DASH-291)", () => {
+    it("Dash.js mounts no dock: dash-core's DashboardStage renders the Planner rail", () => {
+        expect(dashSrc).not.toMatch(/renderAiAssistant/);
+        expect(dashSrc).not.toMatch(/AssistantDock/);
+        expect(fs.existsSync(path.join(__dirname, "../AssistantDock"))).toBe(
+            false
+        );
+        expect(fs.existsSync(path.join(__dirname, "BotActivityPanel.js"))).toBe(
+            false
+        );
     });
 
     it("registers the spending-summary channel (US-019 slice B)", () => {
@@ -66,20 +68,6 @@ describe("Bot Activity panel mount (AssistantDock)", () => {
         expect(electronSrc).toMatch(
             /loggedHandle\(BOTS_LAST_RUNS, \(\) => botController\.lastRuns\(\)\)/
         );
-    });
-
-    it("the dock hosts the Bots panel — not the retired AI Assistant (5e-2c)", () => {
-        expect(dockSrc).toMatch(/import \{ BotActivityPanel \}/);
-        expect(dockSrc).toMatch(/<BotActivityPanel\s/);
-        expect(dockSrc).not.toMatch(/AiAssistantPanel/);
-        expect(dockSrc).toMatch(/onNeedsChange=\{onNeedsChange\}/);
-    });
-
-    it("the rail is Bots only, and there's no Create panel (lead-workspace 6c)", () => {
-        expect(dockSrc).not.toMatch(/railButton\("create"/);
-        expect(dockSrc).toMatch(/railButton\(\s*"bots"/);
-        expect(dockSrc).not.toMatch(/dash:create-fold/);
-        expect(dockSrc).not.toMatch(/CreateDockPanel/);
     });
 });
 
@@ -124,25 +112,5 @@ describe("Quitting with bots mid-run (electron.js, US-018 AC6)", () => {
         expect(electronSrc).toMatch(
             /if \(holdQuitForRunningBots\(quit\)\) quit\(\);/
         );
-    });
-});
-
-describe("Jobs on the right rail (DASH-175)", () => {
-    const dockSrc = fs.readFileSync(
-        path.join(__dirname, "../AssistantDock/AssistantDock.js"),
-        "utf8"
-    );
-    it("mounts dash-core's JobsRailPanel, with its own rail button under the robot", () => {
-        expect(dockSrc).toMatch(
-            /import \{ JobsRailPanel \} from "@trops\/dash-core"/
-        );
-        expect(dockSrc).toMatch(
-            /<JobsRailPanel[\s\S]*collapsed=\{open !== "jobs"\}/
-        );
-        const robot = dockSrc.indexOf('"robot"');
-        const jobs = dockSrc.indexOf('"list-check"');
-        expect(robot).toBeGreaterThan(0);
-        expect(jobs).toBeGreaterThan(robot);
-        expect(dockSrc).toMatch(/data-testid="jobs-rail-dot"/);
     });
 });

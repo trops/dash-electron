@@ -22,7 +22,6 @@ import {
 import { DebugConsole } from "./DebugConsole";
 
 // AI Assistant + Bot Activity slide-over panels, hosted in a shared rail.
-import { AssistantDock } from "./AssistantDock/AssistantDock";
 import { WidgetBuilderModal } from "./AiAssistant/WidgetBuilderModal";
 import { ownWidgetIdentity } from "./AiAssistant/widgetIdentity";
 import { InstallExternalMcpModal } from "./AiAssistant/InstallExternalMcpModal";
@@ -960,7 +959,6 @@ class App extends React.Component {
                                     credentials={{ appId }}
                                     height="h-full"
                                     grow={true}
-                                    renderAiAssistant={<AssistantDock />}
                                 />
                                 {/* Always-mounted: handles
                                     install_known_mcp_server confirm

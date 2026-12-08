@@ -62,10 +62,18 @@ export function bytes(s) {
     return encodeURIComponent(String(s)).replace(/%[0-9A-F]{2}/g, "x").length;
 }
 
+/**
+ * Props the guide leaves out: styling hooks, test and debug plumbing, aria
+ * plumbing, and raw colours (widgets take colour from the theme). They still
+ * work; listing them only crowds the example out of GUIDE_LIMIT.
+ */
+const UNLISTED_PROPS =
+    /^(className|testId|debug|backgroundColor|textColor|aria[A-Z]\w*)$/;
+
 function propsLine(name) {
     const entry = DASH_REACT_PROPS[name];
     if (!entry) return null;
-    const props = entry.props.filter((p) => p !== "className");
+    const props = entry.props.filter((p) => !UNLISTED_PROPS.test(p));
     const defaults = entry.defaults || {};
     const shown = props.map((p) =>
         /^"[a-z]{2,12}"$/.test(defaults[p] || "") && p !== "title"
@@ -118,7 +126,7 @@ export function buildWidgetGuide({ providers = [], components = [] } = {}) {
     const room = GUIDE_LIMIT - bytes(head + "\n\n");
     let example = null;
     for (const e of closestExample({ providers, components: names })) {
-        const block = `EXAMPLE — ${e.name} (${e.path}; follow its shape, not its provider)\n${e.code}`;
+        const block = `EXAMPLE — ${e.name} (follow its shape, not its provider)\n${e.code}`;
         if (bytes(block) <= room) {
             example = { name: e.name, block };
             break;
