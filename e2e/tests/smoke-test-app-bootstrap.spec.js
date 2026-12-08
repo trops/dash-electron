@@ -63,14 +63,15 @@ test("smoke: fresh launch renders critical chrome with no errors", async () => {
         await expect(sidebar).toBeVisible({ timeout: 5000 });
         // Three sidebar affordances every user sees on a fresh launch.
         // If any goes missing, the home screen has regressed.
+        // (DASH-292 nav: search, + New dashboard, Settings.)
         await expect(
-            sidebar.getByText("New Dashboard", { exact: true }).first()
+            sidebar.getByText("New dashboard", { exact: true }).first()
         ).toBeVisible({ timeout: 5000 });
         await expect(
-            sidebar.getByText("Search", { exact: true }).first()
+            sidebar.getByPlaceholder("Search or run…").first()
         ).toBeVisible({ timeout: 5000 });
         await expect(
-            sidebar.getByText("Account", { exact: true }).first()
+            sidebar.getByText("Settings", { exact: true }).first()
         ).toBeVisible({ timeout: 5000 });
     });
 

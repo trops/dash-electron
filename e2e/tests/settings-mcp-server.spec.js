@@ -29,11 +29,6 @@ test.afterAll(async () => {
 test("Settings → MCP Server renders + toggle flips status", async () => {
     await test.step("open Settings → MCP Server", async () => {
         await window
-            .locator("aside")
-            .getByText("Account", { exact: true })
-            .click();
-        await window.waitForTimeout(500);
-        await window
             .getByRole("button", { name: "Settings", exact: true })
             .first()
             .click();

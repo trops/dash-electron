@@ -30,11 +30,6 @@ test.afterAll(async () => {
 test("create folder via Settings → Folders", async () => {
     await test.step("open Settings → Folders", async () => {
         await window
-            .locator("aside")
-            .getByText("Account", { exact: true })
-            .click();
-        await window.waitForTimeout(500);
-        await window
             .getByRole("button", { name: "Settings", exact: true })
             .first()
             .click();

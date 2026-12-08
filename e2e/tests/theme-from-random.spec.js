@@ -26,8 +26,6 @@ test.afterAll(async () => {
 });
 
 test("Theme from Random — palette renders + Regenerate produces fresh palette", async () => {
-    await window.locator("aside").getByText("Account", { exact: true }).click();
-    await window.waitForTimeout(500);
     await window
         .getByRole("button", { name: "Settings", exact: true })
         .first()

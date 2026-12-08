@@ -67,8 +67,6 @@ test.afterAll(async () => {
 
 async function openDiscoverThemes(win) {
     const sidebar = win.locator("aside");
-    await sidebar.getByText("Account", { exact: true }).click();
-    await win.waitForTimeout(500);
     await win
         .getByRole("button", { name: "Settings", exact: true })
         .first()
