@@ -25,8 +25,6 @@ test.afterAll(async () => {
 });
 
 test("Theme from Colors — palette renders + Create Theme enables", async () => {
-    await window.locator("aside").getByText("Account", { exact: true }).click();
-    await window.waitForTimeout(500);
     await window
         .getByRole("button", { name: "Settings", exact: true })
         .first()

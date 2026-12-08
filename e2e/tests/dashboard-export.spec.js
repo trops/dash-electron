@@ -104,11 +104,6 @@ test.afterAll(async () => {
 test("export a dashboard to .zip via Settings → Dashboards", async () => {
     await test.step("open Settings → Dashboards, select the seeded workspace", async () => {
         await window
-            .locator("aside")
-            .getByText("Account", { exact: true })
-            .click();
-        await window.waitForTimeout(500);
-        await window
             .getByRole("button", { name: "Settings", exact: true })
             .first()
             .click();

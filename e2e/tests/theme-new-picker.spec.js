@@ -26,8 +26,6 @@ test.afterAll(async () => {
 });
 
 test("Themes → New Theme opens ThemeManagerModal with all 5 creation modes", async () => {
-    await window.locator("aside").getByText("Account", { exact: true }).click();
-    await window.waitForTimeout(500);
     await window
         .getByRole("button", { name: "Settings", exact: true })
         .first()

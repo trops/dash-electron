@@ -61,8 +61,6 @@ async function closeChannelEditor(win) {
 
 test("Theme Studio → Channel Editor — selected indicator + exact-match round trip", async () => {
     // ---- Step 1: navigate to the Studio --------------------------------
-    await window.locator("aside").getByText("Account", { exact: true }).click();
-    await window.waitForTimeout(500);
     await window
         .getByRole("button", { name: "Settings", exact: true })
         .first()

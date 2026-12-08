@@ -33,8 +33,6 @@ test.afterAll(async () => {
 });
 
 async function openProvidersPane(win) {
-    await win.locator("aside").getByText("Account", { exact: true }).click();
-    await win.waitForTimeout(500);
     await win
         .getByRole("button", { name: "Settings", exact: true })
         .first()

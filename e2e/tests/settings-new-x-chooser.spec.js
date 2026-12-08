@@ -47,8 +47,6 @@ test.afterAll(async () => {
 
 async function openSettings(sectionLabel) {
     const sidebar = window.locator("aside");
-    await sidebar.getByText("Account", { exact: true }).click();
-    await window.waitForTimeout(400);
     await window
         .getByRole("button", { name: "Settings", exact: true })
         .first()

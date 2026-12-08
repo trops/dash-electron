@@ -84,11 +84,6 @@ test.afterAll(async () => {
 test("seeded widget packages appear in Settings → Widgets → Discover", async () => {
     await test.step("navigate to widget discover pane", async () => {
         await window
-            .locator("aside")
-            .getByText("Account", { exact: true })
-            .click();
-        await window.waitForTimeout(500);
-        await window
             .getByRole("button", { name: "Settings", exact: true })
             .first()
             .click();

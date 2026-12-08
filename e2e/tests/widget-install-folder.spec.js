@@ -76,8 +76,6 @@ test.afterAll(async () => {
 test("Load from Folder installs all widgets in the fixture directory", async () => {
     await test.step("open Settings → Widgets → Install picker", async () => {
         const sidebar = window.locator("aside");
-        await sidebar.getByText("Account", { exact: true }).click();
-        await window.waitForTimeout(500);
         await window
             .getByRole("button", { name: "Settings", exact: true })
             .first()

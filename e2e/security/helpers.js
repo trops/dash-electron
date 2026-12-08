@@ -195,9 +195,7 @@ async function clickJitDeny(window) {
  */
 async function openPrivacyAndSecurity(window) {
     // Mirrors the navigation pattern in settings-general.spec.js:
-    //   sidebar → Account → Settings → <section>
-    await window.locator("aside").getByText("Account", { exact: true }).click();
-    await window.waitForTimeout(500);
+    //   sidebar → Settings → <section>
     await window
         .getByRole("button", { name: "Settings", exact: true })
         .first()
