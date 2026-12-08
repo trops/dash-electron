@@ -214,7 +214,7 @@ async function openPrivacyAndSecurity(window) {
  * for a widget that isn't installed sits under "Ungrouped".
  */
 async function openGrantFor(window, widgetId) {
-    await window.getByPlaceholder("Search packages...").fill(widgetId);
+    await window.getByPlaceholder(/^Search packages/).fill(widgetId);
     await window.waitForTimeout(300);
     const entry = window.getByRole("button", { name: /Ungrouped/ }).first();
     if (await entry.count()) await entry.click();
