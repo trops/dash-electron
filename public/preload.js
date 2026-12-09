@@ -20,6 +20,10 @@ const extendedApi = {
         setTitle: (workspaceId, title) =>
             ipcRenderer.invoke("popout-set-title", { workspaceId, title }),
     },
+    // A job in its own window (DASH-308): the job sheet's Pop out.
+    jobPopout: {
+        open: (jobId) => ipcRenderer.invoke("job-popout-open", { jobId }),
+    },
     widgetPopout: {
         open: (workspaceId, widgetId) =>
             ipcRenderer.invoke("widget-popout-open", {

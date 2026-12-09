@@ -179,7 +179,11 @@ const {
     validate: validateIpc,
     SCHEMAS: IPC_SCHEMAS,
 } = require("./lib/ipcValidators.cjs");
-const { parseBotsOptions, popoutHashRoute } = require("./lib/popoutRoute.cjs");
+const {
+    parseBotsOptions,
+    popoutHashRoute,
+    jobHashRoute,
+} = require("./lib/popoutRoute.cjs");
 const { isNoUpdateYet } = require("./lib/updateCheckError.cjs");
 // The Widget Builder's compile + install (also used by the Dash team).
 const { compilePreview, aiBuild } = require("./lib/aiBuild.cjs");
@@ -1028,6 +1032,7 @@ let mainWindow = null;
 let forceQuitConfirmed = false;
 let popoutWindows = new Map(); // workspaceId string → BrowserWindow
 let widgetPopoutWindows = new Map(); // "workspaceId:widgetId" → BrowserWindow
+let jobPopoutWindows = new Map(); // jobId → BrowserWindow (DASH-308)
 let debugWindow = null; // Debug Console BrowserWindow
 
 /**
@@ -2749,6 +2754,20 @@ function createWindow() {
                 win.setTitle(message.title);
             }
         });
+        // --- Job Windows (DASH-308) ---
+        // The job sheet's Pop out: the job in its own window (the
+        // JobWindow board). Only a job id reaches the window's URL.
+        logger.loggedHandle("job-popout-open", (e, message) => {
+            const hashRoute = jobHashRoute(message && message.jobId);
+            if (!hashRoute) return { error: "Not a job." };
+            const existing = jobPopoutWindows.get(message.jobId);
+            if (existing && !existing.isDestroyed()) {
+                existing.focus();
+                return { focused: true };
+            }
+            createJobPopoutWindow(message.jobId, hashRoute);
+            return { opened: true };
+        });
         // --- Debug Console Window ---
         logger.loggedHandle("debug-window-open", () => {
             if (debugWindow && !debugWindow.isDestroyed()) {
@@ -3536,8 +3555,8 @@ function createWindow() {
                     files: code.files.length
                         ? code.files
                         : Array.isArray(draft.files)
-                        ? draft.files
-                        : [],
+                          ? draft.files
+                          : [],
                 };
             }
             return draft;
@@ -3780,8 +3799,8 @@ function createWindow() {
                 checkerUnavailable: !checker
                     ? "the Checker isn't set up"
                     : checker.paused
-                    ? `the ${checker.name || "Checker"} is paused`
-                    : null,
+                      ? `the ${checker.name || "Checker"} is paused`
+                      : null,
             });
             if (!allowed.ok) return { success: false, error: allowed.error };
             if (allowed.reviewSkipped) {
@@ -3915,6 +3934,44 @@ function createWidgetPopoutWindow(workspaceId, widgetId) {
     popoutWin.on("closed", () => {
         windows.delete(popoutWin);
         widgetPopoutWindows.delete(key);
+    });
+
+    return popoutWin;
+}
+
+function createJobPopoutWindow(jobId, hashRoute) {
+    const popoutWin = new BrowserWindow({
+        width: 1280,
+        height: 860,
+        minWidth: 640,
+        minHeight: 480,
+        fullscreen: false,
+        webPreferences: {
+            preload: path.join(__dirname, "preload.js"),
+            nodeIntegration: false,
+            contextIsolation: true,
+            sandbox: false,
+            webSecurity: true,
+            disableBlinkFeatures: "Auxclick",
+        },
+    });
+    applyWindowHardening(popoutWin);
+
+    popoutWin.loadURL(
+        isDev
+            ? `http://localhost:3000${hashRoute}`
+            : `${
+                  pathToFileURL(path.join(__dirname, "../build/index.html"))
+                      .href
+              }${hashRoute}`
+    );
+
+    windows.add(popoutWin);
+    jobPopoutWindows.set(jobId, popoutWin);
+
+    popoutWin.on("closed", () => {
+        windows.delete(popoutWin);
+        jobPopoutWindows.delete(jobId);
     });
 
     return popoutWin;
@@ -4343,6 +4400,12 @@ app.on("window-all-closed", () => {
         if (!win.isDestroyed()) win.close();
     }
     popoutWindows.clear();
+
+    // Close all job windows (DASH-308)
+    for (const [, win] of jobPopoutWindows) {
+        if (win && !win.isDestroyed()) win.close();
+    }
+    jobPopoutWindows.clear();
 
     // Close all widget popout windows
     for (const [, win] of widgetPopoutWindows) {
