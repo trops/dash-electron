@@ -114,21 +114,20 @@ test.describe("Privacy & Security panel", () => {
         const widgetIdLocator = window.getByText("@e2e/revokable-widget");
         await expect(widgetIdLocator).toBeVisible();
 
-        // The widget id is in a span; the Revoke all button is its
-        // sibling inside the same row container. Walk up to the
-        // nearest row (the WidgetGrantRow's outer div has the rounded
-        // border class) and click the Revoke button inside that row.
-        // We use the widget's row-scoped Revoke by getting the closest
-        // ancestor that ALSO contains a "Revoke all" button — that's
-        // the row.
-        const row = widgetIdLocator
-            .locator(
-                'xpath=ancestor::div[contains(@class, "rounded") and .//button[normalize-space()="Revoke all"]][1]'
-            )
+        // The widget's grant row (WidgetGrantRow, data-testid
+        // "widget-grant-row") holds its Revoke all button.
+        const row = window
+            .getByTestId("widget-grant-row")
+            .filter({ has: window.getByText("@e2e/revokable-widget") })
             .first();
         await row.getByRole("button", { name: /^Revoke all$/i }).click();
         // It asks first (DASH-50: added after this test was written).
-        await row.getByRole("button", { name: /^Confirm$/i }).click();
+        // Inline in the row or a dialog over the page: either way the
+        // only Confirm on screen.
+        await window
+            .getByRole("button", { name: /^Confirm$/i })
+            .first()
+            .click();
 
         await window.waitForTimeout(500);
         const grants = await readAllGrants(electronApp);
