@@ -86,13 +86,14 @@ module.exports = {
     theme: {
         extend: {
             colors: auroraColors(),
-            // Aurora fonts (slice 1). Makes the default sans + `font-mono`
-            // resolve to Hanken Grotesk / JetBrains Mono app-wide. Loaded via
-            // @fontsource on jsDelivr in src/index.html (CSP-allowlisted).
+            // Aurora fonts. The default sans is dash-react's --font (Inter,
+            // bundled with designSystem.css, see scripts/copyDashReactFonts.js);
+            // `font-mono` is JetBrains Mono, loaded from jsDelivr in
+            // src/index.html (CSP-allowlisted).
             fontFamily: {
                 sans: [
-                    '"Hanken Grotesk Variable"',
-                    '"Hanken Grotesk"',
+                    '"Inter Variable"',
+                    '"Inter"',
                     "system-ui",
                     "-apple-system",
                     "sans-serif",

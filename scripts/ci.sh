@@ -173,6 +173,7 @@ node --test scripts/lib/findTailwindViolations.test.js
 node scripts/check-tailwind-safelist.js
 
 step "Building Tailwind CSS"
+node scripts/copyDashReactFonts.js
 npx tailwindcss -i src/index.css -o public/tailwind.css -m
 
 # 5. CI Build (ESLint warnings as errors, same as GitHub Actions)

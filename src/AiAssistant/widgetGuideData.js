@@ -3,7 +3,7 @@
 // update or a change to an exemplar widget (DASH-201).
 
 /** The dash-react these props were read from. */
-export const DASH_REACT_VERSION = "1.0.124";
+export const DASH_REACT_VERSION = "1.0.125";
 
 /**
  * Component → { props, defaults, forwards }: the props it reads,
