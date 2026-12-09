@@ -1053,7 +1053,7 @@ function createWindow() {
         // Dash's own background (dash-react --bg) from the first frame, and
         // hidden until the page has painted — otherwise the window opens on
         // Electron's default gray before the app draws.
-        backgroundColor: "#0a0b10",
+        backgroundColor: "#0d1017",
         show: false,
         webPreferences: {
             preload: path.join(__dirname, "preload.js"),

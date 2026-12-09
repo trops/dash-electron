@@ -44,6 +44,8 @@ componentMap.config.js
 dash.tgz
 dash-widgets.tgz
 tailwind.css
+# dash-react's fonts, copied by scripts/copyDashReactFonts.js
+/public/fonts
 tailwind-compiled.css
 
 # Google Credentials
