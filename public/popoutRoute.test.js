@@ -100,3 +100,24 @@ describe("electron.js — popout-open wiring (static pin)", () => {
         );
     });
 });
+
+describe("jobHashRoute (DASH-308)", () => {
+    const { jobHashRoute } = require("./lib/popoutRoute.cjs");
+    it("a job id opens its window's route", () => {
+        assert.equal(jobHashRoute("job_fxcf12"), "#/popout-job/job_fxcf12");
+    });
+    it("anything else reaches no URL", () => {
+        for (const bad of [
+            null,
+            12,
+            "",
+            "job_",
+            "../x",
+            "job_ABC",
+            "job_a/b",
+            "job_a?x=1",
+        ]) {
+            assert.equal(jobHashRoute(bad), null);
+        }
+    });
+});

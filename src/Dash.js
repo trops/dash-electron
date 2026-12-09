@@ -530,6 +530,29 @@ function WidgetPopoutDashboard() {
     );
 }
 
+// Job window (DASH-308): a job popped out of the Planner rail's job sheet,
+// drawn as the JobWindow board. Read off the namespace so an older
+// dash-core without it still builds (it then says so).
+function JobPopout() {
+    const { jobId } = useParams();
+    const Stage = dashCore.JobWindowStage;
+    return (
+        <ErrorBoundary>
+            {Stage ? (
+                <Stage
+                    dashApi={electronApi}
+                    credentials={{ appId }}
+                    jobId={jobId}
+                />
+            ) : (
+                <div className="p-6 text-sm">
+                    This version of Dash can't show a job in its own window.
+                </div>
+            )}
+        </ErrorBoundary>
+    );
+}
+
 // Main App
 class App extends React.Component {
     _removeNotificationClickListener = null;
@@ -1078,6 +1101,7 @@ class App extends React.Component {
                         path="/popout-widget/:workspaceId/:widgetId"
                         element={<WidgetPopoutDashboard />}
                     />
+                    <Route path="/popout-job/:jobId" element={<JobPopout />} />
                     <Route path="/debug-console" element={<DebugConsole />} />
                 </Routes>
             </>

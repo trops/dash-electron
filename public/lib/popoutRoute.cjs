@@ -35,4 +35,16 @@ function popoutHashRoute(workspaceId, bots) {
     )}&tab=${encodeURIComponent(bots.tab)}`;
 }
 
-module.exports = { parseBotsOptions, popoutHashRoute };
+const JOB_ID_RE = /^job_[a-z0-9]{1,64}$/;
+
+/**
+ * A job's own window (DASH-308, the JobWindow board): its URL, or null when
+ * the renderer's id isn't a job id (nothing else reaches the URL).
+ * @param {unknown} jobId
+ */
+function jobHashRoute(jobId) {
+    if (typeof jobId !== "string" || !JOB_ID_RE.test(jobId)) return null;
+    return `#/popout-job/${jobId}`;
+}
+
+module.exports = { parseBotsOptions, popoutHashRoute, jobHashRoute };
