@@ -3555,8 +3555,8 @@ function createWindow() {
                     files: code.files.length
                         ? code.files
                         : Array.isArray(draft.files)
-                          ? draft.files
-                          : [],
+                        ? draft.files
+                        : [],
                 };
             }
             return draft;
@@ -3799,8 +3799,8 @@ function createWindow() {
                 checkerUnavailable: !checker
                     ? "the Checker isn't set up"
                     : checker.paused
-                      ? `the ${checker.name || "Checker"} is paused`
-                      : null,
+                    ? `the ${checker.name || "Checker"} is paused`
+                    : null,
             });
             if (!allowed.ok) return { success: false, error: allowed.error };
             if (allowed.reviewSkipped) {
