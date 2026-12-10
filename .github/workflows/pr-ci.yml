@@ -82,5 +82,8 @@ jobs:
             contents: read
         uses: ./.github/workflows/e2e-flows.yml
         with:
-            screens: ${{ github.event_name == 'pull_request' && 'changed' || 'all' }}
+            # TEMPORARY (DASH-324): the Bot settings flows on the dash-core
+            # branch under test. Drop this commit before merging.
+            screens: botsettings
+            dash_core: feat/DASH-324-spending-cap-period
             base_sha: ${{ github.event.pull_request.base.sha || '' }}
