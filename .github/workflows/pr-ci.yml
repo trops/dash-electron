@@ -84,30 +84,3 @@ jobs:
         with:
             screens: ${{ github.event_name == 'pull_request' && 'changed' || 'all' }}
             base_sha: ${{ github.event.pull_request.base.sha || '' }}
-
-    # TEMPORARY (removed before review): the changed screens against the
-    # open dash-core PRs #1132 and #1133.
-    flows-core-1132:
-        permissions:
-            contents: read
-        uses: ./.github/workflows/e2e-flows.yml
-        with:
-            screens: dashsettings workflow
-            dash_core: pull/1132
-            label: core1132-
-    flows-core-1133:
-        permissions:
-            contents: read
-        uses: ./.github/workflows/e2e-flows.yml
-        with:
-            screens: workflow
-            dash_core: pull/1133
-            label: core1133-
-    flows-core-1134:
-        permissions:
-            contents: read
-        uses: ./.github/workflows/e2e-flows.yml
-        with:
-            screens: botsettings
-            dash_core: pull/1134
-            label: core1134-
