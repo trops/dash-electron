@@ -58,14 +58,6 @@ async function botMenu(page, item) {
     await page.getByRole("menuitem", { name: item }).click();
     await page.waitForTimeout(800);
 }
-async function botMenuItems(page) {
-    await win(page).getByRole("button", { name: "More actions" }).click();
-    const items = (await page.getByRole("menuitem").allInnerTexts()).map((t) =>
-        t.trim()
-    );
-    await page.keyboard.press("Escape");
-    return items;
-}
 const checksModal = (page) => page.locator('[data-testid="bot-checks-modal"]');
 async function openCheck(page, name) {
     await (await row(page, name)).click();
@@ -558,7 +550,7 @@ test("D8b Bot window ⋯ → Publish bot… opens the publish window", async ({
 }) => {
     await F.openWorkflow(page);
     await botWindow(page, "Coder");
-    expect(await botMenuItems(page)).toContain("Publish bot…");
+    // One open of the menu: Escape to close it would close the window too.
     await botMenu(page, "Publish bot…");
     await expect(
         page
