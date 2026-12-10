@@ -94,6 +94,7 @@ jobs:
         with:
             screens: dashsettings workflow
             dash_core: pull/1132
+            label: core1132-
     flows-core-1133:
         permissions:
             contents: read
@@ -101,3 +102,4 @@ jobs:
         with:
             screens: workflow
             dash_core: pull/1133
+            label: core1133-
