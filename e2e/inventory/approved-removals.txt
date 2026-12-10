@@ -23,3 +23,7 @@ dashsettings/Bots :: button · Open in Bots view :: DASH-323
 # bots. The dashboard's team strip keeps its + Add bot.
 workflow* :: button · + Add bot :: fix list #10
 botsettings/* :: button · + Add bot :: fix list #10
+
+# Spending cap: the $5 / $20 a month presets became No cap or an amount a
+# day, week or month (dash-core #1134).
+botsettings/Spending :: button · $N a month :: DASH-324

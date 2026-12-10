@@ -184,6 +184,10 @@ const FEATURES = {
     // bot's window; "Open in Bots view" is "Open workflow".
     "bots-tab-rows-open": () =>
         coreFile("dist/index.js").includes('title: "Open workflow"'),
+    // dash-core #1134 (DASH-324): the Spending cap is No cap or an amount
+    // a day, week or month (was the $5 / $20 a month presets).
+    "spending-cap-period": () =>
+        coreFile("dist/index.js").includes('ariaLabel: "Cap period"'),
     // dash-core #1133 (fix list #10): no "+ Add bot" in the Workflow header.
     "no-workflow-add-bot": () =>
         !coreFile("dist/index.js").includes('title: "+ Add bot"'),

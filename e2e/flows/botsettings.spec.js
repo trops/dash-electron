@@ -230,7 +230,53 @@ test("BS15 When it runs: a result", async ({ app: { page } }) => {
     );
 });
 
-test("BS16 Spending cap saves at once", async ({ app: { page } }) => {
+test("BS16 Spending cap: an amount a day, week or month, saved at once", async ({
+    app: { page },
+}) => {
+    // DASH-324: No cap, or a cap — an amount and Day / Week / Month.
+    F.core.need(
+        "spending-cap-period",
+        "a cap a day, week or month (dash-core #1134)"
+    );
+    await open(page, "Coder", "Spending");
+    const cap = async () =>
+        ((await F.api(page, "bots.getBudgets")) || {})[`bot:${FX.coder}`];
+    const is = (amount, period) => async () => {
+        const c = await cap();
+        return !!c && c.amount === amount && c.period === period;
+    };
+    await win(page).getByRole("button", { name: "A cap", exact: true }).click();
+    await until(is(5, "month"), "a $5 a month cap");
+    const amount = win(page).getByRole("textbox", { name: "Cap amount" });
+    await amount.fill("30");
+    await amount.press("Enter");
+    await until(is(30, "month"), "$30 a month");
+    const period = win(page).getByRole("combobox", { name: "Cap period" });
+    await period.selectOption("week");
+    await until(is(30, "week"), "$30 a week");
+    await expect(
+        win(page).getByRole("button", { name: "$30 a week", exact: true })
+    ).toBeVisible();
+    await amount.fill("2.50");
+    await amount.press("Enter");
+    await period.selectOption("day");
+    await until(is(2.5, "day"), "$2.50 a day");
+    await expect(
+        win(page).getByRole("button", { name: "$2.50 a day", exact: true })
+    ).toBeVisible();
+    await win(page)
+        .getByRole("button", { name: "No cap", exact: true })
+        .click();
+    await until(async () => (await cap()) === undefined, "no cap");
+});
+
+test("BS16-old Spending cap: a $N a month preset saves at once", async ({
+    app: { page },
+}) => {
+    F.core.before(
+        "spending-cap-period",
+        "the $N a month presets became a cap a day, week or month (DASH-324)"
+    );
     await open(page, "Coder", "Spending");
     await win(page)
         .getByRole("button", { name: /^\$\d+ a month/ })
