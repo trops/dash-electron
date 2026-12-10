@@ -103,3 +103,11 @@ jobs:
             screens: workflow
             dash_core: pull/1133
             label: core1133-
+    flows-core-1134:
+        permissions:
+            contents: read
+        uses: ./.github/workflows/e2e-flows.yml
+        with:
+            screens: botsettings
+            dash_core: pull/1134
+            label: core1134-
