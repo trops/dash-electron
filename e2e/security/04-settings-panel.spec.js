@@ -1,9 +1,10 @@
 /**
  * 04-settings-panel.spec.js
  *
- * Pins the Settings → Privacy & Security panel UI: enforcement
- * toggles, confirm-on-disable, "Test prompt" debug button, grant
- * origin badges, manual-grant flow, revoke flow.
+ * Pins the Settings → Permissions & approvals page: enforcement
+ * toggles, confirm-on-disable, grant origin badges, manual-grant flow,
+ * revoke flow. (The "Test prompt" button was removed with the Library
+ * board, DASH-317: no Try-it panels in Settings.)
  *
  * This is heavier on UI interaction than the other specs — Playwright
  * navigates the actual panel.
@@ -80,22 +81,6 @@ test.describe("Privacy & Security panel", () => {
         await expect(
             window.locator('span:has-text("manual")').first()
         ).toBeVisible();
-    });
-
-    test("Test prompt button triggers the JIT modal", async () => {
-        await openPrivacyAndSecurity(window);
-        await window.getByRole("button", { name: /^Test prompt$/i }).click();
-        // The portaled JIT modal renders — that's the security-relevant
-        // assertion. Whether the post-deny "Last test (denied)" status
-        // line stays visible depends on dash-react Modal focus-trap
-        // behavior interacting with the portal close (the Settings
-        // modal can momentarily lose focus and close itself), which is
-        // out of scope for this spec.
-        await expect(window.getByText(/Permission requested/i)).toBeVisible({
-            timeout: 5000,
-        });
-        // Clean up
-        await window.getByRole("button", { name: /^Deny$/i }).click();
     });
 
     test("Revoke all wipes the grant from the store", async () => {

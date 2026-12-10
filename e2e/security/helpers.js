@@ -190,8 +190,9 @@ async function clickJitDeny(window) {
 }
 
 /**
- * Open the Settings → Privacy & Security panel. The hermetic-launch
- * sidebar starts collapsed; opens via the user icon then Privacy.
+ * Open the Settings → Permissions & approvals page (named "Privacy &
+ * Security" before the Library board, DASH-317). The hermetic-launch
+ * sidebar starts collapsed; opens via Settings then the page.
  */
 async function openPrivacyAndSecurity(window) {
     // Mirrors the navigation pattern in settings-general.spec.js:
@@ -202,7 +203,7 @@ async function openPrivacyAndSecurity(window) {
         .click();
     await window.waitForTimeout(1000);
     await window
-        .getByRole("button", { name: "Privacy & Security", exact: true })
+        .getByRole("button", { name: "Permissions & approvals", exact: true })
         .first()
         .click();
     await window.waitForTimeout(500);
