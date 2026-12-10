@@ -155,19 +155,12 @@ test("S8 Themes: new from a preset", async ({ app: { page } }) => {
         ).length;
     const n = await count();
     await page.getByRole("button", { name: /^\+ New theme/ }).click();
-    const dialogs = await page.getByRole("dialog").count();
     await page.getByRole("menuitem", { name: /^From a preset/ }).click();
-    await page.waitForTimeout(800);
-    // A preset picker (a new dialog): take its first preset.
-    if ((await page.getByRole("dialog").count()) > dialogs) {
-        await page
-            .getByRole("dialog")
-            .last()
-            .getByRole("button")
-            .filter({ hasNotText: /Cancel|Close|Back/ })
-            .first()
-            .click();
-    }
+    // The new-theme wizard starts on a preset: Create theme makes it. (Its
+    // first button is the ✕ close, so "the first button" isn't a choice.)
+    const create = page.getByRole("button", { name: "Create theme" });
+    await expect(create, "the new-theme wizard").toBeVisible();
+    await create.click();
     await until(async () => (await count()) > n, "a new theme saved");
 });
 
