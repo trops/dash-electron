@@ -1,0 +1,151 @@
+#!/usr/bin/env node
+/**
+ * A stand-in for the Claude Code CLI, for e2e runs: no model, no network.
+ *
+ * Dash's bots run on the Claude Agent SDK, which spawns the `claude` CLI
+ * and talks stream-json over stdin/stdout. The seed fixture points Dash at
+ * this script (userData/dash-claude-cli.json), so a bot run, a bot test or
+ * a lead question in a test gets a canned answer and never reaches a real
+ * model, even on a computer where Claude Code is signed in.
+ *
+ * The answer is FAKE_CLAUDE_ANSWER (env) or a fixed sentence. Every run
+ * appends one JSON line (the prompt it got) to FAKE_CLAUDE_LOG when set,
+ * so a test can assert that a button really started a run.
+ */
+const fs = require("fs");
+const readline = require("readline");
+
+const args = process.argv.slice(2);
+if (args.includes("--version") || args.includes("-v")) {
+    process.stdout.write("2.1.999 (Claude Code)\n");
+    process.exit(0);
+}
+
+const ANSWER =
+    process.env.FAKE_CLAUDE_ANSWER ||
+    "Done. (A canned answer from the e2e fake Claude CLI: no model ran.)";
+const SESSION = `fake-${process.pid}-${Date.now()}`;
+const out = (m) => process.stdout.write(JSON.stringify(m) + "\n");
+
+function log(entry) {
+    const file = process.env.FAKE_CLAUDE_LOG;
+    if (!file) return;
+    try {
+        fs.appendFileSync(
+            file,
+            JSON.stringify({ at: new Date().toISOString(), ...entry }) + "\n"
+        );
+    } catch (_e) {
+        /* best effort */
+    }
+}
+
+function textOf(content) {
+    if (typeof content === "string") return content;
+    if (Array.isArray(content)) {
+        return content
+            .map((c) => (c && c.type === "text" ? c.text : ""))
+            .join("\n");
+    }
+    return "";
+}
+
+function answer(prompt) {
+    log({ prompt: String(prompt).slice(0, 2000), args });
+    out({
+        type: "system",
+        subtype: "init",
+        session_id: SESSION,
+        model: "fake-model",
+        tools: [],
+        mcp_servers: [],
+        cwd: process.cwd(),
+        permissionMode: "default",
+        apiKeySource: "none",
+    });
+    out({
+        type: "assistant",
+        session_id: SESSION,
+        parent_tool_use_id: null,
+        message: {
+            id: `msg_${SESSION}`,
+            type: "message",
+            role: "assistant",
+            model: "fake-model",
+            content: [{ type: "text", text: ANSWER }],
+            stop_reason: "end_turn",
+            stop_sequence: null,
+            usage: { input_tokens: 1, output_tokens: 1 },
+        },
+    });
+    out({
+        type: "result",
+        subtype: "success",
+        is_error: false,
+        session_id: SESSION,
+        result: ANSWER,
+        num_turns: 1,
+        duration_ms: 1,
+        duration_api_ms: 1,
+        total_cost_usd: 0,
+        usage: {
+            input_tokens: 1,
+            output_tokens: 1,
+            cache_read_input_tokens: 0,
+            cache_creation_input_tokens: 0,
+        },
+        permission_denials: [],
+    });
+}
+
+// `-p <prompt>` (print mode, no stdin protocol).
+const p =
+    args.indexOf("-p") >= 0 ? args.indexOf("-p") : args.indexOf("--print");
+const streamIn =
+    args.includes("stream-json") &&
+    args[args.indexOf("--input-format") + 1] === "stream-json";
+if (!streamIn) {
+    const prompt =
+        p >= 0 && args[p + 1] && !args[p + 1].startsWith("-")
+            ? args[p + 1]
+            : "";
+    if (args.includes("stream-json")) answer(prompt);
+    else process.stdout.write(ANSWER + "\n");
+    process.exit(0);
+}
+
+const rl = readline.createInterface({ input: process.stdin });
+rl.on("line", (line) => {
+    let m;
+    try {
+        m = JSON.parse(line);
+    } catch (_e) {
+        return;
+    }
+    if (m.type === "control_request") {
+        const sub = m.request && m.request.subtype;
+        out({
+            type: "control_response",
+            response: {
+                subtype: "success",
+                request_id: m.request_id,
+                response:
+                    sub === "initialize"
+                        ? {
+                              commands: [],
+                              output_style: "default",
+                              available_output_styles: ["default"],
+                              models: [],
+                              account: {},
+                          }
+                        : {},
+            },
+        });
+        return;
+    }
+    if (m.type === "user") {
+        answer(textOf(m.message && m.message.content));
+        // One answer per run: the SDK closes stdin when it's done.
+    }
+});
+rl.on("close", () => process.exit(0));

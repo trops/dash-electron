@@ -72,3 +72,15 @@ jobs:
                       playwright-report-security
                       test-results
                   retention-days: 7
+
+    # The e2e action flows (e2e/flows) on Linux under xvfb, split by screen.
+    # A pull request runs only the shards its files could touch
+    # (e2e/flows/ci-plan.js); a dispatch (bump-deps) runs them all. The
+    # report and failure screenshots are the flows-* artifacts.
+    flows:
+        permissions:
+            contents: read
+        uses: ./.github/workflows/e2e-flows.yml
+        with:
+            screens: ${{ github.event_name == 'pull_request' && 'changed' || 'all' }}
+            base_sha: ${{ github.event.pull_request.base.sha || '' }}

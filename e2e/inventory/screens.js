@@ -1,0 +1,318 @@
+/**
+ * The screens the "nothing removed" inventory visits, on the seed fixture.
+ * Each `go` starts from a freshly reloaded window and only opens things:
+ * it never presses Run, Test, Start, Send or Save.
+ *
+ * Add a screen here when a change adds one; its controls then join the
+ * baseline (`npm run test:inventory -- --update`).
+ */
+const F = require("../flows/_flows");
+
+const click = async (loc) => {
+    await loc.first().click({ timeout: 8000 });
+    await loc.page().waitForTimeout(500);
+};
+const role = (page, r, name, exact = true) =>
+    page.getByRole(r, { name, exact });
+const WIDGETS = "Code Factory (Dash widgets)";
+
+async function openSettings(page, item) {
+    await F.home(page);
+    await click(page.getByRole("button", { name: /^Settings/ }));
+    if (item)
+        await click(
+            page
+                .locator('nav[aria-label="Settings sections"]')
+                .getByRole("button", { name: new RegExp(`^${item}`) })
+        );
+}
+async function dashSettings(page, item, dash = WIDGETS) {
+    await F.home(page, dash);
+    await click(role(page, "button", "Dashboard settings"));
+    if (item)
+        await click(
+            page
+                .locator('[data-testid="dashboard-settings"]')
+                .getByRole("button", { name: new RegExp(`^${item}`) })
+        );
+}
+async function botPage(page, item) {
+    await F.openWorkflow(page);
+    await click(
+        page
+            .locator('[data-testid="workflow-step"]')
+            .filter({ hasText: "Coder" })
+    );
+    if (item)
+        await click(
+            page
+                .locator('[data-testid="bot-page"]')
+                .getByRole("button", { name: item, exact: true })
+        );
+}
+async function railTab(page, tab) {
+    await F.home(page);
+    await click(page.locator('[data-testid="planner-launcher"] button'));
+    if (tab)
+        await click(
+            page
+                .locator(
+                    '[role="radiogroup"][aria-label="Planner views"] button.dr-segment'
+                )
+                .filter({ hasText: tab })
+        );
+}
+async function editMode(page, dash = "Code Factory") {
+    await F.home(page, dash);
+    await click(role(page, "button", "Edit layout"));
+}
+
+const SCREENS = [
+    // dashboard, view mode
+    { name: "dashboard", go: (p) => F.home(p) },
+    { name: "dashboard/widgets", go: (p) => F.home(p, WIDGETS) },
+    {
+        name: "dashboard/widget-menu",
+        go: async (p) => {
+            await F.home(p, WIDGETS);
+            const f = p.locator('[data-testid="widget-frame"]').first();
+            await f.hover();
+            await click(f.getByRole("button", { name: /widget menu$/i }));
+        },
+    },
+    {
+        name: "dashboard/widget-sheet",
+        go: async (p) => {
+            await F.home(p, WIDGETS);
+            const f = p.locator('[data-testid="widget-frame"]').first();
+            await f.hover();
+            await click(f.getByRole("button", { name: /widget menu$/i }));
+            await click(p.getByRole("menuitem", { name: /^Settings/ }));
+        },
+    },
+    {
+        name: "dashboard/add-picker",
+        go: async (p) => {
+            await F.home(p);
+            await click(p.locator('button[data-testid="preview-empty-cell"]'));
+        },
+    },
+    {
+        name: "dashboard/add-gallery",
+        go: async (p) => {
+            await F.home(p);
+            await click(p.locator('button[data-testid="preview-empty-cell"]'));
+            await click(role(p, "button", "More choices…"));
+        },
+    },
+    // layout editor
+    { name: "layout/edit", go: (p) => editMode(p) },
+    { name: "layout/edit-widgets", go: (p) => editMode(p, WIDGETS) },
+    {
+        name: "layout/dashboard-tab",
+        go: async (p) => {
+            await editMode(p);
+            await click(role(p, "tab", "Dashboard"));
+        },
+    },
+    {
+        name: "layout/theme-tab",
+        go: async (p) => {
+            await editMode(p);
+            await click(role(p, "tab", "Theme"));
+        },
+    },
+    {
+        name: "layout/card-menu",
+        go: async (p) => {
+            await editMode(p, WIDGETS);
+            await click(p.getByRole("button", { name: / options$/ }));
+        },
+    },
+    {
+        name: "layout/row-sizing",
+        go: async (p) => {
+            await editMode(p, WIDGETS);
+            await click(
+                p.getByRole("button", { name: "Row sizing (click to change)" })
+            );
+        },
+    },
+    // workflow
+    { name: "workflow", go: (p) => F.openWorkflow(p) },
+    {
+        name: "workflow/menu",
+        go: async (p) => {
+            await F.openWorkflow(p);
+            await click(role(p, "button", "Workflows"));
+        },
+    },
+    {
+        name: "workflow/plus",
+        go: async (p) => {
+            await F.openWorkflow(p);
+            await click(role(p, "button", "Add a step before step 3"));
+        },
+    },
+    {
+        name: "workflow/new-step",
+        go: async (p) => {
+            await F.openWorkflow(p);
+            await click(role(p, "button", "Add a step at the end"));
+            await click(role(p, "menuitem", "A bot does work"));
+        },
+    },
+    {
+        name: "workflow/end",
+        go: async (p) => {
+            await F.openWorkflow(p);
+            await click(p.locator('[data-testid="workflow-end"]'));
+        },
+    },
+    {
+        name: "workflow/more",
+        go: async (p) => {
+            await F.openWorkflow(p);
+            await click(role(p, "button", "More team actions"));
+        },
+    },
+    {
+        name: "workflow/checks",
+        go: async (p) => {
+            await F.openWorkflow(p);
+            await click(
+                p
+                    .locator('[data-testid="workflow-step"]')
+                    .filter({ hasText: "Lint passes" })
+            );
+        },
+    },
+    {
+        name: "workflow/brief",
+        go: async (p) => {
+            await F.openWorkflow(p);
+            await click(p.locator('[data-testid="workflow-end"]'));
+            await click(role(p, "button", "Change in the brief"));
+        },
+    },
+    // bot settings window, every page
+    ...[
+        "Activity",
+        "Spending",
+        "Used in",
+        "SOUL.md",
+        "Skills",
+        "Tools and permissions",
+        "Commands",
+        "Model",
+        "Log",
+        "When it runs",
+        "Setup and teardown",
+        "Its own settings",
+    ].map((item) => ({
+        name: `botsettings/${item}`,
+        go: (p) => botPage(p, item),
+    })),
+    {
+        name: "botsettings/menu",
+        go: async (p) => {
+            await botPage(p, null);
+            await click(
+                p
+                    .locator('[data-testid="bot-page"]')
+                    .getByRole("button", { name: "More actions" })
+            );
+        },
+    },
+    // add bot
+    ...[
+        "Name and SOUL.md",
+        "Skills",
+        "Tools and permissions",
+        "Commands",
+        "Model",
+    ].map((item) => ({
+        name: `addbot/${item}`,
+        go: async (p) => {
+            await F.home(p);
+            await click(
+                p
+                    .locator('[data-testid="team-strip"]')
+                    .getByRole("button", { name: "+ Add bot" })
+            );
+            await click(
+                p
+                    .locator('[data-testid="new-bot-modal"]')
+                    .getByRole("button", { name: item, exact: true })
+            );
+        },
+    })),
+    // team setup, command bar
+    {
+        name: "teamsetup",
+        go: async (p) => {
+            await F.home(p);
+            await click(
+                p
+                    .locator('[data-testid="team-strip"]')
+                    .getByRole("button", { name: /Setup/ })
+            );
+        },
+    },
+    {
+        name: "commandbar",
+        go: async (p) => {
+            await F.home(p);
+            await p.keyboard.press(
+                process.platform === "darwin" ? "Meta+k" : "Control+k"
+            );
+            await p.waitForTimeout(600);
+        },
+    },
+    // planner rail and jobs
+    { name: "rail/lead", go: (p) => railTab(p, "Lead") },
+    { name: "rail/inbox", go: (p) => railTab(p, "Inbox") },
+    { name: "rail/running", go: (p) => railTab(p, "Running") },
+    { name: "rail/history", go: (p) => railTab(p, "History") },
+    {
+        name: "jobs/sheet",
+        go: async (p) => {
+            await railTab(p, "History");
+            await click(p.locator('[data-testid="planner-job"]'));
+        },
+    },
+    // dashboard settings, every page
+    ...[
+        "Providers",
+        "Listeners",
+        "Notifications",
+        "Widgets",
+        "Permissions",
+        "Bots",
+        "Dependencies",
+    ].map((item) => ({
+        name: `dashsettings/${item}`,
+        go: (p) => dashSettings(p, item),
+    })),
+    // settings, every page
+    ...[
+        "Providers & tools",
+        "AI models",
+        "Skills",
+        "Bots & teams",
+        "Widgets",
+        "Themes",
+        "Permissions & approvals",
+        "Notifications",
+        "Account & app",
+        "Dashboards",
+        "Jobs",
+        "Issues",
+        "Profiles",
+    ].map((item) => ({
+        name: `settings/${item}`,
+        go: (p) => openSettings(p, item),
+    })),
+];
+
+module.exports = { SCREENS };

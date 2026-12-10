@@ -1,0 +1,200 @@
+name: E2E action flows
+
+# The e2e action flows (e2e/flows, every user action on every screen, on the
+# seed fixture) and the "nothing removed" inventory (e2e/inventory), on
+# Linux under xvfb. Never on a developer's computer: they open Electron
+# windows.
+#
+#   - PR CI (pr-ci.yml, job `flows`) calls it with screens: changed: only the
+#     shards a pull request's files could touch (e2e/flows/ci-plan.js).
+#   - Release App (release-app.yml, job `e2e-gate`) calls it with screens:
+#     all, require_baseline: true, before anything is built. A failure
+#     blocks the release.
+#   - Run it by hand (Actions → E2E action flows → Run workflow), e.g. from a
+#     dash-core pull request, with the dash-core git ref or version to test.
+on:
+    workflow_call:
+        inputs:
+            screens:
+                description: "all, changed, or screen names (space-separated)"
+                type: string
+                default: all
+            base_sha:
+                description: "with screens: changed, the commit to diff against"
+                type: string
+                default: ""
+            dash_core:
+                description: "dash-core to test: empty = the lockfile's; a version; or a trops/dash-core git ref / pull/N"
+                type: string
+                default: ""
+            require_baseline:
+                description: "fail the inventory when there is no baseline.json"
+                type: boolean
+                default: false
+            release:
+                description: "this run gates a release (says so when it fails)"
+                type: boolean
+                default: false
+    workflow_dispatch:
+        inputs:
+            dash_core:
+                description: "dash-core to test: empty = the lockfile's; a version (0.1.1137, latest); or a trops/dash-core git ref (branch, sha, pull/1130)"
+                type: string
+                default: ""
+            screens:
+                description: "all, or screen names (space-separated)"
+                type: string
+                default: all
+
+permissions:
+    contents: read
+
+env:
+    # Same as the local .npmrc (scripts/defaultNpmrc.sh).
+    npm_config_legacy_peer_deps: "true"
+
+jobs:
+    plan:
+        runs-on: ubuntu-latest
+        outputs:
+            matrix: ${{ steps.plan.outputs.matrix }}
+            any: ${{ steps.plan.outputs.any }}
+            inventory: ${{ steps.plan.outputs.inventory }}
+        steps:
+            - uses: actions/checkout@v5
+              with:
+                  # screens: changed diffs against the PR's base.
+                  fetch-depth: 0
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 20
+            - name: Pick the shards
+              id: plan
+              env:
+                  SCREENS: ${{ inputs.screens }}
+                  BASE_SHA: ${{ inputs.base_sha }}
+              run: |
+                  if [[ "$SCREENS" == "changed" ]]; then
+                      git diff --name-only "$BASE_SHA"...HEAD | tee changed.txt
+                      node e2e/flows/ci-plan.js --changed < changed.txt
+                  else
+                      node e2e/flows/ci-plan.js ${SCREENS:-all}
+                  fi
+
+    flows:
+        needs: plan
+        if: needs.plan.outputs.any == 'true'
+        name: flows (${{ matrix.name }})
+        runs-on: ubuntu-latest
+        timeout-minutes: 60
+        strategy:
+            fail-fast: false
+            matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 20
+            - run: npm ci
+            - name: The dash-core to test
+              run: e2e/flows/use-dash-core.sh "$DASH_CORE"
+              env:
+                  DASH_CORE: ${{ inputs.dash_core }}
+            - run: npm run build:css
+            # Chromium's sandbox helper must be root-owned and setuid on
+            # Linux, which npm ci can't do (same as pr-ci.yml security-e2e).
+            - name: Set up Electron's sandbox helper
+              run: |
+                  sudo chown root:root node_modules/electron/dist/chrome-sandbox
+                  sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+            - name: Action flows (xvfb)
+              env:
+                  SCREENS: ${{ matrix.screens }}
+                  PART: ${{ matrix.part }}
+              run: xvfb-run -a node e2e/flows/run.js $SCREENS ${PART:+--shard=$PART}
+            - name: Keep the report and failure screenshots
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: flows-${{ matrix.name }}
+                  path: |
+                      e2e/flows/report.md
+                      e2e/flows/report/
+                  retention-days: 14
+                  if-no-files-found: ignore
+
+    inventory:
+        needs: plan
+        if: needs.plan.outputs.inventory == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 20
+            - run: npm ci
+            - name: The dash-core to test
+              run: e2e/flows/use-dash-core.sh "$DASH_CORE"
+              env:
+                  DASH_CORE: ${{ inputs.dash_core }}
+            - run: npm run build:css
+            - name: Set up Electron's sandbox helper
+              run: |
+                  sudo chown root:root node_modules/electron/dist/chrome-sandbox
+                  sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+            - name: Nothing removed (xvfb)
+              env:
+                  INVENTORY_REQUIRE_BASELINE: ${{ inputs.require_baseline && '1' || '' }}
+              run: xvfb-run -a npm run test:inventory
+            # With no committed baseline yet, current.json is the first
+            # one: download this artifact and commit it as
+            # e2e/inventory/baseline.json.
+            - name: Keep this run's control list
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: inventory-current
+                  path: |
+                      e2e/inventory/current.json
+                      e2e/inventory/report/
+                  retention-days: 30
+                  if-no-files-found: ignore
+
+    result:
+        needs: [plan, flows, inventory]
+        if: always()
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/download-artifact@v4
+              continue-on-error: true
+              with:
+                  pattern: flows-*
+                  path: reports
+            - name: Summary
+              run: |
+                  node e2e/flows/ci-summary.js reports/*/report.md >> "$GITHUB_STEP_SUMMARY"
+                  node e2e/flows/ci-summary.js reports/*/report.md
+            - name: Pass or block
+              env:
+                  PLAN: ${{ needs.plan.result }}
+                  FLOWS: ${{ needs.flows.result }}
+                  INVENTORY: ${{ needs.inventory.result }}
+                  RELEASE: ${{ inputs.release }}
+              run: |
+                  echo "plan: $PLAN, flows: $FLOWS, inventory: $INVENTORY"
+                  bad=()
+                  [[ "$PLAN" == "success" ]] || bad+=("planning the shards ($PLAN)")
+                  [[ "$FLOWS" == "success" || "$FLOWS" == "skipped" ]] || bad+=("the action flows ($FLOWS)")
+                  [[ "$INVENTORY" == "success" || "$INVENTORY" == "skipped" ]] || bad+=("the nothing-removed inventory ($INVENTORY)")
+                  if (( ${#bad[@]} )); then
+                      msg="Failed: $(IFS=', '; echo "${bad[*]}"). See the job summary and the flows-*/inventory-current artifacts."
+                      if [[ "$RELEASE" == "true" ]]; then
+                          msg="RELEASE BLOCKED: the e2e gate failed, nothing was built or published. $msg Fix it on master and tag again."
+                      fi
+                      echo "::error::$msg"
+                      echo "### $msg" >> "$GITHUB_STEP_SUMMARY"
+                      exit 1
+                  fi
+                  echo "All e2e flow checks passed."

@@ -1,0 +1,36 @@
+/**
+ * The action-flow screens (one e2e/flows/<screen>.spec.js each) and how CI
+ * splits them into shards (.github/workflows/e2e-flows.yml).
+ *
+ * A shard runs its screens, or a part of one screen (`part: "1/2"`, by
+ * Playwright's --shard). Add a new spec's screen to SCREENS and to a shard;
+ * ci-plan.js fails when one is missing.
+ */
+const SCREENS = [
+    "workflow",
+    "dashboard",
+    "layout",
+    "botsettings",
+    "settings",
+    "dashsettings",
+    "addbot",
+    "commandbar",
+    "rail",
+    "jobs",
+    "teamsetup",
+];
+
+const SHARDS = [
+    { name: "workflow-1", screens: ["workflow"], part: "1/2" },
+    { name: "workflow-2", screens: ["workflow"], part: "2/2" },
+    { name: "dashboard", screens: ["dashboard"] },
+    { name: "layout", screens: ["layout"] },
+    { name: "botsettings", screens: ["botsettings"] },
+    { name: "settings", screens: ["settings", "dashsettings", "addbot"] },
+    {
+        name: "bar-rail-jobs-team",
+        screens: ["commandbar", "rail", "jobs", "teamsetup"],
+    },
+];
+
+module.exports = { SCREENS, SHARDS };

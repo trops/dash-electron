@@ -120,6 +120,8 @@
         "audit:electron": "npx -y @doyensec/electronegativity@1.10.3 -i public -s medium -x sandboxjscheck,preloadjscheck,openexternaljscheck,cspglobalcheck,csphtmlcheck,cspjscheck,remotemodulejscheck -r",
         "screenshot": "node scripts/screenshot.js",
         "test:e2e": "npx playwright test --config=e2e/playwright.config.js",
+        "test:flows": "node e2e/flows/run.js",
+        "test:inventory": "node e2e/inventory/run.js",
         "test:e2e:headed": "npx playwright test --config=e2e/playwright.config.js --headed",
         "test:security:e2e": "npx playwright test --config=e2e/security/playwright.config.js",
         "test:security:e2e:headed": "npx playwright test --config=e2e/security/playwright.config.js --headed",
