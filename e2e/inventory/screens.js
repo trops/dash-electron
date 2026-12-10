@@ -133,9 +133,7 @@ const SCREENS = [
         name: "layout/row-sizing",
         go: async (p) => {
             await editMode(p, WIDGETS);
-            await click(
-                p.getByRole("button", { name: "Row sizing (click to change)" })
-            );
+            await click(p.getByTitle("Row sizing (click to change)"));
         },
     },
     // workflow
@@ -169,13 +167,8 @@ const SCREENS = [
             await click(p.locator('[data-testid="workflow-end"]'));
         },
     },
-    {
-        name: "workflow/more",
-        go: async (p) => {
-            await F.openWorkflow(p);
-            await click(role(p, "button", "More team actions"));
-        },
-    },
+    // workflow/more (the header ⋯) is gone: its actions are buttons on
+    // dashsettings/Bots (dash-core #1131, DASH-322).
     {
         name: "workflow/checks",
         go: async (p) => {
@@ -243,7 +236,8 @@ const SCREENS = [
             await click(
                 p
                     .locator('[data-testid="new-bot-modal"]')
-                    .getByRole("button", { name: item, exact: true })
+                    // A nav item's name starts with its label (then a hint).
+                    .getByRole("button", { name: new RegExp(`^${item}`) })
             );
         },
     })),

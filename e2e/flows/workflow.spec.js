@@ -237,7 +237,14 @@ test("B3-create make a new one → Test → Create bot: the new bot is a step th
     await modal
         .getByRole("textbox", { name: "SOUL.md" })
         .fill("A bot made by the flow suite.");
-    await modal.getByRole("button", { name: /^Test( again)?$/ }).click();
+    // Leave the field so the form takes the text (Test is enabled then).
+    await modal.getByRole("textbox", { name: "SOUL.md" }).press("Tab");
+    const testBtn = modal.getByRole("button", { name: /^Test( again)?$/ });
+    await expect(
+        testBtn,
+        "Test enabled once a name and SOUL.md are in"
+    ).toBeEnabled();
+    await testBtn.click();
     const create = modal.getByRole("button", { name: "Create bot" });
     await expect(
         create,
@@ -595,33 +602,13 @@ test("E1 Queue jobs on/off saves", async ({ app: { page } }) => {
 });
 
 // E2: "By hand, or by asking the lead" off means only the schedule starts
-// the workflow (dash-core PR #1130, DASH-321). Skipped while the installed
-// dash-core doesn't have it: its main-process bundle lacks the engine's
-// refusal text.
+// the workflow (dash-core #1130, DASH-321). Skipped on a dash-core without it.
 const SCHEDULE_ONLY = "This workflow only runs on its schedule";
-function scheduleOnlyInstalled() {
-    const fs = require("fs");
-    const path = require("path");
-    // dash-core's `exports` hide package.json from require.resolve.
-    const dir = path.resolve(__dirname, "../../node_modules/@trops/dash-core");
-    if (!fs.existsSync(path.join(dir, "package.json")))
-        return { ok: false, version: "(not installed)" };
-    const version = require(path.join(dir, "package.json")).version;
-    const bundle = path.join(dir, "dist", "electron", "index.js");
-    const ok =
-        fs.existsSync(bundle) &&
-        fs.readFileSync(bundle, "utf8").includes(SCHEDULE_ONLY);
-    return { ok, version };
-}
 
 test("E2 By hand, or by asking the lead: off saves, and only the schedule starts it", async ({
     app,
 }) => {
-    const has = scheduleOnlyInstalled();
-    test.skip(
-        !has.ok,
-        `installed dash-core ${has.version} has no schedule-only switch yet (dash-core PR #1130)`
-    );
+    F.core.need("schedule-only", "the schedule-only switch (dash-core #1130)");
     const { page } = app;
     const ONLY = SCHEDULE_ONLY;
     await F.openWorkflow(page);
@@ -867,9 +854,35 @@ test("G2 Setup & test opens the team setup", async ({ app: { page } }) => {
     await expect(page.locator('[data-testid="team-setup-sheet"]')).toBeHidden();
 });
 
-test("G3 Header ⋯: Team budget… sets a budget; Publish team… opens", async ({
+// G3: Team budget…, Export team and Publish team… moved to Dashboard
+// settings › Bots (dash-core #1131, DASH-322; dashsettings DS10–DS12).
+test("G3 Header has no ⋯ team menu (team actions are in Dashboard settings › Bots)", async ({
     app: { page },
 }) => {
+    F.core.need(
+        "team-actions-in-bots-tab",
+        "team actions moved to Dashboard settings › Bots (dash-core #1131)"
+    );
+    await F.openWorkflow(page);
+    await expect(
+        page.getByRole("button", { name: "Add a step before step 3" }),
+        "the Workflow screen is up"
+    ).toBeVisible();
+    await expect(
+        page
+            .getByRole("button", { name: "More team actions" })
+            .filter({ visible: true }),
+        "no ⋯ in the Workflow header"
+    ).toHaveCount(0);
+});
+
+test("G3-old Header ⋯: Team budget… sets a budget; Publish team… opens", async ({
+    app: { page },
+}) => {
+    F.core.before(
+        "team-actions-in-bots-tab",
+        "the header ⋯ is gone (DS10–DS12 test its actions)"
+    );
     await F.openWorkflow(page);
     const more = page.getByRole("button", { name: "More team actions" });
     await more.click();
@@ -895,12 +908,32 @@ test("G3 Header ⋯: Team budget… sets a budget; Publish team… opens", async
     ).toBeVisible();
 });
 
-skipped(
-    "G3-export Header ⋯ → Export team",
-    "opens the OS save dialog (main process); needs a dialog stub (e2e/helpers/file-dialog-override.js) — not wired yet"
-);
+// G4: no "+ Add bot" in the Workflow header (dash-core #1133, fix list #10):
+// bots are added with the line's +.
+test("G4 Header has no + Add bot (add bots with the line's +)", async ({
+    app: { page },
+}) => {
+    F.core.need(
+        "no-workflow-add-bot",
+        "+ Add bot left the Workflow header (dash-core #1133)"
+    );
+    await F.openWorkflow(page);
+    await expect(
+        page.getByRole("button", { name: "Add a step before step 3" }),
+        "the line's + is there"
+    ).toBeVisible();
+    await expect(
+        page
+            .getByRole("button", { name: "+ Add bot", exact: true })
+            .filter({ visible: true }),
+        "no + Add bot in the Workflow header"
+    ).toHaveCount(0);
+});
 
-test("G4 + Add bot in the header opens Add bot", async ({ app: { page } }) => {
+test("G4-old + Add bot in the header opens Add bot", async ({
+    app: { page },
+}) => {
+    F.core.before("no-workflow-add-bot", "+ Add bot left the Workflow header");
     await F.openWorkflow(page);
     await page.getByRole("button", { name: "+ Add bot" }).click();
     await expect(page.locator('[data-testid="new-bot-modal"]')).toBeVisible();

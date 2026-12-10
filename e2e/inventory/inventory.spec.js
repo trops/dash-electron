@@ -5,7 +5,8 @@
  *
  * Fails when a baseline control is missing and isn't listed in
  * approved-removals.txt (`<screen> :: <control> :: <TICKET>`), or when a
- * baseline screen can't be reached. New controls are reported, not failed.
+ * baseline screen can't be reached (`<screen> :: * :: <TICKET>` approves a
+ * whole screen's removal). New controls are reported, not failed.
  *
  *   npm run test:inventory               check
  *   npm run test:inventory -- --update   write baseline.json from this build
@@ -115,18 +116,33 @@ test("inventory: every baseline control is still there", async ({
         return;
     }
     const base = JSON.parse(fs.readFileSync(BASELINE, "utf8"));
-    const approved = new Set(
-        (fs.existsSync(APPROVED) ? fs.readFileSync(APPROVED, "utf8") : "")
-            .split("\n")
-            .map((l) => l.trim())
-            .filter((l) => l && !l.startsWith("#"))
-            .map((l) => l.split(" :: ").slice(0, 2).join(" :: "))
-    );
+    // `<screen> :: <control> :: <TICKET>`. A screen ending in * matches
+    // every screen starting with it (workflow* is workflow, workflow/menu…);
+    // a control of * is the whole screen.
+    const approvals = (
+        fs.existsSync(APPROVED) ? fs.readFileSync(APPROVED, "utf8") : ""
+    )
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => l && !l.startsWith("#"))
+        .map((l) => l.split(" :: "))
+        .filter((parts) => parts.length >= 3)
+        .map(([screen, control]) => ({ screen, control }));
+    const approvedFor = (screen, control) =>
+        approvals.some(
+            (a) =>
+                (a.screen === screen ||
+                    (a.screen.endsWith("*") &&
+                        screen.startsWith(a.screen.slice(0, -1)))) &&
+                a.control === control
+        );
     const removed = [];
     const unreached = [];
     const added = [];
     for (const [screen, controls] of Object.entries(base)) {
         if (!Array.isArray(controls)) continue;
+        // `<screen> :: * :: TICKET`: the whole screen went, approved.
+        if (approvedFor(screen, "*")) continue;
         const now = current[screen];
         if (!Array.isArray(now)) {
             unreached.push(
@@ -135,7 +151,7 @@ test("inventory: every baseline control is still there", async ({
             continue;
         }
         for (const c of controls)
-            if (!now.includes(c) && !approved.has(`${screen} :: ${c}`))
+            if (!now.includes(c) && !approvedFor(screen, c))
                 removed.push(`${screen} :: ${c}`);
         for (const c of now)
             if (!controls.includes(c)) added.push(`${screen} :: ${c}`);

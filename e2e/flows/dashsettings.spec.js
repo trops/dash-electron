@@ -144,9 +144,67 @@ test("DS6 Permissions: allow / revoke", async () => {
     test.skip(true, "the fixture's widgets declare no MCP tools");
 });
 
-test("DS7 Bots › Open in Bots view shows the team", async ({
+// ---- Bots page ----------------------------------------------------------------------
+const botsPage = (page) =>
+    modal(page).locator('[data-testid="dashboard-settings-bots"]');
+const botWin = (page) => page.locator('[data-testid="bot-page"]');
+const closeBotWin = (page) =>
+    botWin(page)
+        .getByRole("button", { name: "Close", exact: true })
+        .first()
+        .click();
+
+// DS7: "Open workflow" (was "Open in Bots view", dash-core #1132, DASH-323)
+// opens only the Workflow screen. It first opens a bot the way the Bot
+// monitor / a bot widget's "Open in Bots view" does (the
+// dash:open-bots-view event): the old button then reopened that bot's
+// window over the Workflow screen (the stray bot window).
+test("DS7 Bots › Open workflow shows the workflow, no stray bot window", async ({
     app: { page },
 }) => {
+    F.core.need(
+        "bots-tab-rows-open",
+        '"Open workflow" and the stray-window fix (dash-core #1132)'
+    );
+    await F.home(page, "Code Factory");
+    await page.evaluate(
+        ({ ws, bot }) =>
+            window.dispatchEvent(
+                new CustomEvent("dash:open-bots-view", {
+                    detail: { workspaceId: ws, botId: bot, tab: "settings" },
+                })
+            ),
+        { ws: FX.cf, bot: FX.coder }
+    );
+    await expect(
+        botWin(page),
+        "the Bot monitor opens Coder's window"
+    ).toBeVisible();
+    await closeBotWin(page);
+    await expect(botWin(page)).toBeHidden();
+    const back = page.getByRole("button", { name: "Back to Code Factory" });
+    if (await back.isVisible().catch(() => false)) await back.click();
+    await page.getByRole("button", { name: "Dashboard settings" }).click();
+    await modal(page).getByRole("button", { name: /^Bots/ }).first().click();
+    await botsPage(page)
+        .getByRole("button", { name: "Open workflow", exact: true })
+        .click();
+    await expect(modal(page)).toBeHidden();
+    await expect(page.locator('[data-testid="workflow-view"]')).toBeVisible();
+    await page.waitForTimeout(1000);
+    await expect(
+        botWin(page),
+        "only the workflow, no bot window (fix list #5)"
+    ).toBeHidden();
+});
+
+test("DS7-old Bots › Open in Bots view shows the team", async ({
+    app: { page },
+}) => {
+    F.core.before(
+        "bots-tab-rows-open",
+        '"Open in Bots view" is "Open workflow"'
+    );
     await open(page, "Bots", "Code Factory");
     await modal(page)
         .getByRole("button", { name: "Open in Bots view" })
@@ -155,9 +213,92 @@ test("DS7 Bots › Open in Bots view shows the team", async ({
     await expect(modal(page)).toBeHidden();
     await expect(page.locator('[data-testid="workflow-view"]')).toBeVisible();
     await expect(
-        page.locator('[data-testid="bot-page"]'),
+        botWin(page),
         "only the team, no bot window (fix list #5)"
     ).toBeHidden();
+});
+
+// DS10–DS12: the team's actions, moved here from the Workflow header's ⋯
+// (dash-core #1131, DASH-322).
+test("DS10 Bots › Team budget… sets a budget", async ({ app: { page } }) => {
+    F.core.need(
+        "team-actions-in-bots-tab",
+        "team actions in Dashboard settings › Bots (dash-core #1131)"
+    );
+    await open(page, "Bots", "Code Factory");
+    await botsPage(page)
+        .getByRole("button", { name: "Team budget…", exact: true })
+        .click();
+    await expect(page.locator('[data-testid="team-budget"]')).toBeVisible();
+    await page.getByRole("textbox", { name: "Limit (USD a month)" }).fill("5");
+    await page.getByRole("button", { name: "Set limit" }).click();
+    await until(
+        async () =>
+            Object.entries((await F.api(page, "bots.getBudgets")) || {}).some(
+                ([k, v]) => k.includes(FX.cf) && Number(v) === 5
+            ),
+        "a $5 budget for Code Factory"
+    );
+});
+
+test("DS11 Bots › Publish team… opens the publish window", async ({
+    app: { page },
+}) => {
+    F.core.need(
+        "team-actions-in-bots-tab",
+        "team actions in Dashboard settings › Bots (dash-core #1131)"
+    );
+    await open(page, "Bots", "Code Factory");
+    await botsPage(page)
+        .getByRole("button", { name: "Publish team…", exact: true })
+        .click();
+    await expect(
+        page
+            .getByText(/Sign in to the Dash registry to publish|Publish team/)
+            .first(),
+        "a publish or registry sign-in window"
+    ).toBeVisible();
+});
+
+test("DS12 Bots › Export team", async () => {
+    test.skip(
+        true,
+        "opens the OS save dialog (main process); needs a dialog stub (e2e/helpers/file-dialog-override.js), not wired yet"
+    );
+});
+
+// DS13: a row opens that bot's window over Dashboard settings (dash-core
+// #1132, DASH-323): a click, Enter on a focused row, the lead's row too.
+test("DS13 Bots › a row opens its bot window (click, Enter, the lead)", async ({
+    app: { page },
+}) => {
+    F.core.need(
+        "bots-tab-rows-open",
+        "Bots rows open the bot window (dash-core #1132)"
+    );
+    await open(page, "Bots", "Code Factory");
+    const rowOf = (name) =>
+        botsPage(page).getByRole("button", {
+            name: new RegExp(`^${name}\\b`),
+        });
+    // A click: Coder's window, on top of Dashboard settings.
+    await rowOf("Coder").first().click();
+    await expect(botWin(page), "Coder's window").toBeVisible();
+    await expect(botWin(page)).toContainText("Coder");
+    await closeBotWin(page);
+    await expect(botWin(page)).toBeHidden();
+    await expect(modal(page), "back on Dashboard settings").toBeVisible();
+    // Enter on a focused row.
+    await rowOf("Triage").first().focus();
+    await page.keyboard.press("Enter");
+    await expect(botWin(page), "Triage's window (Enter)").toBeVisible();
+    await expect(botWin(page)).toContainText("Triage");
+    await closeBotWin(page);
+    await expect(botWin(page)).toBeHidden();
+    // The lead's row.
+    await rowOf("Planner").first().click();
+    await expect(botWin(page), "the lead's window").toBeVisible();
+    await expect(botWin(page)).toContainText("Planner");
 });
 
 test("DS8 Close with changes asks first", async ({ app: { page } }) => {

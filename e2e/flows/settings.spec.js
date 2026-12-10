@@ -150,8 +150,13 @@ test("S8 Themes: new from a preset", async ({ app: { page } }) => {
     await open(page, "Themes");
     const count = async () =>
         Object.keys(
-            (await F.api(page, "themes.listThemesForApplication", F.APP_ID)) ||
-                {}
+            (
+                (await F.api(
+                    page,
+                    "themes.listThemesForApplication",
+                    F.APP_ID
+                )) || {}
+            ).themes || {}
         ).length;
     const n = await count();
     await page.getByRole("button", { name: /^\+ New theme/ }).click();

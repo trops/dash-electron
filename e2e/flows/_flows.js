@@ -153,6 +153,70 @@ async function until(fn, what, timeout = 8000) {
         .toBe(true);
 }
 
+// ---- the installed dash-core --------------------------------------------------------
+// Some actions changed in dash-core while the old version may still be
+// installed (CI tests the lockfile's, or the one a dispatch names). A test
+// of a changed action asks `core.has(feature)` and skips, saying why, on a
+// dash-core without it. Each feature is read from the installed bundles.
+const CORE_DIR = path.resolve(__dirname, "../../node_modules/@trops/dash-core");
+const coreFile = (() => {
+    const cache = {};
+    return (rel) => {
+        if (!(rel in cache)) {
+            const f = path.join(CORE_DIR, rel);
+            cache[rel] = fs.existsSync(f) ? fs.readFileSync(f, "utf8") : "";
+        }
+        return cache[rel];
+    };
+})();
+const FEATURES = {
+    // dash-core #1130 (DASH-321): "By hand, or by asking the lead" off
+    // means only the schedule starts the workflow.
+    "schedule-only": () =>
+        coreFile("dist/electron/index.js").includes(
+            "This workflow only runs on its schedule"
+        ),
+    // dash-core #1131 (DASH-322): Team budget…, Export team and Publish
+    // team… left the Workflow header's ⋯ for Dashboard settings › Bots.
+    "team-actions-in-bots-tab": () =>
+        !coreFile("dist/index.js").includes('ariaLabel: "More team actions"'),
+    // dash-core #1132 (DASH-323): Dashboard settings › Bots rows open the
+    // bot's window; "Open in Bots view" is "Open workflow".
+    "bots-tab-rows-open": () =>
+        coreFile("dist/index.js").includes('title: "Open workflow"'),
+    // dash-core #1133 (fix list #10): no "+ Add bot" in the Workflow header.
+    "no-workflow-add-bot": () =>
+        !coreFile("dist/index.js").includes('title: "+ Add bot"'),
+};
+const core = {
+    get version() {
+        try {
+            return JSON.parse(coreFile("package.json")).version;
+        } catch (_e) {
+            return "(not installed)";
+        }
+    },
+    has(feature) {
+        if (!FEATURES[feature]) throw new Error(`unknown feature ${feature}`);
+        return FEATURES[feature]();
+    },
+    // Skips the running test unless the installed dash-core has `feature`.
+    need(feature, what) {
+        base.test.skip(
+            !core.has(feature),
+            `installed dash-core ${core.version} doesn't have it yet: ${what}`
+        );
+    },
+    // Skips the running test once the installed dash-core has `feature`
+    // (a check of the old behaviour).
+    before(feature, what) {
+        base.test.skip(
+            core.has(feature),
+            `installed dash-core ${core.version} has replaced it: ${what}`
+        );
+    },
+};
+
 // ---- UI steps ----------------------------------------------------------------------
 async function closeRail(page) {
     const c = page.locator('[aria-label="Close the Planner"]');
@@ -197,6 +261,7 @@ async function openWorkflow(page, name = "Code Factory") {
 
 module.exports = {
     test,
+    core,
     expect,
     FX,
     APP_ID,
