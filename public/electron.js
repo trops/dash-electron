@@ -102,6 +102,8 @@ const {
     autoUpdater,
     session,
 } = require("electron");
+// e2e runs with DASH_E2E_HIDDEN=1 never take the screen (no focus, no Dock).
+require("./e2eHidden").applyE2eHidden({ app, BrowserWindow });
 const widgetDrafts = require("./widgetDrafts.cjs");
 const {
     applyWindowHardening,
