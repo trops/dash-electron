@@ -1,3 +1,4 @@
 # Controls removed with the owner's approval, one per line:
 #   <screen> :: <control> :: <TICKET>
 # e.g.  workflow :: button · Setup & test :: DASH-999
+botsettings/Spending :: button · $N a month :: DASH-324
