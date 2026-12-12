@@ -179,7 +179,8 @@ jobs:
     stories:
         needs: plan
         if: needs.plan.outputs.inventory == 'true'
-        runs-on: ubuntu-latest
+        # Playwright's Chromium doesn't support ubuntu-latest (26.04) yet.
+        runs-on: ubuntu-24.04
         timeout-minutes: 60
         steps:
             - uses: actions/checkout@v5
