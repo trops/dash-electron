@@ -148,6 +148,12 @@ async function launchAppSteps(options, state) {
         seedOnboardingCompleted = true,
     } = options;
     const args = [path.join(ROOT, "public/electron.js")];
+    // Linux CI has no desktop keyring by default, so safeStorage can't
+    // encrypt (provider keys). A job that runs gnome-keyring sets this to
+    // gnome-libsecret so Chromium uses it (e2e-flows.yml, stories job).
+    if (process.env.E2E_PASSWORD_STORE) {
+        args.push(`--password-store=${process.env.E2E_PASSWORD_STORE}`);
+    }
 
     let tempUserData = null;
     if (hermetic) {
