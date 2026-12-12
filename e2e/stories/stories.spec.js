@@ -27,7 +27,10 @@ const { chromium } = require("@playwright/test");
 const F = require("../flows/_flows");
 const { VIEW, INVENTORY, compare, sideBySide, line } = require("./compare");
 const { STATES } = require("./states");
-const { seedProviders } = require("../helpers/seed-fixture");
+const {
+    seedProviders,
+    plainKeychainIfMissing,
+} = require("../helpers/seed-fixture");
 
 const { test, expect } = F;
 const DIR = __dirname;
@@ -168,11 +171,13 @@ test.afterAll(async () => {
 });
 
 for (const ticket of tickets) {
-    test(`${ticket}: its stories vs the app`, async ({ app: { page } }) => {
+    test(`${ticket}: its stories vs the app`, async ({ app }) => {
+        const { page, electronApp } = app;
         test.setTimeout(20 * 60 * 1000);
         await page.setViewportSize(VIEW).catch(() => {});
         // The stories' accounts: saved through the app (it seals keys with
         // safeStorage, which a seed written before launch can't do).
+        await plainKeychainIfMissing(electronApp);
         await seedProviders(page);
         const failures = [];
         for (const st of STATES.filter((s) => s.ticket === ticket)) {

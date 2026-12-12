@@ -708,6 +708,31 @@ function providersOnDisk() {
  * @param {import('@playwright/test').Page} page
  * @returns {Promise<object[]>} saveProvider's answers, in order
  */
+/**
+ * Linux CI runners have no keychain, so safeStorage can't encrypt and the
+ * app refuses to save provider keys. In that case only, swap the app's
+ * safeStorage for a plain one (main process, this test app only) so
+ * seedProviders can save the fixture's accounts. Returns true if swapped.
+ */
+async function plainKeychainIfMissing(electronApp) {
+    return electronApp.evaluate(({ safeStorage }) => {
+        if (safeStorage.isEncryptionAvailable()) return false;
+        const tag = "e2e-plain:";
+        const set = (k, fn) =>
+            Object.defineProperty(safeStorage, k, {
+                value: fn,
+                configurable: true,
+                writable: true,
+            });
+        set("isEncryptionAvailable", () => true);
+        set("encryptString", (text) => Buffer.from(tag + String(text)));
+        set("decryptString", (buf) =>
+            Buffer.from(buf).toString().replace(tag, "")
+        );
+        return true;
+    });
+}
+
 async function seedProviders(page, { reload = true } = {}) {
     const out = await page.evaluate(
         async ({ appId, list }) => {
@@ -1491,6 +1516,7 @@ function seedFixture(ud, opts = {}) {
 module.exports = {
     seedFixture,
     seedProviders,
+    plainKeychainIfMissing,
     registerFixtureRegistry,
     FX,
     THEMES,

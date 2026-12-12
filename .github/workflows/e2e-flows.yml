@@ -211,17 +211,10 @@ jobs:
               run: |
                   sudo chown root:root node_modules/electron/dist/chrome-sandbox
                   sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
-            - name: A keyring, so the app can encrypt the seeded provider keys
-              run: sudo apt-get install -y gnome-keyring dbus-x11
             - name: Stories vs the app (xvfb)
               env:
                   STORIES_DIR: ${{ github.workspace }}/.dash-react/storybook-static
-                  E2E_PASSWORD_STORE: gnome-libsecret
-              run: |
-                  dbus-run-session -- bash -c '
-                    echo -n "ci" | gnome-keyring-daemon --unlock --components=secrets >/dev/null
-                    xvfb-run -a npm run test:stories
-                  '
+              run: xvfb-run -a npm run test:stories
             - name: Summary
               if: always()
               run: |
