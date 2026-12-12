@@ -104,6 +104,9 @@ test("S5 Widgets › Build a widget › Build it by hand", async ({
         .first()
         .click();
     await page.getByRole("menuitem", { name: /Build it by hand/ }).click();
+    // The fixture has a draft (Deploy status), so the builder opens on its
+    // Drafts list first; Build new widget starts a new one.
+    await page.getByRole("button", { name: "Build new widget" }).click();
     await expect(
         page.getByText("What kind of widget do you want?")
     ).toBeVisible();

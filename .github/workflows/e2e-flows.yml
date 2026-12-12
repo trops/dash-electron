@@ -204,6 +204,8 @@ jobs:
               env:
                   DASH_CORE: ${{ inputs.dash_core }}
             - run: npm run build:css
+            - name: Chromium for rendering the stories
+              run: npx playwright install --with-deps chromium
             - name: Set up Electron's sandbox helper
               run: |
                   sudo chown root:root node_modules/electron/dist/chrome-sandbox
