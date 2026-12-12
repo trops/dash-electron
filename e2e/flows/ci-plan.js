@@ -14,7 +14,7 @@
  *
  * A changed file maps to screens like this (when unsure: every screen):
  *   e2e/flows/<screen>.spec.js         that screen
- *   e2e/inventory/**                   the inventory only
+ *   e2e/inventory/**, e2e/stories/**   the inventory and the story check
  *   docs, *.md, .claude/, .dash/, other e2e suites, unit tests, CI or
  *   release scripts, other workflows   nothing
  *   everything else (src/, public/, package.json, the lockfile with its
@@ -75,7 +75,8 @@ function plan(argv, stdin) {
             screens.add(spec[1]);
             continue;
         }
-        if (/^e2e\/inventory\//.test(f)) {
+        // The inventory and the story check (e2e/stories) share a job flag.
+        if (/^e2e\/(inventory|stories)\//.test(f)) {
             inventory = true;
             continue;
         }

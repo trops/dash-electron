@@ -39,6 +39,10 @@ on:
                 description: "artifact name prefix, when one run calls this twice"
                 type: string
                 default: ""
+            dash_react:
+                description: "trops/dash-react ref whose screen map stories the story check uses (default main)"
+                type: string
+                default: ""
     workflow_dispatch:
         inputs:
             dash_core:
@@ -49,6 +53,10 @@ on:
                 description: "all, or screen names (space-separated)"
                 type: string
                 default: all
+            dash_react:
+                description: "trops/dash-react ref for the story check's stories (default main)"
+                type: string
+                default: ""
 
 permissions:
     contents: read
@@ -165,8 +173,64 @@ jobs:
                   retention-days: 30
                   if-no-files-found: ignore
 
+    # The story check (e2e/stories, DASH-328): each DASH-326 screen map
+    # story from dash-react's Storybook next to the same state of the app.
+    # Report only, except for the build tickets in stories.blocking.json.
+    stories:
+        needs: plan
+        if: needs.plan.outputs.inventory == 'true'
+        # Playwright's Chromium doesn't support ubuntu-latest (26.04) yet.
+        runs-on: ubuntu-24.04
+        timeout-minutes: 60
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/checkout@v5
+              with:
+                  repository: trops/dash-react
+                  ref: ${{ inputs.dash_react || 'main' }}
+                  path: .dash-react
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 20
+            - name: The stories (dash-react's static Storybook)
+              working-directory: .dash-react
+              env:
+                  NODE_OPTIONS: --max-old-space-size=6144
+              run: |
+                  npm ci
+                  npx storybook build -o storybook-static --quiet
+            - run: npm ci
+            - name: The dash-core to test
+              run: e2e/flows/use-dash-core.sh "$DASH_CORE"
+              env:
+                  DASH_CORE: ${{ inputs.dash_core }}
+            - run: npm run build:css
+            - name: Chromium for rendering the stories
+              run: npx playwright install --with-deps chromium
+            - name: Set up Electron's sandbox helper
+              run: |
+                  sudo chown root:root node_modules/electron/dist/chrome-sandbox
+                  sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+            - name: Stories vs the app (xvfb)
+              env:
+                  STORIES_DIR: ${{ github.workspace }}/.dash-react/storybook-static
+              run: xvfb-run -a npm run test:stories
+            - name: Summary
+              if: always()
+              run: |
+                  f=e2e/stories/report/report.md
+                  [[ -f $f ]] && sed -n '1,60p' $f | grep -v '^!\[' >> "$GITHUB_STEP_SUMMARY" || true
+            - name: Keep the side-by-sides and the report
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: ${{ inputs.label }}stories
+                  path: e2e/stories/report/
+                  retention-days: 30
+                  if-no-files-found: ignore
+
     result:
-        needs: [plan, flows, inventory]
+        needs: [plan, flows, inventory, stories]
         if: always()
         runs-on: ubuntu-latest
         steps:
@@ -185,6 +249,7 @@ jobs:
                   PLAN: ${{ needs.plan.result }}
                   FLOWS: ${{ needs.flows.result }}
                   INVENTORY: ${{ needs.inventory.result }}
+                  STORIES: ${{ needs.stories.result }}
                   RELEASE: ${{ inputs.release }}
               run: |
                   echo "plan: $PLAN, flows: $FLOWS, inventory: $INVENTORY"
@@ -192,6 +257,7 @@ jobs:
                   [[ "$PLAN" == "success" ]] || bad+=("planning the shards ($PLAN)")
                   [[ "$FLOWS" == "success" || "$FLOWS" == "skipped" ]] || bad+=("the action flows ($FLOWS)")
                   [[ "$INVENTORY" == "success" || "$INVENTORY" == "skipped" ]] || bad+=("the nothing-removed inventory ($INVENTORY)")
+                  [[ "$STORIES" == "success" || "$STORIES" == "skipped" ]] || bad+=("the story check ($STORIES)")
                   if (( ${#bad[@]} )); then
                       msg="Failed: $(IFS=', '; echo "${bad[*]}"). See the job summary and the flows-*/inventory-current artifacts."
                       if [[ "$RELEASE" == "true" ]]; then

@@ -231,12 +231,11 @@ test("B3-create make a new one → Test → Create bot: the new bot is a step th
     await page.getByRole("button", { name: "make a new one" }).click();
     const modal = page.locator('[data-testid="new-bot-modal"]');
     await expect(modal).toBeVisible();
-    await modal
-        .getByRole("textbox", { name: "Name", exact: true })
-        .fill("Flow Suite Bot");
-    await modal
-        .getByRole("textbox", { name: "SOUL.md" })
-        .fill("A bot made by the flow suite.");
+    await F.fillNameAndSoul(
+        modal,
+        "Flow Suite Bot",
+        "A bot made by the flow suite."
+    );
     // Leave the field so the form takes the text (Test is enabled then).
     await modal.getByRole("textbox", { name: "SOUL.md" }).press("Tab");
     const testBtn = modal.getByRole("button", { name: /^Test( again)?$/ });

@@ -50,8 +50,8 @@ async function botPage(page, item) {
                 .getByRole("button", { name: item, exact: true })
         );
 }
-async function railTab(page, tab) {
-    await F.home(page);
+async function railTab(page, tab, dash) {
+    await F.home(page, dash);
     await click(page.locator('[data-testid="planner-launcher"] button'));
     if (tab)
         await click(
@@ -309,4 +309,14 @@ const SCREENS = [
     })),
 ];
 
-module.exports = { SCREENS };
+module.exports = {
+    SCREENS,
+    click,
+    role,
+    WIDGETS,
+    openSettings,
+    dashSettings,
+    botPage,
+    railTab,
+    editMode,
+};

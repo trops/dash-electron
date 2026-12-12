@@ -1,0 +1,3 @@
+# Differences John approved by name, one per line:
+#   <Story> :: <difference line exactly as report.md prints it> :: <TICKET>
+# Only read for blocking tickets (stories.blocking.json).

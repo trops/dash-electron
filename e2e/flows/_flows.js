@@ -263,8 +263,26 @@ async function openWorkflow(page, name = "Code Factory") {
     await page.waitForTimeout(500);
 }
 
+/**
+ * Add bot's Name and SOUL.md. The window moves the cursor to Name when it
+ * opens, and that can land again after typing has started (slower loads,
+ * e.g. the larger fixture), putting SOUL.md's text in Name. So fill both,
+ * check both, and retype until they hold.
+ */
+async function fillNameAndSoul(modal, name, soul) {
+    const nameBox = modal.getByRole("textbox", { name: "Name", exact: true });
+    const soulBox = modal.getByRole("textbox", { name: "SOUL.md" });
+    await expect(async () => {
+        await nameBox.fill(name);
+        await soulBox.fill(soul);
+        await expect(nameBox).toHaveValue(name, { timeout: 1000 });
+        await expect(soulBox).toHaveValue(soul, { timeout: 1000 });
+    }).toPass({ timeout: 20000 });
+}
+
 module.exports = {
     test,
+    fillNameAndSoul,
     core,
     expect,
     FX,

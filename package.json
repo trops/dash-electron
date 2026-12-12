@@ -1,7 +1,7 @@
 {
     "name": "@trops/dash-electron",
     "productName": "Dash",
-    "version": "0.0.1203",
+    "version": "0.0.1204",
     "description": "A Dashboard Generator",
     "author": "John P. Giatropoulos",
     "publishConfig": {
@@ -122,6 +122,7 @@
         "test:e2e": "npx playwright test --config=e2e/playwright.config.js",
         "test:flows": "node e2e/flows/run.js",
         "test:inventory": "node e2e/inventory/run.js",
+        "test:stories": "node e2e/stories/run.js",
         "test:e2e:headed": "npx playwright test --config=e2e/playwright.config.js --headed",
         "test:security:e2e": "npx playwright test --config=e2e/security/playwright.config.js",
         "test:security:e2e:headed": "npx playwright test --config=e2e/security/playwright.config.js --headed",
