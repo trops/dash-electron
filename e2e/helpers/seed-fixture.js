@@ -6,11 +6,13 @@
  *   await launchApp({ hermetic: true, seedUserData: seedFixture });
  *
  * Small and deterministic: the same ids and files every run, no real
- * accounts, no providers, nothing that can run on its own.
+ * accounts (fake, labelled values only), nothing that can run on its own.
  *
  * - Dashboards, in this order: Code Factory, Probe, Algolia
- *   merchandising, Code Factory (Dash widgets). Code Factory has one empty
- *   cell; the last one holds the five built-in Dash widgets.
+ *   merchandising, Code Factory (Dash widgets), Inbox summary. Code
+ *   Factory has one empty cell; the fourth holds the five built-in Dash
+ *   widgets; Inbox summary holds one Bot results widget, "Unread email
+ *   summary", showing Mail summarizer.
  * - Code Factory's team, 6 bots: Planner (the lead), Triage, Coder,
  *   Reviewer, Plan Reviewer, Tester. The workflow "Fix DASH bugs":
  *     Triage · check "Ticket has a size and a label" · Planner ·
@@ -25,6 +27,30 @@
  * - Ten skills; two themes; four past jobs (#12 waiting on you, #11 done,
  *   #10 failed, #9 stopped) and one lead conversation.
  * - App settings: no update check, the Dash MCP server off (never a port).
+ *
+ * Added for the DASH-326 screen map stories (DASH-328), names as the
+ * stories have them:
+ * - Bots, all paused ("while paused: drop"), no triggers, no schedules:
+ *   Catalog checker (Algolia merchandising, skill catalog-rules, tools
+ *   Algolia), Mail summarizer (Inbox summary, skill summaries, tools
+ *   Gmail (Claude), read-only), Docs helper (on no dashboard, skill
+ *   release-notes, tools trops); Inbox summary's lead (made like the
+ *   others), and its team's workflow name "Inbox summary".
+ * - Skills catalog-rules and merch-playbook (12 in all).
+ * - Providers: trops and trops-reviewer (GitHub), personal (Gmail),
+ *   databake (Jira), Algolia (set up, needs its API key), and the LLM
+ *   connectors Gmail (Claude) and Atlassian (Claude). Keys are sealed by
+ *   the app (safeStorage), so only Algolia's keyless entry is on disk at
+ *   launch; `await seedProviders(page)` saves them all after launch.
+ * - Widget packages in <userData>/widgets + registry.json: @trops/jira
+ *   2.1.0 (Open tickets, Ticket detail), @trops/github 1.2.0 (Pull
+ *   requests), @trops/slack 1.0.4 (Channel digest; no Slack provider),
+ *   @acme/sprint-charts 0.4.0 (Sprint burndown; loaded in place from
+ *   <userData>/fsroot/acme-sprint-charts; fails its checks: it reaches
+ *   mainApi.bots), @ai-built/releasechecklist and @ai-built/fsprobe2film,
+ *   fsprobe2read, fsprobe2text; and the draft "Deploy status".
+ * - REGISTRY_PACKAGES for the mock registry (registerFixtureRegistry):
+ *   @trops/github at 1.3.0, so an update shows against the installed 1.2.0.
  *
  * Ported from the Dash Test fixture (side-session verify/fixture/seed.js
  * plus what its reset.sh restores: themes and settings).
@@ -47,6 +73,7 @@ const DASH = {
         name: "Code Factory (Dash widgets)",
         at: T(4),
     },
+    inbox: { id: 1797000000005, name: "Inbox summary", at: T(5) },
 };
 
 // Ids the flows use.
@@ -65,6 +92,11 @@ const FX = {
     probeLead: "bot_fx_probe_lead",
     algoliaLead: "bot_fx_algolia_lead",
     widgetsLead: "bot_fx_widgets_lead",
+    inbox: String(DASH.inbox.id),
+    inboxLead: "bot_fx_inbox_lead",
+    mail: "bot_fx_inbox_mail",
+    catalog: "bot_fx_algolia_catalog",
+    docs: "bot_fx_docs_helper",
     names: DASH,
 };
 
@@ -104,6 +136,18 @@ const SKILLS = [
     ["release-notes", "Write release notes from merged work."],
     ["security-review", "Look for secrets, injection and unsafe commands."],
     ["write-docs", "Keep docs in step with the code."],
+    // From the Settings › Skills story (DASH-326); its built-in skills ship
+    // with Dash and aren't seeded.
+    [
+        "catalog-rules",
+        "When checking an Algolia catalog for products that break the merchandising rules",
+        "1. List the products in the index.\n2. Flag any that break a rule in the playbook.",
+    ],
+    [
+        "merch-playbook",
+        "When changing merchandising rules or boosting products in Algolia",
+        "Boost new arrivals for 14 days. Never bury a product that's on sale.",
+    ],
 ];
 
 function write(p, v) {
@@ -140,6 +184,7 @@ function cell(id, dashboardId, extra) {
 }
 
 // rows: [[widget, colSpan], ...] per row on 12 columns; else one empty cell.
+// A widget is its component key, or { component, userPrefs }.
 function workspace(d, rows = null) {
     let grid;
     const widgets = [];
@@ -181,8 +226,9 @@ function workspace(d, rows = null) {
             uuid: `${d.id}-LayoutGridContainer-1`,
             grid,
         }),
-        ...widgets.map((w, i) =>
-            cell(i + 2, d.id, {
+        ...widgets.map((w0, i) => {
+            const w = typeof w0 === "string" ? w0 : w0.component;
+            return cell(i + 2, d.id, {
                 component: w,
                 componentName: w,
                 hasChildren: 0,
@@ -191,8 +237,9 @@ function workspace(d, rows = null) {
                 type: "widget",
                 uuid: `${d.id}-${w}-${i + 2}`,
                 grid: null,
-            })
-        ),
+                ...(typeof w0 === "string" ? {} : { userPrefs: w0.userPrefs }),
+            });
+        }),
     ];
     const page = `page-${d.id}`;
     return {
@@ -354,6 +401,42 @@ function bots(workRoot) {
             "Suggest merchandising rules for the store's top queries." + NOTE,
         whilePaused: "drop",
     });
+    // From the DASH-326 screen map stories (Bots.js ALL_BOTS). Paused, no
+    // triggers, like Merchandiser.
+    bot(FX.catalog, {
+        name: "Catalog checker",
+        ref: "local/catalog-checker",
+        workspaceId: ws(DASH.algolia),
+        createdAt: T(48),
+        instructions: "Checks product data for gaps." + NOTE,
+        skills: ["catalog-rules"],
+        mcpServers: ["Algolia"],
+        whilePaused: "drop",
+    });
+    bot(FX.mail, {
+        name: "Mail summarizer",
+        ref: "local/mail-summarizer",
+        workspaceId: ws(DASH.inbox),
+        createdAt: T(47),
+        instructions:
+            "# Mail summarizer\n\nReads my unread email and writes a short summary:\none line per message that needs me, then a count of the rest." +
+            NOTE,
+        skills: ["summaries"],
+        mcpServers: ["Gmail (Claude)"],
+        toolSelections: { "Gmail (Claude)": GMAIL_CONNECTOR_READ },
+        whilePaused: "drop",
+    });
+    bot(FX.docs, {
+        name: "Docs helper",
+        ref: "local/docs-helper",
+        // Not on a dashboard: it uses the default GitHub account.
+        workspaceId: null,
+        createdAt: T(46),
+        instructions: "Keeps READMEs current." + NOTE,
+        skills: ["release-notes"],
+        mcpServers: ["trops"],
+        whilePaused: "drop",
+    });
     for (const [k, d] of Object.entries(DASH)) {
         if (k === "cf") continue;
         bot(`bot_fx_${k}_lead`, {
@@ -419,11 +502,669 @@ function bots(workRoot) {
                     lastTest: { jobId: "fixture", at: T(2), passed: true },
                     skills: [],
                 },
+                [ws(DASH.inbox)]: {
+                    leadEnabled: true,
+                    workflowName: "Inbox summary",
+                },
             },
-            pause: { global: false, bots: [FX.tester, FX.triage, FX.merch] },
+            pause: {
+                global: false,
+                bots: [
+                    FX.tester,
+                    FX.triage,
+                    FX.merch,
+                    FX.catalog,
+                    FX.mail,
+                    FX.docs,
+                ],
+            },
             samples: {},
         },
     };
+}
+
+// ---- Providers (Settings › Providers & tools story, AppProviders.js) --------
+//
+// dash-core keeps each provider's key sealed with Electron's safeStorage
+// (providerController.saveProvider: `credentials` is
+// safeStorage.encryptString(JSON) in base64), and listProviders skips any
+// entry it can't decrypt. A seed written before the app starts can't seal
+// them, so the providers are saved through the running app instead:
+// `await seedProviders(page)` after launch (window.mainApi.providers
+// .saveProvider, as provider-resolution-layering.spec.js does). The values
+// are fake and say so. Algolia is the exception that starts on disk: an
+// entry with no key and `needsSetup` (what a profile load leaves), which
+// saveProvider keeps while the key stays empty ("Needs your key").
+const FAKE = "fixture-not-a-token";
+const GITHUB_TOOLS = [
+    "create_or_update_file",
+    "search_repositories",
+    "create_repository",
+    "get_file_contents",
+    "push_files",
+    "create_issue",
+    "create_pull_request",
+    "fork_repository",
+    "create_branch",
+    "list_commits",
+    "list_issues",
+    "update_issue",
+    "add_issue_comment",
+    "search_code",
+    "search_issues",
+    "search_users",
+    "get_issue",
+    "get_pull_request",
+    "list_pull_requests",
+    "create_pull_request_review",
+    "merge_pull_request",
+    "get_pull_request_files",
+    "get_pull_request_status",
+    "update_pull_request_branch",
+    "get_pull_request_comments",
+    "get_pull_request_reviews",
+];
+const readOnly = (tools) => tools.filter((t) => /^(get|list|search)/.test(t));
+const GMAIL_CONNECTOR_READ = [
+    "search_threads",
+    "get_thread",
+    "get_message",
+    "list_labels",
+    "list_drafts",
+];
+const ATLASSIAN_CONNECTOR_READ = [
+    "search",
+    "getJiraIssue",
+    "getConfluencePage",
+];
+const GITHUB_MCP = {
+    transport: "stdio",
+    command: "npx",
+    args: ["-y", "@modelcontextprotocol/server-github"],
+    envMapping: { GITHUB_PERSONAL_ACCESS_TOKEN: "token" },
+};
+const ALGOLIA_MCP = {
+    transport: "streamable_http",
+    url: "{{url}}",
+    headerTemplate: { Authorization: "Bearer {{apiKey}}" },
+};
+
+/** In the order saveProvider gets them (the last default of a type wins). */
+const PROVIDERS = [
+    {
+        name: "trops",
+        type: "github",
+        providerClass: "mcp",
+        credentials: { token: FAKE },
+        mcpConfig: GITHUB_MCP,
+        allowedTools: null,
+        isDefaultForType: true,
+    },
+    {
+        name: "trops-reviewer",
+        type: "github",
+        providerClass: "mcp",
+        credentials: { token: FAKE },
+        mcpConfig: GITHUB_MCP,
+        allowedTools: [
+            ...readOnly(GITHUB_TOOLS),
+            "add_issue_comment",
+            "create_pull_request_review",
+        ],
+        isDefaultForType: false,
+    },
+    {
+        name: "personal",
+        type: "gmail",
+        providerClass: "mcp",
+        // A path that doesn't exist: nothing can sign in with it.
+        credentials: { oauthKeysPath: "/fixture/not-a-keys-file.json" },
+        mcpConfig: {
+            transport: "stdio",
+            command: "npx",
+            args: ["-y", "@gongrzhe/server-gmail-autoauth-mcp"],
+        },
+        allowedTools: null,
+        isDefaultForType: true,
+    },
+    {
+        // No Jira server in Dash's catalog: a custom MCP provider.
+        name: "databake",
+        type: "jira",
+        providerClass: "mcp",
+        credentials: {
+            url: "https://databake.atlassian.net",
+            email: "bots@databake.example",
+            apiToken: FAKE,
+        },
+        mcpConfig: {
+            transport: "stdio",
+            command: "uvx",
+            args: ["mcp-atlassian"],
+            envMapping: {
+                JIRA_URL: "url",
+                JIRA_USERNAME: "email",
+                JIRA_API_TOKEN: "apiToken",
+            },
+        },
+        allowedTools: null,
+        isDefaultForType: true,
+    },
+    {
+        // Set up, missing its key: starts on disk with needsSetup (below).
+        name: "Algolia",
+        type: "algolia",
+        providerClass: "mcp",
+        credentials: {
+            url: "https://mcp.algolia.com/1/merchandising/mcp",
+            apiKey: "",
+        },
+        mcpConfig: ALGOLIA_MCP,
+        allowedTools: null,
+        isDefaultForType: true,
+    },
+    {
+        name: "Gmail (Claude)",
+        type: "claude-connector",
+        providerClass: "connector",
+        credentials: {},
+        mcpConfig: { transport: "claude-connector", server: "claude.ai Gmail" },
+        allowedTools: GMAIL_CONNECTOR_READ,
+    },
+    {
+        name: "Atlassian (Claude)",
+        type: "claude-connector",
+        providerClass: "connector",
+        credentials: {},
+        mcpConfig: {
+            transport: "claude-connector",
+            server: "claude.ai Atlassian",
+        },
+        allowedTools: ATLASSIAN_CONNECTOR_READ,
+    },
+];
+
+/** What providers.json holds before launch: Algolia, waiting for its key. */
+function providersOnDisk() {
+    const a = PROVIDERS.find((p) => p.name === "Algolia");
+    return {
+        [a.name]: {
+            type: a.type,
+            providerClass: a.providerClass,
+            mcpConfig: a.mcpConfig,
+            isDefaultForType: true,
+            needsSetup: true,
+            dateCreated: T(70),
+            dateUpdated: T(70),
+        },
+    };
+}
+
+/**
+ * Save the fixture's providers through the running app (their keys must be
+ * sealed by it). Call after launchApp; reloads the window so every screen
+ * reads them.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<object[]>} saveProvider's answers, in order
+ */
+async function seedProviders(page, { reload = true } = {}) {
+    const out = await page.evaluate(
+        async ({ appId, list }) => {
+            const res = [];
+            for (const p of list) {
+                res.push(
+                    await window.mainApi.providers.saveProvider(
+                        appId,
+                        p.name,
+                        p.type,
+                        p.credentials,
+                        p.providerClass,
+                        p.mcpConfig || null,
+                        p.allowedTools || null,
+                        null,
+                        p.isDefaultForType
+                    )
+                );
+            }
+            return res;
+        },
+        { appId: APP_DIR.slice(1).join("/"), list: PROVIDERS }
+    );
+    const bad = out.find((r) => !r || r.error);
+    if (bad) throw new Error(`seedProviders: ${bad && bad.message}`);
+    if (reload) {
+        await page.reload();
+        await page.waitForSelector("#root > *", { timeout: 30000 });
+    }
+    return out;
+}
+
+// ---- Widgets (Settings › Widgets story, AppWidgets.js PACKAGES) -------------
+//
+// dash-core's widget registry (electron/widgetRegistry.js) keeps installed
+// packages in <userData>/widgets/<@scope>/<name>/ and lists them in
+// <userData>/widgets/registry.json ({ widgets: [[id, entry], ...] }, as
+// saveRegistry writes it). At startup checkInstalled() checks each listed
+// package with the app's gate (public/lib/installGate.cjs) and records
+// entry.checks; a package that fails stays installed, flagged. Packages ship
+// source only (widgets/<Name>.js + <Name>.dash.js): Dash builds them when a
+// widget is first shown. The Widget Builder's drafts are
+// <userData>/Dashboard/widget-drafts.json plus their package in
+// widgets/@ai-built/draft-<id>/ with `dash.draft: true` (public/
+// widgetDrafts.cjs); a draft folder is registered without checks.
+const wdef = (name, displayName, description, more = {}) => ({
+    name,
+    displayName,
+    description,
+    icon: "puzzle-piece",
+    providers: [],
+    events: [],
+    eventHandlers: [],
+    settings: [],
+    ...more,
+});
+const jiraP = [{ type: "jira", providerClass: "mcp", required: true }];
+
+const PACKAGES = [
+    {
+        id: "@trops/jira",
+        version: "2.1.0",
+        source: "registry",
+        description:
+            "Jira on your dashboard: a filtered list of tickets, and one ticket in full.",
+        widgets: [
+            wdef(
+                "OpenTickets",
+                "Open tickets",
+                "Tickets from a Jira filter, with where each stands.",
+                {
+                    providers: jiraP,
+                    settings: ["Jira filter", "Show"],
+                    events: ["ticketSelected"],
+                }
+            ),
+            wdef(
+                "TicketDetail",
+                "Ticket detail",
+                "One ticket in full: its summary, status and latest comments.",
+                {
+                    providers: jiraP,
+                    settings: ["Ticket"],
+                    eventHandlers: ["showTicket"],
+                }
+            ),
+        ],
+    },
+    {
+        // The mock registry has 1.3.0 (REGISTRY_PACKAGES).
+        id: "@trops/github",
+        version: "1.2.0",
+        source: "registry",
+        description: "Pull requests from your GitHub repos, with their checks.",
+        widgets: [
+            wdef(
+                "PullRequests",
+                "Pull requests",
+                "Open and recent pull requests, and where each stands.",
+                {
+                    providers: [
+                        {
+                            type: "github",
+                            providerClass: "mcp",
+                            required: true,
+                        },
+                    ],
+                    settings: ["Repos"],
+                    events: ["prSelected"],
+                    eventHandlers: ["showTicket"],
+                }
+            ),
+        ],
+    },
+    {
+        // No Slack provider in the fixture: its provider isn't set up.
+        id: "@trops/slack",
+        version: "1.0.4",
+        source: "registry",
+        description: "Slack channels on your dashboard.",
+        widgets: [
+            wdef(
+                "ChannelDigest",
+                "Channel digest",
+                "The latest messages in a channel you pick.",
+                {
+                    providers: [
+                        { type: "slack", providerClass: "mcp", required: true },
+                    ],
+                    settings: ["Channel"],
+                }
+            ),
+        ],
+    },
+    {
+        // Loaded in place from a folder; fails its checks: its code reaches
+        // mainApi.bots (never called — nothing renders it).
+        id: "@acme/sprint-charts",
+        version: "0.4.0",
+        source: "folder",
+        description: "Sprint charts from Jira boards.",
+        startsBots: true,
+        widgets: [
+            wdef(
+                "SprintBurndown",
+                "Sprint burndown",
+                "Points left in the sprint, day by day.",
+                { providers: jiraP, settings: ["Board"] }
+            ),
+        ],
+    },
+    {
+        id: "@ai-built/releasechecklist",
+        version: "1.0.0",
+        source: "ai",
+        builtAt: NOW,
+        description:
+            "What's left before a release: changelog, version, CI and notes.",
+        widgets: [
+            wdef(
+                "ReleaseChecklist",
+                "Release checklist",
+                "What's left before a release, ticked off as it's done."
+            ),
+        ],
+    },
+    ...[
+        ["fsprobe2film", "FsProbe2Film", "Fs Probe 2 Film"],
+        ["fsprobe2read", "FsProbe2Read", "Fs Probe 2 Read"],
+        ["fsprobe2text", "FsProbe2Text", "Fs Probe 2 Text"],
+    ].map(([pkg, name, title]) => ({
+        id: `@ai-built/${pkg}`,
+        version: "1.0.0",
+        source: "ai",
+        builtAt: T(17 * 60),
+        description: "Reads files in a folder you pick.",
+        widgets: [
+            wdef(name, title, "Reads files in a folder you pick.", {
+                settings: ["Folder"],
+            }),
+        ],
+    })),
+];
+const DRAFT = {
+    id: "draft-fxdeploystatus",
+    widget: wdef(
+        "DeployStatus",
+        "Deploy status",
+        "Where each environment's last deploy stands."
+    ),
+};
+
+function widgetSource(pkg, w) {
+    const [scope, packageName] = pkg.id.slice(1).split("/");
+    const userConfig = {
+        title: {
+            type: "text",
+            defaultValue: w.displayName,
+            displayName: "Title",
+            required: false,
+        },
+    };
+    for (const s of w.settings) {
+        userConfig[
+            s
+                .replace(/[^A-Za-z0-9]+(.)?/g, (_, c) =>
+                    c ? c.toUpperCase() : ""
+                )
+                .replace(/^./, (c) => c.toLowerCase())
+        ] = {
+            type: "text",
+            defaultValue: "",
+            displayName: s,
+            required: false,
+        };
+    }
+    const config = {
+        packageName,
+        scope,
+        id: `${scope}.${packageName}.${w.name}`,
+        name: w.name,
+        displayName: w.displayName,
+        canHaveChildren: false,
+        workspace: `${packageName}-workspace`,
+        package: packageName,
+        author: scope,
+        icon: w.icon,
+        description: w.description,
+        type: "widget",
+        events: w.events,
+        eventHandlers: w.eventHandlers,
+        providers: w.providers,
+        userConfig,
+    };
+    const dash = `import ${w.name} from "./${
+        w.name
+    }";\n\nexport default ${JSON.stringify(config, null, 4).replace(
+        /\n\}$/,
+        `,\n    "component": ${w.name}\n}`
+    )};\n`;
+    // Fixture widgets show a line of text; none calls a provider or a bot
+    // (sprint-charts holds a call it never makes, so its checks fail).
+    const bots = pkg.startsBots
+        ? `\n// Never called: it's here so the package fails its checks.\nexport const startSprintBot = () => window.mainApi.bots.run("bot_fx_none");\n`
+        : "";
+    const js = `import React from "react";\nimport { Panel } from "@trops/dash-react";\n${bots}\nconst ${
+        w.name
+    } = ({ title = ${JSON.stringify(
+        w.displayName
+    )}, ...rest }) => (\n    <Panel {...rest}>\n        <div className="p-3">\n            <h3 className="text-sm font-semibold">{title}</h3>\n            <p className="text-xs">${
+        w.description
+    } (Fixture widget: no data.)</p>\n        </div>\n    </Panel>\n);\n\nexport default ${
+        w.name
+    };\n`;
+    return { js, dash };
+}
+
+function writePackage(dir, pkg, { draft = false } = {}) {
+    const [scope, name] = pkg.id.slice(1).split("/");
+    write(path.join(dir, "package.json"), {
+        name: pkg.id,
+        version: pkg.version,
+        description: pkg.description || "",
+        author: scope,
+        main: `widgets/${pkg.widgets[0].name}.js`,
+        ...(draft ? { dash: { draft: true } } : {}),
+    });
+    if (!draft) {
+        write(path.join(dir, "dash.json"), {
+            name,
+            scope,
+            displayName: pkg.widgets.map((w) => w.displayName).join(", "),
+            version: pkg.version,
+            description: pkg.description,
+            author: scope,
+            ...(pkg.builtAt ? { builtAt: pkg.builtAt } : {}),
+            widgets: pkg.widgets.map(({ settings, ...w }) => w),
+        });
+    }
+    for (const w of pkg.widgets) {
+        const { js, dash } = widgetSource(pkg, w);
+        write(path.join(dir, "widgets", `${w.name}.js`), js);
+        write(path.join(dir, "widgets", `${w.name}.dash.js`), dash);
+    }
+}
+
+/** The installed packages, a draft, and registry.json listing them. */
+function seedWidgets(ud) {
+    const root = path.join(ud, "widgets");
+    const entries = [];
+    for (const pkg of PACKAGES) {
+        const [scope] = pkg.id.slice(1).split("/");
+        // A folder package runs from the user's own folder (loaded in place).
+        const dir =
+            pkg.source === "folder"
+                ? path.join(ud, "fsroot", "acme-sprint-charts")
+                : path.join(root, ...pkg.id.split("/"));
+        writePackage(dir, pkg);
+        const widgets = pkg.widgets.map(({ settings, ...w }) => w);
+        entries.push([
+            pkg.id,
+            {
+                name: pkg.id,
+                packageId: pkg.id,
+                scope,
+                path: dir,
+                version: pkg.version,
+                displayName: widgets.map((w) => w.displayName).join(", "),
+                description: pkg.description,
+                author: scope,
+                widgets,
+                componentNames: widgets.map((w) => w.name),
+                registeredAt: T(60 * 24),
+                installSource: pkg.source === "registry" ? "registry" : "local",
+                ...(pkg.builtAt ? { builtAt: pkg.builtAt } : {}),
+            },
+        ]);
+    }
+    write(path.join(root, "registry.json"), {
+        lastUpdated: T(60 * 24),
+        widgets: entries,
+        _scopeMigrated: true,
+    });
+    // The draft: found on disk and registered at startup (drafts aren't
+    // checked); widget-drafts.json is what Resume / Delete read.
+    const draftDir = path.join(root, "@ai-built", DRAFT.id);
+    writePackage(
+        draftDir,
+        {
+            id: `@ai-built/${DRAFT.id}`,
+            version: "0.0.0",
+            widgets: [DRAFT.widget],
+        },
+        { draft: true }
+    );
+    write(path.join(ud, "Dashboard", "widget-drafts.json"), {
+        drafts: [
+            {
+                id: DRAFT.id,
+                name: DRAFT.widget.displayName,
+                componentName: DRAFT.widget.name,
+                packageDir: draftDir,
+                messages: [],
+                createdAt: Date.parse(T(90)),
+                updatedAt: Date.parse(T(80)),
+                schemaVersion: 2,
+            },
+        ],
+    });
+}
+
+// ---- The registry (Browse registry story, AppWidgets.js REGISTRY) -----------
+//
+// For e2e/helpers/mock-registry.js: `registerFixtureRegistry(registerPackage)`
+// before launch, with DASH_REGISTRY_API_URL pointing at the mock. Index
+// entries only (no download zips): enough for Browse and for
+// "@trops/github 1.3.0 available" against the installed 1.2.0.
+const REGISTRY_PACKAGES = [
+    ["jira", "2.1.0", "Jira", ["jira", "tickets"], PACKAGES[0]],
+    ["github", "1.3.0", "GitHub", ["github", "code"], PACKAGES[1]],
+    ["slack", "1.0.4", "Slack", ["slack", "chat"], PACKAGES[2]],
+    [
+        "google-calendar",
+        "1.1.0",
+        "Google Calendar",
+        ["calendar", "google"],
+        {
+            description:
+                "Your calendar on a dashboard: today, and what's next.",
+            widgets: [
+                wdef("Today", "Today", "Today's events, the next one first."),
+                wdef(
+                    "NextMeeting",
+                    "Next meeting",
+                    "Your next meeting and who's in it."
+                ),
+            ],
+        },
+    ],
+    [
+        "algolia",
+        "2.0.1",
+        "Algolia",
+        ["algolia", "search", "analytics"],
+        {
+            description: "Search analytics from your Algolia indices.",
+            widgets: [
+                wdef(
+                    "TopSearches",
+                    "Top searches",
+                    "What people search for most."
+                ),
+                wdef(
+                    "NoResultSearches",
+                    "No-result searches",
+                    "Searches that found nothing."
+                ),
+                wdef(
+                    "SearchAnalytics",
+                    "Search analytics",
+                    "Searches, clicks and conversions."
+                ),
+            ],
+        },
+    ],
+].map(([name, version, displayName, tags, src]) => ({
+    type: "widget",
+    scope: "trops",
+    name,
+    version,
+    metadata: {
+        displayName,
+        description: src.description,
+        author: "trops",
+        category: "general",
+        tags,
+        widgets: src.widgets.map((w) => ({
+            name: w.name,
+            displayName: w.displayName,
+            description: w.description,
+        })),
+    },
+}));
+REGISTRY_PACKAGES.push(
+    {
+        type: "widget",
+        scope: "community",
+        name: "weather",
+        version: "0.9.2",
+        metadata: {
+            displayName: "Weather",
+            description: "The weather where you are.",
+            author: "community",
+            category: "general",
+            tags: ["weather"],
+            widgets: [{ name: "Weather", displayName: "Weather" }],
+        },
+    },
+    {
+        type: "widget",
+        scope: "acme",
+        name: "kiosk-clock",
+        version: "1.0.0",
+        metadata: {
+            displayName: "Kiosk clock",
+            description: "A full-screen clock for a wall display.",
+            author: "acme",
+            category: "general",
+            tags: ["clock"],
+            widgets: [{ name: "Clock", displayName: "Clock" }],
+        },
+    }
+);
+
+/** Register the fixture's registry packages with the mock registry. */
+function registerFixtureRegistry(registerPackage) {
+    for (const p of REGISTRY_PACKAGES) registerPackage(p);
 }
 
 function jobs(workRoot) {
@@ -634,9 +1375,23 @@ function seedFixture(ud, opts = {}) {
                 ["dash.bots.Team", 3],
             ],
         ]),
+        workspace(DASH.inbox, [
+            [
+                [
+                    {
+                        component: "dash.bots.BotResults",
+                        userPrefs: {
+                            title: "Unread email summary",
+                            botId: FX.mail,
+                        },
+                    },
+                    12,
+                ],
+            ],
+        ]),
     ]);
     write(path.join(DE, "menuItems.json"), []);
-    write(path.join(DE, "providers.json"), {});
+    write(path.join(DE, "providers.json"), providersOnDisk());
     write(path.join(DE, "provider-holds.json"), {});
     write(path.join(DE, "themes.json"), THEMES);
 
@@ -646,12 +1401,13 @@ function seedFixture(ud, opts = {}) {
     // (BotStore.workingDir): a run starts in it.
     for (const id of Object.keys(store.store.bots))
         fs.mkdirSync(path.join(ud, "bots", id, "files"), { recursive: true });
-    for (const [name, description] of SKILLS) {
+    for (const [name, description, body = description] of SKILLS) {
         write(
             path.join(ud, "skills", name, "SKILL.md"),
-            `---\nname: ${name}\ndescription: "${description}"\n---\n\n# ${name}\n\n${description}\n`
+            `---\nname: ${name}\ndescription: "${description}"\n---\n\n# ${name}\n\n${body}\n`
         );
     }
+    seedWidgets(ud);
     for (const d of ["jobs", "goals", "bots"])
         fs.mkdirSync(path.join(ud, d), { recursive: true });
     if (opts.jobs !== false) {
@@ -732,4 +1488,14 @@ function seedFixture(ud, opts = {}) {
     });
 }
 
-module.exports = { seedFixture, FX, THEMES, FAKE_CLI };
+module.exports = {
+    seedFixture,
+    seedProviders,
+    registerFixtureRegistry,
+    FX,
+    THEMES,
+    FAKE_CLI,
+    PROVIDERS,
+    PACKAGES,
+    REGISTRY_PACKAGES,
+};

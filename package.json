@@ -122,6 +122,7 @@
         "test:e2e": "npx playwright test --config=e2e/playwright.config.js",
         "test:flows": "node e2e/flows/run.js",
         "test:inventory": "node e2e/inventory/run.js",
+        "test:stories": "node e2e/stories/run.js",
         "test:e2e:headed": "npx playwright test --config=e2e/playwright.config.js --headed",
         "test:security:e2e": "npx playwright test --config=e2e/security/playwright.config.js",
         "test:security:e2e:headed": "npx playwright test --config=e2e/security/playwright.config.js --headed",
