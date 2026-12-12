@@ -29,7 +29,16 @@ const CONTROLS = () => {
         'button, a[href], [role="button"], [role="link"], [role="menuitem"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"], [role="option"], [role="combobox"], input:not([type="hidden"]), select, textarea, [contenteditable="true"]';
     const seen = new Set();
     const out = [];
+    // While a modal window is open, the app behind it can't be used, and
+    // Headless UI hides it (aria-hidden/inert) a moment after opening: count
+    // only what's outside the app root (the window, its menus), so the list
+    // doesn't depend on that timing.
+    const modalOpen = [
+        ...document.querySelectorAll('[role="dialog"][aria-modal="true"]'),
+    ].some((d) => d.getBoundingClientRect().width > 0);
     for (const el of document.querySelectorAll(SEL)) {
+        if (modalOpen && el.closest("#root") && !el.closest('[role="dialog"]'))
+            continue;
         const r = el.getBoundingClientRect();
         const cs = getComputedStyle(el);
         if (
