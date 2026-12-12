@@ -15,10 +15,24 @@ permissions:
     packages: read
 
 jobs:
+    # The release gate: the FULL e2e action-flow suite plus the "nothing
+    # removed" inventory, on this tag's commit, so against the dash-core in
+    # its package-lock.json: the one this release ships. Nothing is created,
+    # built or published unless it passes (create-release needs it).
+    e2e-gate:
+        permissions:
+            contents: read
+        uses: ./.github/workflows/e2e-flows.yml
+        with:
+            screens: all
+            require_baseline: true
+            release: true
+
     # Makes the release as a DRAFT before either build uploads, so the two
     # builds share one release and nobody sees it until publish-release:
     # a public release without its files makes the auto-updater fail.
     create-release:
+        needs: e2e-gate
         runs-on: ubuntu-latest
         steps:
             - name: Resolve release tag

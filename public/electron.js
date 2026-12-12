@@ -172,6 +172,13 @@ if (!process.env.ESBUILD_BINARY_PATH) {
 
 // Use process.defaultApp or NODE_ENV check which are available before app is ready
 const isDev = process.defaultApp || process.env.NODE_ENV === "development";
+// The dev server the window loads in development. The e2e action flows
+// (e2e/flows) run their own on another port, so they can run beside a
+// dev Dash that already holds 3000.
+const DEV_URL = (process.env.DASH_DEV_URL || "http://localhost:3000").replace(
+    /\/+$/,
+    ""
+);
 const pe = require("pluggable-electron/main");
 const logger = require("./logger");
 const algoliaOps = require("./algoliaOps.cjs");
@@ -223,7 +230,7 @@ let manualCheckInProgress = false;
 // widgets paused (dash-core widgetGuard.js).
 function mainPageUrl(startPaused = false) {
     const url = isDev
-        ? "http://localhost:3000/"
+        ? `${DEV_URL}/`
         : pathToFileURL(path.join(__dirname, "../build/index.html")).href;
     return startPaused ? `${url}?startPaused=1` : url;
 }
@@ -3881,7 +3888,7 @@ function createPopoutWindow(workspaceId, bots = null) {
     const hashRoute = popoutHashRoute(workspaceId, bots);
     popoutWin.loadURL(
         isDev
-            ? `http://localhost:3000${hashRoute}`
+            ? `${DEV_URL}${hashRoute}`
             : `${
                   pathToFileURL(path.join(__dirname, "../build/index.html"))
                       .href
@@ -3920,7 +3927,7 @@ function createWidgetPopoutWindow(workspaceId, widgetId) {
     const hashRoute = `#/popout-widget/${workspaceId}/${widgetId}`;
     popoutWin.loadURL(
         isDev
-            ? `http://localhost:3000${hashRoute}`
+            ? `${DEV_URL}${hashRoute}`
             : `${
                   pathToFileURL(path.join(__dirname, "../build/index.html"))
                       .href
@@ -3959,7 +3966,7 @@ function createJobPopoutWindow(jobId, hashRoute) {
 
     popoutWin.loadURL(
         isDev
-            ? `http://localhost:3000${hashRoute}`
+            ? `${DEV_URL}${hashRoute}`
             : `${
                   pathToFileURL(path.join(__dirname, "../build/index.html"))
                       .href
@@ -4004,7 +4011,7 @@ function createDebugWindow() {
     const hashRoute = "#/debug-console";
     debugWindow.loadURL(
         isDev
-            ? `http://localhost:3000${hashRoute}`
+            ? `${DEV_URL}${hashRoute}`
             : `${
                   pathToFileURL(path.join(__dirname, "../build/index.html"))
                       .href

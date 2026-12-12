@@ -1,0 +1,154 @@
+/**
+ * Add bot (NewBotModal) and Add bot via the lead. See ACTIONS.md › Add bot.
+ * The Test a new bot needs before Create runs on the fake Claude CLI.
+ */
+const F = require("./_flows");
+const { test, expect, FX, until } = F;
+
+const modal = (page) => page.locator('[data-testid="new-bot-modal"]');
+async function open(page) {
+    await F.home(page);
+    await page
+        .locator('[data-testid="team-strip"]')
+        .getByRole("button", { name: "+ Add bot" })
+        .click();
+    await expect(modal(page)).toBeVisible();
+}
+async function fillAndTest(page, name) {
+    await modal(page)
+        .getByRole("textbox", { name: "Name", exact: true })
+        .fill(name);
+    await modal(page)
+        .getByRole("textbox", { name: "SOUL.md" })
+        .fill("Made by the flow suite.");
+    // Leave the field so the form takes the text before testing.
+    await modal(page).getByRole("textbox", { name: "SOUL.md" }).press("Tab");
+    await modal(page)
+        .getByRole("button", { name: /^Test( again)?$/ })
+        .click();
+    await expect(
+        modal(page).getByRole("button", { name: "Create bot" })
+    ).toBeEnabled({ timeout: 30000 });
+}
+
+test("AB1 + Add bot opens Add bot", async ({ app: { page } }) => {
+    await open(page);
+});
+
+test("AB2 A template fills the form", async ({ app: { page } }) => {
+    await open(page);
+    await modal(page)
+        .locator('[data-testid="bot-templates"]')
+        .getByRole("button", { name: /^Writes docs/ })
+        .click();
+    await expect(
+        modal(page).getByRole("textbox", { name: "Name", exact: true })
+    ).not.toHaveValue("");
+});
+
+test("AB3 Every step opens", async ({ app: { page } }) => {
+    await open(page);
+    for (const [label, key] of [
+        ["Skills", "skills"],
+        ["Tools and permissions", "tools"],
+        ["Commands", "cmds"],
+        ["Model", "model"],
+        ["Name and SOUL.md", "soul"],
+    ]) {
+        await modal(page)
+            .getByRole("button", { name: new RegExp(`^${label}`) })
+            .first()
+            .click();
+        await expect(
+            modal(page).locator(`[data-testid="new-bot-step-${key}"]`),
+            label
+        ).toBeVisible();
+    }
+});
+
+test("AB4 Test, then Create bot", async ({ app }) => {
+    const { page } = app;
+    await open(page);
+    await fillAndTest(page, "Flow Bot");
+    expect(app.runs().length, "the test ran on the fake CLI").toBeGreaterThan(
+        0
+    );
+    await modal(page).getByRole("button", { name: "Create bot" }).click();
+    let b;
+    await until(
+        async () =>
+            (b = (
+                await F.api(page, "bots.list")
+            ).find((x) => x.name === "Flow Bot")),
+        "the bot is saved"
+    );
+    const full = await F.bot(page, b.id);
+    expect(String(full.workspaceId)).toBe(FX.cf);
+    expect(full.instructions).toBe("Made by the flow suite.");
+    await expect(
+        page.locator('[data-testid="bot-page"]'),
+        "its window opens"
+    ).toBeVisible();
+});
+
+test("AB5 Show its results on the dashboard", async ({ app: { page } }) => {
+    await open(page);
+    await expect(
+        modal(page).getByRole("checkbox", { name: /^Show its results on/ })
+    ).toBeChecked();
+    await fillAndTest(page, "Flow Bot");
+    await modal(page).getByRole("button", { name: "Create bot" }).click();
+    await until(
+        async () =>
+            F.allItems(await F.workspace(page, FX.cf)).some(
+                (i) => i.type === "widget"
+            ),
+        "a results widget on Code Factory"
+    );
+});
+
+test("AB6 Close with edits asks and keeps the form in Recent", async ({
+    app: { page },
+}) => {
+    await open(page);
+    const before = ((await F.api(page, "bots.listCreateRecent")) || []).length;
+    await modal(page)
+        .getByRole("textbox", { name: "Name", exact: true })
+        .fill("Half a bot");
+    await modal(page)
+        .getByRole("button", { name: "Close", exact: true })
+        .first()
+        .click();
+    await expect(page.getByText("Close without creating it?")).toBeVisible();
+    await page
+        .getByRole("button", { name: "Close", exact: true })
+        .last()
+        .click();
+    await expect(modal(page)).toBeHidden();
+    expect(
+        (await F.api(page, "bots.list")).some((b) => b.name === "Half a bot")
+    ).toBe(false);
+    await until(
+        async () =>
+            ((await F.api(page, "bots.listCreateRecent")) || []).length >
+            before,
+        "the form kept in Recent"
+    );
+});
+
+test("AB7 Let Planner walk me through it opens the lead", async ({
+    app: { page },
+}) => {
+    await open(page);
+    await modal(page)
+        .getByRole("button", { name: /walk me through it/ })
+        .click();
+    await expect(page.locator('[data-testid="planner-rail"]')).toBeVisible();
+});
+
+test("AB8 Via the lead: answer its questions, Create <Name>", async () => {
+    test.skip(
+        true,
+        "needs scripted lead answers (question cards, a bot draft) from the fake CLI; not written yet"
+    );
+});

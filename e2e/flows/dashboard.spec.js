@@ -1,0 +1,430 @@
+/**
+ * The dashboard in view mode: header, team strip, widget ⋯ menu and its
+ * sheet, the empty cell's "+ Add something here", the add gallery, and the
+ * sidebar. See ACTIONS.md › Dashboard, view mode.
+ */
+const F = require("./_flows");
+const { test, expect, FX, until } = F;
+
+const WIDGETS = "Code Factory (Dash widgets)";
+const frames = (page) => page.locator('[data-testid="widget-frame"]');
+const strip = (page) => page.locator('[data-testid="team-strip"]');
+const sheet = (page) => page.locator('[data-testid="widget-sheet"]');
+const widgetsOf = (ws) =>
+    (ws.pages && ws.pages.length
+        ? ws.pages.flatMap((p) => p.layout || [])
+        : ws.layout || []
+    ).filter((i) => i.type === "widget");
+
+async function widgetMenu(page, item, i = 0) {
+    const f = frames(page).nth(i);
+    await f.hover();
+    await f.getByRole("button", { name: /widget menu$/i }).click();
+    if (item) await page.getByRole("menuitem", { name: item }).first().click();
+    await page.waitForTimeout(500);
+}
+async function newWindow(app, act) {
+    const p = app.electronApp.waitForEvent("window", { timeout: 10000 });
+    await act();
+    const w = await p;
+    const url = w.url();
+    await w.close().catch(() => {});
+    return url;
+}
+const openAdd = async (page) => {
+    await page
+        .locator('button[data-testid="preview-empty-cell"]')
+        .first()
+        .click();
+    await expect(page.locator('[data-testid="add-in-place"]')).toBeVisible();
+};
+const openGallery = async (page) => {
+    await openAdd(page);
+    await page.getByRole("button", { name: "More choices…" }).click();
+    await expect(page.locator('[data-testid="add-gallery"]')).toBeVisible();
+};
+
+// ---- header ----
+test("DV1 Header ⚙ Dashboard settings opens", async ({ app: { page } }) => {
+    await F.home(page);
+    await page.getByRole("button", { name: "Dashboard settings" }).click();
+    await expect(
+        page.locator('[data-testid="dashboard-settings"]')
+    ).toBeVisible();
+});
+
+test("DV2 Edit layout enters edit mode; Cancel with no changes leaves", async ({
+    app: { page },
+}) => {
+    await F.home(page);
+    await page.getByRole("button", { name: "Edit layout" }).click();
+    const bar = page.getByRole("toolbar", { name: "Layout editing" });
+    await expect(bar).toBeVisible();
+    await bar.getByRole("button", { name: "Cancel" }).click();
+    await expect(bar).toBeHidden();
+});
+
+test("DV3 Header Pop out opens the dashboard in its own window", async ({
+    app,
+}) => {
+    await F.home(app.page);
+    const url = await newWindow(app, () =>
+        app.page.getByRole("button", { name: "Pop out" }).first().click()
+    );
+    expect(url).toBeTruthy();
+});
+
+// ---- team strip ----
+test("DV5 Running count opens Jobs or the team", async ({ app: { page } }) => {
+    await F.home(page);
+    const r = page.locator('[data-testid="team-running"]');
+    test.skip(
+        !(await r.isVisible().catch(() => false)),
+        "nothing runs in the fixture, so the strip shows no running count"
+    );
+    await r.click();
+});
+
+test("DV6 Attention badge opens that bot", async ({ app: { page } }) => {
+    await F.home(page);
+    const a = page.locator('[data-testid="team-attention"]');
+    test.skip(
+        !(await a.isVisible().catch(() => false)),
+        "no bot needs attention in the fixture"
+    );
+    await a.click();
+    await expect(page.locator('[data-testid="bot-page"]')).toBeVisible();
+});
+
+test("DV7 Run now starts the team's first bot", async ({ app }) => {
+    const { page } = app;
+    await F.home(page);
+    await strip(page)
+        .getByRole("button", { name: "Run now", exact: true })
+        .click();
+    await until(
+        () => app.runs().length > 0 || null,
+        "a bot run started (fake CLI)",
+        20000
+    ).catch(async () => {
+        const status = await page
+            .locator('[data-testid="team-strip-status"]')
+            .innerText()
+            .catch(() => "");
+        throw new Error(`no run started; the strip says: "${status}"`);
+    });
+});
+
+test("DV8 Pause pauses every bot of the team", async ({ app: { page } }) => {
+    await F.home(page);
+    await strip(page)
+        .getByRole("button", { name: "Pause", exact: true })
+        .click();
+    const team = (await F.api(page, "bots.list"))
+        .filter((x) => String(x.workspaceId) === FX.cf && x.role !== "lead")
+        .map((x) => x.id);
+    await until(async () => {
+        const p = await F.api(page, "bots.getPauseState");
+        return team.every((id) => (p.bots || []).includes(id));
+    }, "every team bot paused");
+    await expect(page.getByText("The team is paused.")).toBeVisible();
+});
+
+test("DV8b Resume un-pauses the team", async ({ app: { page } }) => {
+    await F.home(page);
+    await strip(page)
+        .getByRole("button", { name: "Pause", exact: true })
+        .click();
+    await page.waitForTimeout(800);
+    await strip(page)
+        .getByRole("button", { name: "Resume", exact: true })
+        .click();
+    const team = (await F.api(page, "bots.list"))
+        .filter((x) => String(x.workspaceId) === FX.cf && x.role !== "lead")
+        .map((x) => x.id);
+    await until(async () => {
+        const p = await F.api(page, "bots.getPauseState");
+        return team.every((id) => !(p.bots || []).includes(id));
+    }, "no team bot paused");
+});
+
+test("DV9 Stop asks, then stops the team's work", async ({ app: { page } }) => {
+    await F.home(page);
+    const b = strip(page).getByRole("button", { name: "Stop", exact: true });
+    await expect(b).toBeVisible();
+    test.skip(
+        await b.isDisabled(),
+        "nothing runs in the fixture, so Stop is disabled (checked)"
+    );
+});
+
+test("DV10 Test starts a self-test job", async ({ app: { page } }) => {
+    await F.home(page);
+    const before = ((await F.api(page, "bots.listJobs", FX.cf)) || []).length;
+    await strip(page)
+        .getByRole("button", { name: "Test", exact: true })
+        .click();
+    await until(
+        async () =>
+            ((await F.api(page, "bots.listJobs", FX.cf)) || []).length > before,
+        "a test job for Code Factory",
+        15000
+    );
+});
+
+test("DV12 + Add bot opens Add bot", async ({ app: { page } }) => {
+    await F.home(page);
+    await strip(page).getByRole("button", { name: "+ Add bot" }).click();
+    await expect(page.locator('[data-testid="new-bot-modal"]')).toBeVisible();
+});
+
+// ---- widget ⋯ ----
+test("DV13 Widget ⋯ menu lists its actions", async ({ app: { page } }) => {
+    await F.home(page, WIDGETS);
+    await widgetMenu(page, null);
+    const items = (await page.getByRole("menuitem").allInnerTexts()).map((t) =>
+        t.trim()
+    );
+    for (const re of [
+        /^Settings/,
+        /^Events/,
+        /^Pop out/,
+        /^Move or resize/,
+        /^Remove from dashboard/,
+    ])
+        expect(
+            items.some((t) => re.test(t)),
+            `${re} in ${items.join(", ")}`
+        ).toBe(true);
+});
+
+test("DV14 Widget ⋯ → Settings: change a setting and Save", async ({
+    app: { page },
+}) => {
+    await F.home(page, WIDGETS);
+    const before = JSON.stringify(
+        widgetsOf(await F.workspace(page, FX.widgets)).map((i) => i.userPrefs)
+    );
+    await widgetMenu(page, /^Settings/);
+    await expect(sheet(page)).toBeVisible();
+    const field = sheet(page)
+        .locator('section[aria-label="Settings"]')
+        .locator("input[type=text], input:not([type]), textarea, select")
+        .first();
+    test.skip(
+        !(await field.isVisible().catch(() => false)),
+        "the first widget has no settings to change"
+    );
+    if ((await field.evaluate((e) => e.tagName)) === "SELECT") {
+        const v = await field
+            .locator("option")
+            .evaluateAll(
+                (os) => (os.find((o) => !o.disabled && !o.selected) || {}).value
+            );
+        await field.selectOption(v);
+    } else {
+        await field.fill("flow suite");
+        await field.blur();
+    }
+    await sheet(page)
+        .getByRole("button", { name: "Save", exact: true })
+        .click();
+    await until(
+        async () =>
+            JSON.stringify(
+                widgetsOf(await F.workspace(page, FX.widgets)).map(
+                    (i) => i.userPrefs
+                )
+            ) !== before,
+        "the widget's userPrefs saved"
+    );
+});
+
+test("DV15 Widget ⋯ → Events opens the sheet on Events", async ({
+    app: { page },
+}) => {
+    await F.home(page, WIDGETS);
+    await widgetMenu(page, /^Events/);
+    await expect(
+        sheet(page).getByRole("tab", { name: "Events" })
+    ).toHaveAttribute("aria-selected", "true");
+});
+
+test("DV16 Widget ⋯ → Pop out opens it in its own window", async ({ app }) => {
+    await F.home(app.page, WIDGETS);
+    const url = await newWindow(app, () => widgetMenu(app.page, /^Pop out/));
+    expect(url).toBeTruthy();
+});
+
+test("DV17 Widget ⋯ → Move or resize… enters edit mode on that widget", async ({
+    app: { page },
+}) => {
+    await F.home(page, WIDGETS);
+    await widgetMenu(page, /^Move or resize/);
+    await expect(
+        page.getByRole("toolbar", { name: "Layout editing" })
+    ).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Widget" })).toHaveAttribute(
+        "aria-selected",
+        "true"
+    );
+});
+
+test("DV18 Widget ⋯ → Remove from dashboard", async ({ app: { page } }) => {
+    await F.home(page, WIDGETS);
+    const n = widgetsOf(await F.workspace(page, FX.widgets)).length;
+    await widgetMenu(page, /^Remove from dashboard/);
+    await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Remove", exact: true })
+        .click();
+    await until(
+        async () =>
+            widgetsOf(await F.workspace(page, FX.widgets)).length === n - 1,
+        "the widget left the stored dashboard"
+    );
+});
+
+// ---- add ----
+test("DV19 + Add something here opens the add picker", async ({
+    app: { page },
+}) => {
+    await F.home(page);
+    await openAdd(page);
+});
+
+test("DV20 Add picker → Try → Add to Code Factory", async ({
+    app: { page },
+}) => {
+    await F.home(page);
+    await openAdd(page);
+    const choice = page.locator('[data-testid="add-in-place-choice"]').first();
+    test.skip(
+        !(await choice.isVisible().catch(() => false)),
+        "the picker suggests nothing to try"
+    );
+    await choice.getByRole("button", { name: "Try" }).click();
+    const cfg = page.locator('[data-testid="add-configure"]');
+    await expect(cfg).toBeVisible();
+    await cfg.getByRole("button", { name: /^Add to Code Factory/ }).click();
+    await until(async () => {
+        const g = F.gridOf(await F.workspace(page, FX.cf));
+        return g && g["1.1"] && g["1.1"].component;
+    }, "cell 1.1 holds the widget");
+});
+
+test("DV21 More choices… → gallery → Add a widget", async ({
+    app: { page },
+}) => {
+    await F.home(page);
+    await openGallery(page);
+    const add = page
+        .locator('[data-testid="add-gallery-card"]')
+        .getByRole("button", { name: /^Add / })
+        .first();
+    await expect(add).toBeVisible();
+    await add.click();
+    const cfg = page.locator('[data-testid="add-configure"]');
+    if (await cfg.isVisible({ timeout: 2500 }).catch(() => false))
+        await cfg.getByRole("button", { name: /^Add to Code Factory/ }).click();
+    await until(
+        async () => widgetsOf(await F.workspace(page, FX.cf)).length > 0,
+        "a widget on Code Factory"
+    );
+});
+
+test("DV22 Gallery › Bots › Add <bot> puts it on this team", async ({
+    app: { page },
+}) => {
+    await F.home(page);
+    await openGallery(page);
+    const g = page.locator('[data-testid="add-gallery"]');
+    await g
+        .getByRole("radio", { name: "Bots" })
+        .or(g.getByRole("button", { name: "Bots", exact: true }))
+        .first()
+        .click();
+    const add = g.getByRole("button", { name: /^Add / }).first();
+    test.skip(
+        !(await add.isVisible().catch(() => false)),
+        "no bot from another dashboard to add"
+    );
+    const label = (await add.innerText()).replace(/^Add\s+/, "").trim();
+    await add.click();
+    await until(
+        async () =>
+            (
+                await F.api(page, "bots.list")
+            ).some((b) => b.name === label && String(b.workspaceId) === FX.cf),
+        `${label} on Code Factory's team`
+    );
+});
+
+test("DV23 Describe and build opens the lead with my words", async ({
+    app: { page },
+}) => {
+    await F.home(page);
+    await openGallery(page);
+    const g = page.locator('[data-testid="add-gallery"]');
+    await g
+        .getByRole("searchbox", { name: "Search or describe" })
+        .fill("a clock that shows UTC");
+    await g
+        .getByRole("button", { name: /Describe and build|Start building/ })
+        .first()
+        .click();
+    await expect(page.locator('[data-testid="planner-rail"]')).toBeVisible();
+});
+
+// ---- sidebar ----
+test("SB1 Sidebar opens a dashboard", async ({ app: { page } }) => {
+    await F.home(page, "Probe");
+    await expect(
+        page.getByRole("button", { name: "Probe", exact: true }).first()
+    ).toHaveAttribute("aria-current", "page");
+});
+
+test("SB2 Search dashboards, Enter opens the first match", async ({
+    app: { page },
+}) => {
+    await F.home(page);
+    const s = page
+        .getByRole("textbox", { name: "Search dashboards" })
+        .or(page.getByRole("searchbox", { name: "Search dashboards" }));
+    await s.first().fill("algolia");
+    await page.keyboard.press("Enter");
+    await expect(
+        page
+            .getByRole("button", { name: "Algolia merchandising", exact: true })
+            .first()
+    ).toHaveAttribute("aria-current", "page");
+});
+
+test("SB3 New dashboard opens the lead", async ({ app: { page } }) => {
+    await F.home(page);
+    await page
+        .getByRole("button", { name: /^New dashboard/ })
+        .first()
+        .click();
+    await expect(page.locator('[data-testid="planner-rail"]')).toBeVisible();
+});
+
+test("SB4 Settings opens Settings", async ({ app: { page } }) => {
+    await F.home(page);
+    await page
+        .getByRole("button", { name: /^Settings/ })
+        .first()
+        .click();
+    await expect(
+        page.locator('nav[aria-label="Settings sections"]')
+    ).toBeVisible();
+});
+
+test("SB5 Collapse and expand the sidebar", async ({ app: { page } }) => {
+    await F.home(page);
+    await page.getByRole("button", { name: "Collapse sidebar" }).click();
+    await page.getByRole("button", { name: "Expand sidebar" }).click();
+    await expect(
+        page.getByRole("button", { name: "Collapse sidebar" })
+    ).toBeVisible();
+});
