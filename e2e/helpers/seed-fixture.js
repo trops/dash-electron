@@ -1524,4 +1524,8 @@ module.exports = {
     PROVIDERS,
     PACKAGES,
     REGISTRY_PACKAGES,
+    // For specs that make more widget packages (widgets.spec.js: a .zip,
+    // a folder, a newer registry version).
+    wdef,
+    writePackage,
 };

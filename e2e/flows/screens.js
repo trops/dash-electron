@@ -12,6 +12,7 @@ const SCREENS = [
     "layout",
     "botsettings",
     "settings",
+    "widgets",
     "dashsettings",
     "addbot",
     "commandbar",
@@ -27,6 +28,7 @@ const SHARDS = [
     { name: "layout", screens: ["layout"] },
     { name: "botsettings", screens: ["botsettings"] },
     { name: "settings", screens: ["settings", "dashsettings", "addbot"] },
+    { name: "widgets", screens: ["widgets"] },
     {
         name: "bar-rail-jobs-team",
         screens: ["commandbar", "rail", "jobs", "teamsetup"],
