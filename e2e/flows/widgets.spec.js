@@ -404,7 +404,11 @@ test("SM-W7 Filters: Show, Packages, Providers, Events, Handlers narrow the list
 
     await set("Show", "mine");
     await expect(row(page, /^Release ?checklist/i)).toHaveCount(1);
-    for (const t of await texts()) expect(t).toContain("@ai-built/");
+    // Mine: the @ai-built packages, plus the draft (a draft has no package
+    // subtitle).
+    await expect(row(page, /^Deploy ?status/i)).toHaveCount(1);
+    for (const t of await texts())
+        if (!/^Deploy ?status/i.test(t)) expect(t).toContain("@ai-built/");
     await clear();
 
     await set("Packages", { label: "@trops/jira" });
@@ -563,10 +567,17 @@ test("SM-W12.2 Edit the code yourself: the Widget Builder opens with its code", 
     await expect(
         page.locator('[data-testid="widget-builder-modal"]')
     ).toBeAttached();
-    // The builder's header names the widget whose code it opened.
-    await expect(page.locator('[title="ReleaseChecklist"]')).toBeVisible({
-        timeout: 20000,
-    });
+    // The builder's header names the widget it's editing, and its Code tab
+    // shows that widget's source.
+    await expect(
+        page.getByText(/Release ?Checklist · editing the code/i)
+    ).toBeVisible({ timeout: 20000 });
+    await expect(
+        page.getByRole("button", { name: "ReleaseChecklist.js", exact: true })
+    ).toBeVisible();
+    await expect(
+        page.getByText("export default ReleaseChecklist;").first()
+    ).toBeVisible();
 });
 
 test("SM-W13.1 Preview runs by itself; Stop, Reload", async ({
