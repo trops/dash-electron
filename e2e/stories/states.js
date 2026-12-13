@@ -1,0 +1,341 @@
+/**
+ * Every DASH-326 screen map story (dash-react, "Screens/Screen map") and the
+ * app state it's compared with, on the seed fixture.
+ *
+ *   { story, screen, go, note, dataRegions, ticket }
+ *
+ * - `story`: the story's export name in ScreenMap.stories.js.
+ * - `screen`: the build ticket that redesigns it (DASH-329..345); its
+ *   stories turn blocking when that ticket starts (BLOCKING in
+ *   stories.spec.js).
+ * - `go(page)`: opens the closest app state from a freshly reloaded window.
+ *   It only opens things: never Run, Test, Start, Send, Save or a lead
+ *   suggestion (a story that shows one maps to the screen it's on, and
+ *   `note` says so). `opt(...)` steps may fail on today's app (the control
+ *   isn't built yet); the report lists them.
+ * - A story whose screen the app doesn't have yet uses the closest entry
+ *   point: the differences are the work, which is the correct result.
+ *
+ * A/B stories ("Call 1 A", "Call 1 B", …) are John's open calls: both are
+ * compared, and the build ticket follows the one he picks.
+ */
+const F = require("../flows/_flows");
+const S = require("../inventory/screens");
+
+const INBOX = "Inbox summary";
+const CF = "Code Factory";
+const screen = (name) => {
+    const s = S.SCREENS.find((x) => x.name === name);
+    if (!s) throw new Error(`no inventory screen "${name}"`);
+    return s.go;
+};
+// A step that may not exist on today's app: tried, and recorded if it
+// fails (opts is the per-state list the report prints).
+const opt = (what, fn) => async (page, skipped) => {
+    try {
+        await fn(page);
+    } catch (e) {
+        skipped.push(`${what}: ${String(e.message).split("\n")[0]}`);
+    }
+};
+const seq =
+    (...steps) =>
+    async (page, skipped) => {
+        for (const s of steps) await s(page, skipped);
+    };
+const clickText = (text) => (page) =>
+    S.click(page.getByText(text, { exact: true }));
+const clickButton = (name) => (page) =>
+    S.click(page.getByRole("button", { name }));
+
+// Words that come from real data or a model run: compared for presence only.
+const DATA = {
+    jobs: {
+        name: "jobs",
+        mock: [/^#\d+/, /^Job #\d+/],
+        app: [/^#\d+/, /^Job #\d+/],
+    },
+    ai: {
+        name: "AI: lead and bot writing",
+        mock: [/^Planner suggests/, /^Suggested/],
+        app: [/^Planner suggests/, /^Suggested/],
+    },
+};
+
+const STATES = [
+    // ---- 1. Dashboard
+    { story: "Dashboard", ticket: "DASH-329", go: screen("dashboard") },
+    {
+        story: "LeadOpen",
+        ticket: "DASH-330",
+        go: screen("rail/lead"),
+        dataRegions: [DATA.ai],
+    },
+    {
+        story: "NewDashboardLeadRunning",
+        ticket: "DASH-330",
+        go: (p) => S.railTab(p, "Running", INBOX),
+    },
+    {
+        story: "WidgetSettingsCall3A",
+        ticket: "DASH-332",
+        go: screen("dashboard/widget-sheet"),
+        note: "Open call 3. The fixture's Inbox summary has no summary widget yet; compared with a built-in widget's settings sheet.",
+    },
+    {
+        story: "WidgetSettingsCall3B",
+        ticket: "DASH-332",
+        go: screen("dashboard/widget-sheet"),
+        note: "Open call 3 (B). Same app state as 3 A.",
+    },
+    {
+        story: "NewDashboard",
+        ticket: "DASH-329",
+        go: (p) => F.home(p, INBOX),
+    },
+    // ---- 2. Layout editor
+    { story: "LayoutEditor", ticket: "DASH-331", go: screen("layout/edit") },
+    // ---- 3. Dashboard settings
+    {
+        story: "DashboardSettingsGeneral",
+        ticket: "DASH-333",
+        go: (p) => S.dashSettings(p, null, CF),
+        note: "The app has no General page: its first page is compared.",
+    },
+    {
+        story: "DashboardSettingsTeamCall1A",
+        ticket: "DASH-334",
+        go: (p) => S.dashSettings(p, "Bots", CF),
+        note: "Open call 1 (A).",
+    },
+    {
+        story: "DashboardSettingsTeamCall1B",
+        ticket: "DASH-334",
+        go: (p) => S.dashSettings(p, "Bots", CF),
+        note: "Open call 1 (B).",
+    },
+    {
+        story: "TeamAddToTeam",
+        ticket: "DASH-334",
+        go: seq(
+            (p) => S.dashSettings(p, "Bots", CF),
+            opt("+ Add bot", clickButton(/Add bot/))
+        ),
+    },
+    {
+        story: "DashboardSettingsConnections",
+        ticket: "DASH-335",
+        go: (p) => S.dashSettings(p, "Providers", CF),
+        note: "The app's Providers page is what Connections replaces.",
+    },
+    {
+        story: "ConnectionsLlmConnector",
+        ticket: "DASH-335",
+        go: (p) => S.dashSettings(p, "Providers", INBOX),
+    },
+    {
+        story: "ConnectionsLlmOnApiKey",
+        ticket: "DASH-335",
+        go: (p) => S.dashSettings(p, "Providers", INBOX),
+        note: "The story's AI models are on an API key; the fixture's aren't, so the app shows its default.",
+    },
+    {
+        story: "DashboardSettingsWiring",
+        ticket: "DASH-333",
+        go: (p) => S.dashSettings(p, "Listeners", CF),
+        note: "The app's Listeners page is what Wiring replaces.",
+    },
+    // ---- 4. Workflow
+    { story: "Workflow", ticket: "DASH-336", go: screen("workflow") },
+    {
+        story: "WorkflowCall1B",
+        ticket: "DASH-336",
+        go: screen("workflow"),
+        note: "Open call 1 (B).",
+    },
+    {
+        story: "WorkflowBotStep",
+        ticket: "DASH-336",
+        go: (p) => S.botPage(p, null),
+    },
+    { story: "BotWindow", ticket: "DASH-338", go: (p) => S.botPage(p, null) },
+    {
+        story: "TestCall5",
+        ticket: "DASH-337",
+        go: screen("workflow"),
+        note: "Open call 5. Test is never pressed (it runs bots): the workflow screen is compared.",
+    },
+    // ---- The simple task: a new dashboard's first workflow
+    {
+        story: "EmptyWorkflow",
+        ticket: "DASH-337",
+        go: (p) => F.openWorkflow(p, INBOX),
+    },
+    {
+        story: "NewBotStep",
+        ticket: "DASH-337",
+        go: seq(
+            (p) => F.openWorkflow(p, INBOX),
+            opt("Add a step at the end", clickButton("Add a step at the end")),
+            opt("A bot does work", (p) =>
+                S.click(p.getByRole("menuitem", { name: "A bot does work" }))
+            )
+        ),
+    },
+    {
+        story: "NewBot",
+        ticket: "DASH-337",
+        go: screen("addbot/Name and SOUL.md"),
+        note: "The story makes the bot from the new step; the app's New bot window (team bar + Add bot) is compared.",
+    },
+    {
+        story: "SimpleTaskDone",
+        ticket: "DASH-337",
+        go: seq(
+            (p) => F.openWorkflow(p, INBOX),
+            opt("the workflow's end", (p) =>
+                S.click(p.locator('[data-testid="workflow-end"]'))
+            )
+        ),
+        note: "The fixture's Inbox summary has no steps yet, so its workflow is empty.",
+    },
+    // ---- 5. Jobs
+    {
+        story: "Jobs",
+        ticket: "DASH-339",
+        go: screen("jobs/sheet"),
+        dataRegions: [DATA.jobs, DATA.ai],
+        note: "Jobs is its own screen in the story (call 2); the app opens a job from the rail's History.",
+    },
+    // ---- App Settings
+    {
+        story: "BotsAndTeamsCall4A",
+        ticket: "DASH-340",
+        go: screen("settings/Bots & teams"),
+        note: "Open call 4 (A).",
+    },
+    {
+        story: "BotsAndTeamsAppBot",
+        ticket: "DASH-340",
+        go: seq(
+            screen("settings/Bots & teams"),
+            opt("Builder", clickText("Builder"))
+        ),
+    },
+    {
+        story: "LeadWindow",
+        ticket: "DASH-340",
+        go: seq(
+            screen("settings/Bots & teams"),
+            opt("Planner (Code Factory's lead)", clickText("Planner"))
+        ),
+    },
+    {
+        story: "BotsAndTeamsCall4B",
+        ticket: "DASH-340",
+        go: screen("settings/Bots & teams"),
+        note: "Open call 4 (B).",
+    },
+    {
+        story: "SettingsProviders",
+        ticket: "DASH-342",
+        go: screen("settings/Providers & tools"),
+    },
+    {
+        story: "SettingsProviderGithub",
+        ticket: "DASH-342",
+        go: seq(
+            screen("settings/Providers & tools"),
+            opt("trops", clickText("trops"))
+        ),
+    },
+    {
+        story: "SettingsProviderNeedsSetup",
+        ticket: "DASH-342",
+        go: seq(
+            screen("settings/Providers & tools"),
+            opt("Algolia", clickText("Algolia"))
+        ),
+    },
+    {
+        story: "SettingsProviderLlmConnector",
+        ticket: "DASH-342",
+        go: seq(
+            screen("settings/Providers & tools"),
+            opt("Gmail (Claude)", clickText("Gmail (Claude)"))
+        ),
+    },
+    {
+        story: "SettingsNewProvider",
+        ticket: "DASH-342",
+        go: seq(
+            screen("settings/Providers & tools"),
+            opt("New provider", clickButton(/^(\+ )?(New|Add)/))
+        ),
+    },
+    {
+        story: "SettingsAiModels",
+        ticket: "DASH-343",
+        go: screen("settings/AI models"),
+    },
+    {
+        story: "SettingsAiModelsApiKey",
+        ticket: "DASH-343",
+        go: screen("settings/AI models"),
+        note: "The fixture's AI models aren't on an API key; the app shows its default.",
+    },
+    {
+        story: "SettingsSkills",
+        ticket: "DASH-344",
+        go: screen("settings/Skills"),
+    },
+    {
+        story: "SettingsSkillFromBot",
+        ticket: "DASH-344",
+        go: seq(
+            screen("settings/Skills"),
+            opt("From a bot", clickButton(/From a bot/))
+        ),
+    },
+    {
+        story: "SettingsWidgets",
+        ticket: "DASH-345",
+        go: screen("settings/Widgets"),
+    },
+    {
+        story: "SettingsWidgetPage",
+        ticket: "DASH-345",
+        go: seq(
+            screen("settings/Widgets"),
+            opt("Open tickets", clickText("Open tickets"))
+        ),
+    },
+    {
+        story: "SettingsWidgetRegistry",
+        ticket: "DASH-345",
+        go: seq(
+            screen("settings/Widgets"),
+            opt("Browse registry", clickButton(/Browse registry/))
+        ),
+    },
+    // ---- One bot on many teams
+    {
+        story: "BotUsedIn",
+        ticket: "DASH-338",
+        go: screen("botsettings/Used in"),
+    },
+    {
+        story: "BotUnsavedChange",
+        ticket: "DASH-338",
+        go: (p) => S.botPage(p, null),
+        note: "The unsaved change isn't made (nothing is typed or saved): the bot window is compared.",
+    },
+    {
+        story: "FolderClashOption",
+        ticket: "DASH-330",
+        go: screen("rail/inbox"),
+        dataRegions: [DATA.ai],
+    },
+];
+
+module.exports = { STATES };

@@ -393,6 +393,17 @@ Script: `scripts/exportDashboards.js`. Requires extracting headless-callable log
 -   **Web-based (non-Electron) dashboard support** -- Separate initiative tracked in README
 -   **Cross-repo documentation sync tooling** -- Mitigated by hub-and-spoke doc architecture
 
+## UI checks in CI: action flows, nothing removed, stories (DASH-328)
+
+Every Dash UI change is checked in GitHub Actions (Linux, xvfb), never on a developer's computer:
+
+-   **Action flows** (`e2e/flows`, `npm run test:flows`): every user action on every screen, on the seed fixture, its saved result read back. `e2e/flows/ACTIONS.md` lists them.
+-   **Nothing removed** (`e2e/inventory`, `npm run test:inventory`): every visible control per screen, compared with `baseline.json`; a removal needs a line in `approved-removals.txt`.
+-   **Story check** (`e2e/stories`, `npm run test:stories`): each DASH-326 screen map story (dash-react's static Storybook, `Screens/Screen map`) next to the same state of the app, both 1440×900. It lists what's missing, extra, moved, resized or styled differently and draws them side by side (the `stories` artifact). Words from real data or written by a bot or lead count for presence only.
+    -   AC1: every story has an app state in `e2e/stories/states.js`, with its build ticket.
+    -   AC2: report only, except for the build tickets in `stories.blocking.json`: their stories must have 0 differences, or each one approved by John in `stories.approved.txt`.
+    -   AC3: a story that doesn't render fails the run (the check itself is broken).
+
 ---
 
 ## Revision History
@@ -402,3 +413,4 @@ Script: `scripts/exportDashboards.js`. Requires extracting headless-callable log
 | 1.0     | 2026-03-25 | Core Team | Initial draft -- Phase 1 documentation, Phase 2-3 tooling user stories                                                                                                                                      |
 | 1.1     | 2026-03-25 | Core Team | Phase 2 implemented -- themeize CLI, shared auth module, publishThemes --from-file                                                                                                                          |
 | 1.2     | 2026-10-22 | Core Team | Consolidation Phase 5: Wizard, Discover tab and Settings › Widgets / Dashboards / Themes marked superseded by Create's no-AI starts, the Widgets page and the Themes page; theme ZIP install noted as a gap |
+| 1.3     | 2026-12-12 | Core Team | UI checks in CI: the story check against the DASH-326 screen map stories (DASH-328), beside the action flows and the nothing-removed inventory                                                              |

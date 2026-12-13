@@ -67,3 +67,4 @@ token.json
 /e2e/flows/report/
 /e2e/inventory/current.json
 /e2e/inventory/report/
+/e2e/stories/report/

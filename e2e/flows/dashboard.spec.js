@@ -349,7 +349,14 @@ test("DV22 Gallery › Bots › Add <bot> puts it on this team", async ({
         !(await add.isVisible().catch(() => false)),
         "no bot from another dashboard to add"
     );
-    const label = (await add.innerText()).replace(/^Add\s+/, "").trim();
+    // The bot's name is in the button's accessible name ("Add Docs
+    // helper"); its visible text can be just "Add".
+    const label = (
+        (await add.getAttribute("aria-label")) || (await add.innerText())
+    )
+        .replace(/^Add\s+/, "")
+        .trim();
+    expect(label, "the Add button names its bot").not.toBe("");
     await add.click();
     await until(
         async () =>

@@ -15,12 +15,7 @@ async function open(page) {
     await expect(modal(page)).toBeVisible();
 }
 async function fillAndTest(page, name) {
-    await modal(page)
-        .getByRole("textbox", { name: "Name", exact: true })
-        .fill(name);
-    await modal(page)
-        .getByRole("textbox", { name: "SOUL.md" })
-        .fill("Made by the flow suite.");
+    await F.fillNameAndSoul(modal(page), name, "Made by the flow suite.");
     // Leave the field so the form takes the text before testing.
     await modal(page).getByRole("textbox", { name: "SOUL.md" }).press("Tab");
     await modal(page)
