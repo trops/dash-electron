@@ -10,12 +10,14 @@ const { test, expect, FX, until } = F;
 const win = (page) => page.locator('[data-testid="bot-page"]');
 async function open(page, name = "Coder", item = null) {
     await F.openWorkflow(page);
-    await page
-        .locator('[data-testid="workflow-step"]')
-        .filter({ hasText: new RegExp(`^\\s*\\d+\\s*${name}\\s*$`) })
-        .first()
-        .click();
-    await expect(win(page)).toBeVisible();
+    // A click shows the Step panel; Edit bot opens the window.
+    await F.openStepBot(
+        page,
+        page
+            .locator('[data-testid="workflow-step"]')
+            .filter({ hasText: new RegExp(`^\\s*\\d+\\s*${name}\\s*$`) })
+            .first()
+    );
     if (item)
         await win(page)
             .getByRole("button", { name: item, exact: true })

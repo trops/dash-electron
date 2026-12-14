@@ -76,6 +76,10 @@ test("DV3 Header Pop out opens the dashboard in its own window", async ({
 
 // ---- team strip ----
 test("DV5 Running count opens Jobs or the team", async ({ app: { page } }) => {
+    F.core.before(
+        "workflow-path",
+        "the team bar has only Workflow and Jobs (DASH-329)"
+    );
     await F.home(page);
     const r = page.locator('[data-testid="team-running"]');
     test.skip(
@@ -86,6 +90,10 @@ test("DV5 Running count opens Jobs or the team", async ({ app: { page } }) => {
 });
 
 test("DV6 Attention badge opens that bot", async ({ app: { page } }) => {
+    F.core.before(
+        "workflow-path",
+        "the team bar has only Workflow and Jobs (DASH-329)"
+    );
     await F.home(page);
     const a = page.locator('[data-testid="team-attention"]');
     test.skip(
@@ -97,6 +105,10 @@ test("DV6 Attention badge opens that bot", async ({ app: { page } }) => {
 });
 
 test("DV7 Run now starts the team's first bot", async ({ app }) => {
+    F.core.before(
+        "workflow-path",
+        "the team bar has only Workflow and Jobs (DASH-329)"
+    );
     const { page } = app;
     await F.home(page);
     await strip(page)
@@ -116,6 +128,10 @@ test("DV7 Run now starts the team's first bot", async ({ app }) => {
 });
 
 test("DV8 Pause pauses every bot of the team", async ({ app: { page } }) => {
+    F.core.before(
+        "workflow-path",
+        "the team bar has only Workflow and Jobs (DASH-329)"
+    );
     await F.home(page);
     await strip(page)
         .getByRole("button", { name: "Pause", exact: true })
@@ -131,6 +147,10 @@ test("DV8 Pause pauses every bot of the team", async ({ app: { page } }) => {
 });
 
 test("DV8b Resume un-pauses the team", async ({ app: { page } }) => {
+    F.core.before(
+        "workflow-path",
+        "the team bar has only Workflow and Jobs (DASH-329)"
+    );
     await F.home(page);
     await strip(page)
         .getByRole("button", { name: "Pause", exact: true })
@@ -149,6 +169,10 @@ test("DV8b Resume un-pauses the team", async ({ app: { page } }) => {
 });
 
 test("DV9 Stop asks, then stops the team's work", async ({ app: { page } }) => {
+    F.core.before(
+        "workflow-path",
+        "the team bar has only Workflow and Jobs (DASH-329)"
+    );
     await F.home(page);
     const b = strip(page).getByRole("button", { name: "Stop", exact: true });
     await expect(b).toBeVisible();
@@ -159,6 +183,10 @@ test("DV9 Stop asks, then stops the team's work", async ({ app: { page } }) => {
 });
 
 test("DV10 Test starts a self-test job", async ({ app: { page } }) => {
+    F.core.before(
+        "workflow-path",
+        "the team bar has only Workflow and Jobs (DASH-329)"
+    );
     await F.home(page);
     const before = ((await F.api(page, "bots.listJobs", FX.cf)) || []).length;
     await strip(page)
@@ -173,9 +201,70 @@ test("DV10 Test starts a self-test job", async ({ app: { page } }) => {
 });
 
 test("DV12 + Add bot opens Add bot", async ({ app: { page } }) => {
+    F.core.before(
+        "workflow-path",
+        "the team bar has only Workflow and Jobs (DASH-329)"
+    );
     await F.home(page);
     await strip(page).getByRole("button", { name: "+ Add bot" }).click();
     await expect(page.locator('[data-testid="new-bot-modal"]')).toBeVisible();
+});
+
+test("DV25 The team bar: labels, then Workflow and Jobs only", async ({
+    app: { page },
+}) => {
+    F.core.need("workflow-path", "the team bar (DASH-329)");
+    await F.home(page);
+    const bar = strip(page);
+    await expect(bar.getByTestId("team-name")).toHaveText(
+        "Code Factory team · 6 bots"
+    );
+    await expect(bar.getByTestId("team-state")).toHaveText("On");
+    expect(
+        (await bar.getByRole("button").allInnerTexts()).map((t) =>
+            t
+                .replace(/\s+/g, " ")
+                .trim()
+                .replace(/ \d+ (running|needs? you).*$/, "")
+        )
+    ).toEqual(["Workflow", "Jobs"]);
+    for (const name of ["Run now", "Stop", "Test", "+ Add bot"])
+        await expect(bar.getByRole("button", { name })).toHaveCount(0);
+});
+
+test("SM-D1 Jobs opens this dashboard's Jobs, with its counts", async ({
+    app: { page },
+}) => {
+    F.core.need("workflow-path", "Jobs on the team bar (DASH-329)");
+    await F.home(page);
+    const jobs = (await F.api(page, "bots.listJobs", FX.cf)) || [];
+    const running = jobs.filter((j) => j.status === "running").length;
+    const label = page.locator('[data-testid="team-jobs"]');
+    if (running) await expect(label).toContainText(`${running} running`);
+    else await expect(label).not.toContainText("running");
+    await strip(page).getByRole("button", { name: /^Jobs/ }).click();
+    await expect(page.getByText("Jobs", { exact: true }).first()).toBeVisible();
+    await expect(
+        page.getByRole("button", { name: "Back to Code Factory" })
+    ).toBeVisible();
+});
+
+test("SM-D2a A lead-only team's bar: just its lead, No workflow yet, Off", async ({
+    app: { page },
+}) => {
+    F.core.need("workflow-path", "the team bar on every dashboard (DASH-329)");
+    await F.home(page, "Probe");
+    await expect(strip(page).getByTestId("team-name")).toHaveText(
+        "Probe team · just its lead"
+    );
+    await expect(strip(page).getByTestId("team-next-run")).toHaveText(
+        "No workflow yet"
+    );
+    await expect(strip(page).getByTestId("team-state")).toHaveText("Off");
+    await strip(page)
+        .getByRole("button", { name: "Workflow", exact: true })
+        .click();
+    await expect(page.locator('[data-testid="workflow-view"]')).toBeVisible();
 });
 
 // ---- widget ⋯ ----
@@ -425,6 +514,13 @@ test("SB4 Settings opens Settings", async ({ app: { page } }) => {
     await expect(
         page.locator('nav[aria-label="Settings sections"]')
     ).toBeVisible();
+});
+
+test("SB4b Settings shows its gear", async ({ app: { page } }) => {
+    F.core.need("workflow-path", "the Settings gear (DASH-329)");
+    await F.home(page);
+    const s = page.getByRole("button", { name: /^Settings/ }).first();
+    await expect(s.locator("svg")).toHaveCount(1);
 });
 
 test("SB5 Collapse and expand the sidebar", async ({ app: { page } }) => {

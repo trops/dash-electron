@@ -6,12 +6,27 @@ const F = require("./_flows");
 const { test, expect, FX, until } = F;
 
 const modal = (page) => page.locator('[data-testid="new-bot-modal"]');
+// + Add bot left the dashboard (DASH-329): a user adds a bot with the
+// Workflow's + › A bot does work › make a new one (the bot lands at that
+// step on Create bot). CB2 (the command bar) still opens it over the
+// dashboard.
 async function open(page) {
-    await F.home(page);
-    await page
-        .locator('[data-testid="team-strip"]')
-        .getByRole("button", { name: "+ Add bot" })
-        .click();
+    if (F.core.has("workflow-path")) {
+        await F.openWorkflow(page);
+        await page
+            .getByRole("button", { name: "Add a step at the end", exact: true })
+            .click();
+        await page
+            .getByRole("menuitem", { name: "A bot does work", exact: true })
+            .click();
+        await page.getByRole("button", { name: "make a new one" }).click();
+    } else {
+        await F.home(page);
+        await page
+            .locator('[data-testid="team-strip"]')
+            .getByRole("button", { name: "+ Add bot" })
+            .click();
+    }
     await expect(modal(page)).toBeVisible();
 }
 async function fillAndTest(page, name) {
@@ -26,7 +41,7 @@ async function fillAndTest(page, name) {
     ).toBeEnabled({ timeout: 30000 });
 }
 
-test("AB1 + Add bot opens Add bot", async ({ app: { page } }) => {
+test("AB1 make a new one opens Add bot", async ({ app: { page } }) => {
     await open(page);
 });
 
@@ -84,6 +99,13 @@ test("AB4 Test, then Create bot", async ({ app }) => {
         page.locator('[data-testid="bot-page"]'),
         "its window opens"
     ).toBeVisible();
+    if (F.core.has("workflow-path"))
+        await expect(
+            page
+                .locator('[data-testid="workflow-step"]')
+                .filter({ hasText: "Flow Bot" }),
+            "the new bot is a step where make a new one was picked"
+        ).toHaveCount(1);
 });
 
 test("AB5 Show its results on the dashboard", async ({ app: { page } }) => {
