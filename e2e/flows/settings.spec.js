@@ -76,24 +76,6 @@ test("S3 Back closes Settings", async ({ app: { page } }) => {
     await expect(nav(page)).toBeHidden();
 });
 
-test("S4 Widgets › Add to Code Factory", async ({ app: { page } }) => {
-    await open(page, "Widgets");
-    await page
-        .getByRole("button", { name: /^Add to Code Factory/ })
-        .first()
-        .click();
-    const cfg = page.locator('[data-testid="add-configure"]');
-    await expect(cfg).toBeVisible();
-    await cfg.getByRole("button", { name: /^Add to Code Factory/ }).click();
-    await until(
-        async () =>
-            F.allItems(await F.workspace(page, FX.cf)).some(
-                (i) => i.type === "widget"
-            ),
-        "a widget on Code Factory"
-    );
-});
-
 test("S5 Widgets › Build a widget › Build it by hand", async ({
     app: { page },
 }) => {

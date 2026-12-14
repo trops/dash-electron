@@ -23,7 +23,11 @@ const SHOTS = path.join(__dirname, "report");
 const VIEW = { width: 1440, height: 900 };
 
 const test = base.test.extend({
-    app: async ({}, use, testInfo) => {
+    // More env for the app, for a spec's own stand-ins (widgets.spec.js:
+    // the mock registry). Override it in the spec with
+    // `F.test.extend({ appEnv: async ({}, use) => use({ ... }) })`.
+    appEnv: [{}, { option: true }],
+    app: async ({ appEnv }, use, testInfo) => {
         const { electronApp, window, tempUserData } = await launchApp({
             hermetic: true,
             seedUserData: seedFixture,
@@ -32,6 +36,7 @@ const test = base.test.extend({
                 // Nothing listens here: an API-key run fails instead of
                 // reaching Anthropic.
                 ANTHROPIC_BASE_URL: "http://127.0.0.1:9",
+                ...appEnv,
             },
         });
         await electronApp
@@ -191,6 +196,12 @@ const FEATURES = {
     // dash-core #1133 (fix list #10): no "+ Add bot" in the Workflow header.
     "no-workflow-add-bot": () =>
         !coreFile("dist/index.js").includes('title: "+ Add bot"'),
+    // dash-core #1137 (DASH-345): Settings › Widgets is one app-wide list
+    // with a worded Install menu (From a .zip file…, From a folder…).
+    "widgets-one-list": () =>
+        coreFile("dist/index.js").includes(
+            "Install a widget from a file or a folder"
+        ),
 };
 const core = {
     get version() {

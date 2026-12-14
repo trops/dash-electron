@@ -27,3 +27,27 @@ botsettings/* :: button · + Add bot :: fix list #10
 # Spending cap: the $5 / $20 a month presets became No cap or an amount a
 # day, week or month (dash-core #1134).
 botsettings/Spending :: button · $N a month :: DASH-324
+
+# Settings › Widgets is one app-wide list (dash-core #1137): Add to <dashboard>
+# goes (item 51), the ⋯ "More ways to add a widget" became the worded
+# Install menu (45), and a row opens its widget, not its package (47), so
+# "<Name>: open its package" is now "Open <Name>". Controls are matched
+# exactly (no * in the control part), so each row is listed.
+settings/Widgets :: button · Add to Code Factory :: DASH-345
+settings/Widgets :: button · More ways to add a widget :: DASH-345
+settings/Widgets :: button · Bot activity: open its package :: DASH-345
+settings/Widgets :: button · Bot results: open its package :: DASH-345
+settings/Widgets :: button · ChannelDigest: open its package :: DASH-345
+settings/Widgets :: button · DeployStatus: open its package :: DASH-345
+settings/Widgets :: button · FsProbeNFilm: open its package :: DASH-345
+settings/Widgets :: button · FsProbeNRead: open its package :: DASH-345
+settings/Widgets :: button · FsProbeNText: open its package :: DASH-345
+settings/Widgets :: button · Job run: open its package :: DASH-345
+settings/Widgets :: button · OpenTickets: open its package :: DASH-345
+settings/Widgets :: button · PullRequests: open its package :: DASH-345
+settings/Widgets :: button · ReleaseChecklist: open its package :: DASH-345
+settings/Widgets :: button · SprintBurndown: open its package :: DASH-345
+settings/Widgets :: button · Start a job: open its package :: DASH-345
+settings/Widgets :: button · Talk to a bot: open its package :: DASH-345
+settings/Widgets :: button · Team: open its package :: DASH-345
+settings/Widgets :: button · TicketDetail: open its package :: DASH-345
