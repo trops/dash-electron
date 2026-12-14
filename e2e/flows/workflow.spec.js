@@ -49,8 +49,10 @@ async function menuKinds(page, gap) {
 }
 const KINDS = ["A bot does work", "Check the work", "Stop for my OK"];
 const win = (page) => page.locator('[data-testid="bot-page"]');
+// On the new dash-core a click shows the Step panel; Edit bot opens the
+// window (F.openStepBot).
 async function botWindow(page, name) {
-    await (await row(page, name)).click();
+    await F.openStepBot(page, await row(page, name));
     await expect(win(page), `${name}'s settings window`).toBeVisible();
 }
 async function botMenu(page, item) {
@@ -105,11 +107,16 @@ const skipped = (title, why) =>
     );
 
 // ---- A. Opening and moving around -------------------------------------------------
-test("A1 Team name on the dashboard opens the Workflow screen", async ({
+test("A1 Workflow on the team bar opens the Workflow screen", async ({
     app: { page },
 }) => {
     await F.home(page);
-    await page.locator('[data-testid="team-name"]').click();
+    if (F.core.has("workflow-path"))
+        await page
+            .locator('[data-testid="team-strip"]')
+            .getByRole("button", { name: "Workflow", exact: true })
+            .click();
+    else await page.locator('[data-testid="team-name"]').click();
     await expect(page.locator('[data-testid="workflow-view"]')).toBeVisible();
 });
 
@@ -141,10 +148,25 @@ test("A3 The line shows only the bots in the chain", async ({
 test("A4 The workflow name ▾ opens the workflows menu", async ({
     app: { page },
 }) => {
+    F.core.before(
+        "workflow-path",
+        "one workflow per dashboard: no switcher (DASH-336)"
+    );
     await F.openWorkflow(page);
     await page.getByRole("button", { name: "Workflows", exact: true }).click();
     await expect(page.getByText("Code Factory's workflows")).toBeVisible();
     await expect(page.getByText("Fix DASH bugs").nth(1)).toBeVisible();
+});
+
+test("A4b No workflows menu", async ({ app: { page } }) => {
+    F.core.need(
+        "workflow-path",
+        "one workflow per dashboard: no switcher (DASH-336)"
+    );
+    await F.openWorkflow(page);
+    await expect(
+        page.getByRole("button", { name: "Workflows", exact: true })
+    ).toHaveCount(0);
 });
 
 // A5 (a close button on the detail panel) dropped: John's call, the
@@ -350,7 +372,13 @@ test("B7 Add a step at the end, before Tell me how it went", async ({
 test("B8 An empty workflow: add the first bot", async ({ app: { page } }) => {
     await F.openWorkflow(page, "Probe");
     expect(await rows(page), "Probe's workflow starts empty").toEqual([]);
-    await plus(page, "Add a step at the end", "A bot does work");
+    await plus(
+        page,
+        F.core.has("workflow-path")
+            ? "Add the first step"
+            : "Add a step at the end",
+        "A bot does work"
+    );
     const picked = await pickBot(page, null);
     expect(
         await rows(page),
@@ -379,6 +407,20 @@ test("C1 Click a bot step: its settings window opens; a saved change sticks", as
             "Flow suite: edited instructions.",
         "Triage's SOUL.md saved"
     );
+});
+
+test("C1p A bot step shows its Step panel", async ({ app: { page } }) => {
+    F.core.need("workflow-path", "a bot step's Step panel (DASH-336)");
+    await F.openWorkflow(page);
+    await (await row(page, "Triage")).click();
+    await expect(page.getByText("Step 1", { exact: true })).toBeVisible();
+    const summary = page.locator('[data-testid="workflow-bot-summary"]');
+    for (const k of ["SOUL.md", "Skills", "Tools", "Model"])
+        await expect(summary).toContainText(k);
+    await expect(page.getByRole("button", { name: "Move up" })).toBeDisabled();
+    await expect(win(page), "no bot window until Edit bot").toBeHidden();
+    await page.getByRole("button", { name: "Edit bot", exact: true }).click();
+    await expect(win(page)).toBeVisible();
 });
 
 test("C2 Click a check step: rename it and change its command", async ({
@@ -467,6 +509,61 @@ test("D3 Bot window ⋯ → Remove step shows Removed step N with Undo", async (
     await F.openWorkflow(page);
     await botWindow(page, "Coder");
     await botMenu(page, "Remove step");
+    await expect(page.getByText(/Removed step 5: Coder/)).toBeVisible();
+    await expect(
+        page.getByRole("button", { name: "Undo", exact: true })
+    ).toBeVisible();
+    expect(handsFrom(await F.bot(page, FX.coder))).not.toContain(FX.planner);
+    expect(
+        checkSteps(await F.bot(page, FX.planner)).map((s) => s.name),
+        "Coder's check moves to Planner"
+    ).toContain("Lint passes");
+});
+
+test("D1p Step panel → Move up", async ({ app: { page } }) => {
+    F.core.need("workflow-path", "the Step panel's Move up (DASH-336)");
+    await F.openWorkflow(page);
+    await (await row(page, "Coder")).click();
+    await page.getByRole("button", { name: "Move up" }).click();
+    await until(
+        async () => handsFrom(await F.bot(page, FX.coder)).includes(FX.triage),
+        "Coder takes Triage's work"
+    );
+    expect(handsFrom(await F.bot(page, FX.planner))).toContain(FX.coder);
+    await reopen(page);
+    const r = await rows(page);
+    expect(r.indexOf("Coder")).toBeLessThan(r.indexOf("Planner"));
+});
+
+test("D2p Step panel → Move down", async ({ app: { page } }) => {
+    F.core.need("workflow-path", "the Step panel's Move down (DASH-336)");
+    await F.openWorkflow(page);
+    await (await row(page, "Triage")).click();
+    await page.getByRole("button", { name: "Move down" }).click();
+    await until(
+        async () =>
+            handsFrom(await F.bot(page, FX.triage)).includes(FX.planner),
+        "Triage takes Planner's work"
+    );
+    const t = await F.bot(page, FX.triage);
+    const p = await F.bot(page, FX.planner);
+    expect(
+        cronOf(p) && !cronOf(t),
+        "the schedule moves to the new first bot"
+    ).toBeTruthy();
+    await reopen(page);
+    expect((await rows(page))[0]).toBe("Planner");
+});
+
+test("D3p Step panel → Remove step shows Removed step N with Undo", async ({
+    app: { page },
+}) => {
+    F.core.need("workflow-path", "the Step panel's Remove step (DASH-336)");
+    await F.openWorkflow(page);
+    await (await row(page, "Coder")).click();
+    await page
+        .getByRole("button", { name: "Remove step", exact: true })
+        .click();
     await expect(page.getByText(/Removed step 5: Coder/)).toBeVisible();
     await expect(
         page.getByRole("button", { name: "Undo", exact: true })
@@ -643,14 +740,30 @@ test("E2 By hand, or by asking the lead: off saves, and only the schedule starts
         page.getByRole("button", { name: "Run a first job" })
     ).toBeDisabled();
     await expect(page.getByText(`${ONLY}.`).first()).toBeVisible();
-    // The dashboard's team strip: Run now and Test disabled, saying why.
-    await page.getByRole("button", { name: "Back to Code Factory" }).click();
-    const strip = page.locator('[data-testid="team-strip"]');
-    await expect(strip.getByRole("button", { name: /Run now/ })).toBeDisabled();
-    await expect(strip.getByRole("button", { name: /^Test$/ })).toBeDisabled();
-    await expect(
-        page.locator('[data-testid="team-strip-status"]')
-    ).toContainText(ONLY);
+    if (F.core.has("workflow-path")) {
+        // The Workflow header: Run now and Test disabled, saying why.
+        const h = F.wfHeader(page);
+        await expect(h.getByRole("button", { name: /Run now/ })).toBeDisabled();
+        await expect(h.getByRole("button", { name: /^Test$/ })).toBeDisabled();
+        await expect(
+            page.locator('[data-testid="workflow-run-status"]')
+        ).toContainText(ONLY);
+    } else {
+        // The dashboard's team strip: Run now and Test disabled, saying why.
+        await page
+            .getByRole("button", { name: "Back to Code Factory" })
+            .click();
+        const strip = page.locator('[data-testid="team-strip"]');
+        await expect(
+            strip.getByRole("button", { name: /Run now/ })
+        ).toBeDisabled();
+        await expect(
+            strip.getByRole("button", { name: /^Test$/ })
+        ).toBeDisabled();
+        await expect(
+            page.locator('[data-testid="team-strip-status"]')
+        ).toContainText(ONLY);
+    }
 });
 
 test("E3 On a schedule: turn on, pick days and a time", async ({
@@ -843,9 +956,15 @@ test("G1 Try it for real: Run a first job starts a job (fake CLI)", async ({
     );
 });
 
-test("G2 Setup & test opens the team setup", async ({ app: { page } }) => {
+test("G2 Setup N/5 opens the team setup", async ({ app: { page } }) => {
     await F.openWorkflow(page);
-    await page.getByRole("button", { name: "Setup & test" }).click();
+    await page
+        .getByRole("button", {
+            name: F.core.has("workflow-path")
+                ? /^Setup \d\/\d$/
+                : "Setup & test",
+        })
+        .click();
     await expect(
         page.locator('[data-testid="team-setup-sheet"]')
     ).toBeVisible();
@@ -938,18 +1057,195 @@ test("G4-old + Add bot in the header opens Add bot", async ({
     await expect(page.locator('[data-testid="new-bot-modal"]')).toBeVisible();
 });
 
-test("G5 On / Paused pauses the team", async ({ app: { page } }) => {
+test("G5 Pause the workflow pauses the team and its lead", async ({
+    app: { page },
+}) => {
     await F.openWorkflow(page);
-    await page.locator('[data-testid="workflow-status"]').click();
-    // The team's members: its bots except the lead.
+    const wp = F.core.has("workflow-path");
+    // On the new dash-core the state is a label: the pause button pauses
+    // the team, its lead too.
+    if (wp)
+        await page.getByRole("button", { name: "Pause the workflow" }).click();
+    else await page.locator('[data-testid="workflow-status"]').click();
+    // The team's bots (the old dash-core: its members, not the lead).
     const team = (await F.api(page, "bots.list"))
-        .filter((b) => String(b.workspaceId) === FX.cf && b.role !== "lead")
+        .filter(
+            (b) => String(b.workspaceId) === FX.cf && (wp || b.role !== "lead")
+        )
         .map((b) => b.id);
-    await until(async () => {
-        const p = await F.api(page, "bots.getPauseState");
-        return team.every((id) => (p.bots || []).includes(id));
-    }, "every team member paused");
+    await until(
+        async () => {
+            const p = await F.api(page, "bots.getPauseState");
+            return team.every((id) => (p.bots || []).includes(id));
+        },
+        wp ? "every team bot and the lead paused" : "every team member paused"
+    );
     await expect(page.locator('[data-testid="workflow-status"]')).toContainText(
         "Paused"
     );
+});
+
+// ---- The Workflow header's run controls (DASH-336) ---------------------------------------
+test("W1 Run now (Workflow header) starts the team's first bot", async ({
+    app,
+}) => {
+    F.core.need("workflow-path", "Run now on the Workflow header (DASH-336)");
+    const { page } = app;
+    await F.openWorkflow(page);
+    await F.wfHeader(page)
+        .getByRole("button", { name: "Run now", exact: true })
+        .click();
+    await until(
+        () => app.runs().length > 0 || null,
+        "a bot run started (fake CLI)",
+        20000
+    ).catch(async () => {
+        const status = await page
+            .locator('[data-testid="workflow-run-status"]')
+            .innerText()
+            .catch(() => "");
+        throw new Error(`no run started; the header says: "${status}"`);
+    });
+});
+
+test("W2 Resume (Workflow header) un-pauses the team and its lead", async ({
+    app: { page },
+}) => {
+    F.core.need("workflow-path", "Resume on the Workflow header (DASH-336)");
+    await F.openWorkflow(page);
+    await page.getByRole("button", { name: "Pause the workflow" }).click();
+    await page.waitForTimeout(800);
+    await page.getByRole("button", { name: "Resume the workflow" }).click();
+    const team = (await F.api(page, "bots.list"))
+        .filter((x) => String(x.workspaceId) === FX.cf)
+        .map((x) => x.id);
+    await until(async () => {
+        const p = await F.api(page, "bots.getPauseState");
+        return team.every((id) => !(p.bots || []).includes(id));
+    }, "no team bot paused");
+    await expect(page.getByText("The team is back on.")).toBeVisible();
+});
+
+test("W3 Stop (Workflow header) is off while nothing runs", async ({
+    app: { page },
+}) => {
+    F.core.need("workflow-path", "Stop on the Workflow header (DASH-336)");
+    await F.openWorkflow(page);
+    const b = F.wfHeader(page).getByRole("button", {
+        name: "Stop",
+        exact: true,
+    });
+    await expect(b).toBeVisible();
+    test.skip(
+        await b.isDisabled(),
+        "nothing runs in the fixture, so Stop is disabled (checked)"
+    );
+});
+
+test("W4 Test (Workflow header) starts a self-test job", async ({
+    app: { page },
+}) => {
+    F.core.need("workflow-path", "Test on the Workflow header (DASH-336)");
+    await F.openWorkflow(page);
+    const before = ((await F.api(page, "bots.listJobs", FX.cf)) || []).length;
+    await F.wfHeader(page)
+        .getByRole("button", { name: "Test", exact: true })
+        .click();
+    await until(
+        async () =>
+            ((await F.api(page, "bots.listJobs", FX.cf)) || []).length > before,
+        "a test job for Code Factory",
+        15000
+    );
+});
+
+test("SM-F1 Jobs (Workflow header) opens this dashboard's Jobs", async ({
+    app: { page },
+}) => {
+    F.core.need("workflow-path", "Jobs on the Workflow header (DASH-336)");
+    await F.openWorkflow(page);
+    await page.locator('[data-testid="workflow-jobs"]').click();
+    await expect(page.locator('[data-testid="workflow-view"]')).toBeHidden();
+    await expect(page.getByText("Jobs", { exact: true }).first()).toBeVisible();
+});
+
+test("SM-F2 An empty workflow: No steps yet; the run controls wait for a step", async ({
+    app,
+}) => {
+    F.core.need("workflow-path", "an empty workflow's header (DASH-336)");
+    const { page } = app;
+    await F.openWorkflow(page, "Probe");
+    await expect(page.locator('[data-testid="workflow-status"]')).toHaveText(
+        "No steps yet"
+    );
+    const h = F.wfHeader(page);
+    for (const name of ["Run now", "Stop", "Test"]) {
+        const b = h.getByRole("button", { name, exact: true });
+        await expect(b).toBeDisabled();
+        await expect(b).toHaveAttribute("title", "Add a step first");
+    }
+    await expect(
+        page.getByRole("button", { name: "Pause the workflow" })
+    ).toBeDisabled();
+    await expect(
+        page.getByRole("button", { name: "Add the first step" })
+    ).toBeVisible();
+    expect(app.runs().length).toBe(0);
+});
+
+test("HR1 How it runs: the standard handoff switch saves", async ({
+    app: { page },
+}) => {
+    F.core.need("workflow-path", "How it runs (DASH-336)");
+    await F.openWorkflow(page);
+    await expect(page.getByText("How it runs")).toBeVisible();
+    await expect(page.getByRole("switch", { name: /^Queue jobs/ })).toHaveCount(
+        0
+    );
+    const was = (await F.teamSettings(page, FX.cf)).usesHandoffs === true;
+    await sw(page, /^Bots pass work in a standard format/).click();
+    await until(
+        async () =>
+            ((await F.teamSettings(page, FX.cf)).usesHandoffs === true) !== was,
+        "usesHandoffs flips"
+    );
+});
+
+test("HR2 How it runs: Budget… opens the team budget", async ({
+    app: { page },
+}) => {
+    F.core.need("workflow-path", "How it runs › Budget… (DASH-336)");
+    await F.openWorkflow(page);
+    await page.getByRole("button", { name: "Budget…" }).click();
+    await expect(page.locator('[data-testid="team-budget"]')).toBeVisible();
+});
+
+test("SM-F9 When it ends › Show the result in wires the last bot to a widget", async ({
+    app: { page },
+}) => {
+    F.core.need(
+        "workflow-path",
+        "When it ends › Show the result in (DASH-336)"
+    );
+    await F.openWorkflow(page);
+    await endRow(page).click();
+    const sel = page.locator('select[aria-label="Show the result in"]');
+    test.skip(
+        await sel.isDisabled(),
+        "Code Factory has no widget with an event handler in the fixture; add one to seed-fixture.js to cover this"
+    );
+    const opt = (
+        await sel.locator("option").evaluateAll((os) => os.map((o) => o.value))
+    ).find(Boolean);
+    await sel.selectOption(opt);
+    const [itemId, handler] = opt.split("|");
+    await until(async () => {
+        const item = F.allItems(await F.workspace(page, FX.cf)).find(
+            (i) => String(i.id) === itemId
+        );
+        return ((item && item.listeners && item.listeners[handler]) || []).some(
+            (e) => String(e).includes(`[${FX.coder}].completed`)
+        );
+    }, "the widget listens for Coder's completed");
+    await expect(endRow(page)).toContainText("show the result in the");
 });

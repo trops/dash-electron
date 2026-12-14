@@ -202,6 +202,11 @@ const FEATURES = {
         coreFile("dist/index.js").includes(
             "Install a widget from a file or a folder"
         ),
+    // dash-core DASH-329/336: the team bar has Workflow and Jobs only; the
+    // run controls are on the Workflow header; a bot step shows its Step
+    // panel (Edit bot opens its window).
+    "workflow-path": () =>
+        coreFile("dist/index.js").includes('"workflow-run-status"'),
 };
 const core = {
     get version() {
@@ -258,21 +263,43 @@ async function reload(page) {
 }
 async function openWorkflow(page, name = "Code Factory") {
     await home(page, name);
-    const strip = page.locator('[data-testid="team-name"]');
-    if (
-        await strip
+    const bar = page.locator('[data-testid="team-strip"]');
+    if (core.has("workflow-path"))
+        await bar
+            .getByRole("button", { name: "Workflow", exact: true })
             .first()
-            .isVisible({ timeout: 2500 })
-            .catch(() => false)
-    )
-        await strip.first().click();
-    else await page.locator('[data-testid="header-team"]').first().click();
+            .click();
+    else {
+        const strip = page.locator('[data-testid="team-name"]');
+        if (
+            await strip
+                .first()
+                .isVisible({ timeout: 2500 })
+                .catch(() => false)
+        )
+            await strip.first().click();
+        else await page.locator('[data-testid="header-team"]').first().click();
+    }
     await expect(
         page.locator('[data-testid="workflow-view"]'),
         "the Workflow screen"
     ).toBeVisible();
     await page.waitForTimeout(500);
 }
+
+// A bot step's window: on the new dash-core a click shows its Step panel,
+// and Edit bot opens the window.
+async function openStepBot(page, stepLocator) {
+    await stepLocator.click();
+    if (core.has("workflow-path"))
+        await page
+            .getByRole("button", { name: "Edit bot", exact: true })
+            .click();
+    await expect(page.locator('[data-testid="bot-page"]')).toBeVisible();
+}
+// The Workflow header's run controls.
+const wfHeader = (page) =>
+    page.locator('[data-testid="workflow-view"] > div').first();
 
 /**
  * Add bot's Name and SOUL.md. The window moves the cursor to Name when it
@@ -313,4 +340,6 @@ module.exports = {
     home,
     reload,
     openWorkflow,
+    openStepBot,
+    wfHeader,
 };

@@ -1,17 +1,23 @@
 /**
- * Team setup sheet (from the team strip's Setup). See ACTIONS.md › Team setup.
+ * Team setup sheet (from the Workflow header's Setup N/5; on an older
+ * dash-core, the team strip's Setup). See ACTIONS.md › Team setup.
  */
 const F = require("./_flows");
 const { test, expect, FX, until } = F;
 
 const sheet = (page) => page.locator('[data-testid="team-setup-sheet"]');
 async function open(page) {
-    await F.home(page);
-    await page
-        .locator('[data-testid="team-strip"]')
-        .getByRole("button", { name: /Setup/ })
-        .first()
-        .click();
+    if (F.core.has("workflow-path")) {
+        await F.openWorkflow(page);
+        await page.getByRole("button", { name: /^Setup \d\/\d$/ }).click();
+    } else {
+        await F.home(page);
+        await page
+            .locator('[data-testid="team-strip"]')
+            .getByRole("button", { name: /Setup/ })
+            .first()
+            .click();
+    }
     await expect(sheet(page)).toBeVisible();
 }
 const values = async (page) =>
@@ -131,4 +137,7 @@ test("TS9 + Add trigger opens the Workflow", async ({ app: { page } }) => {
     await open(page);
     await sheet(page).getByRole("button", { name: "+ Add trigger" }).click();
     await expect(page.locator('[data-testid="workflow-view"]')).toBeVisible();
+    // Opened from the Workflow header, the Workflow is already showing:
+    // the sheet closes over it.
+    if (F.core.has("workflow-path")) await expect(sheet(page)).toBeHidden();
 });

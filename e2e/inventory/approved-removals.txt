@@ -51,3 +51,99 @@ settings/Widgets :: button · Start a job: open its package :: DASH-345
 settings/Widgets :: button · Talk to a bot: open its package :: DASH-345
 settings/Widgets :: button · Team: open its package :: DASH-345
 settings/Widgets :: button · TicketDetail: open its package :: DASH-345
+
+# DASH-329: the dashboard's team bar has only Workflow and Jobs. Run now,
+# Pause, Stop, Test, Setup and + Add bot moved to the Workflow header (or
+# left: + Add bot is the Workflow's + › make a new one); the team's name is
+# a label, not a button ("Open the team"). The bar shows behind most
+# screens, so each one that had them is listed (botsettings/* and workflow*
+# keep Run now / Pause: the bot window's).
+dashboard* :: button · Open the team :: DASH-329
+dashboard* :: button · Run now :: DASH-329
+dashboard* :: button · Pause :: DASH-329
+dashboard* :: button · Stop :: DASH-329
+dashboard* :: button · Test :: DASH-329
+dashboard* :: button · ● Setup N/N :: DASH-329
+dashboard* :: button · + Add bot :: DASH-329
+addbot/* :: button · Open the team :: DASH-329
+addbot/* :: button · Run now :: DASH-329
+addbot/* :: button · Pause :: DASH-329
+addbot/* :: button · Stop :: DASH-329
+addbot/* :: button · Test :: DASH-329
+addbot/* :: button · ● Setup N/N :: DASH-329
+addbot/* :: button · + Add bot :: DASH-329
+commandbar :: button · Open the team :: DASH-329
+commandbar :: button · Run now :: DASH-329
+commandbar :: button · Pause :: DASH-329
+commandbar :: button · Stop :: DASH-329
+commandbar :: button · Test :: DASH-329
+commandbar :: button · ● Setup N/N :: DASH-329
+commandbar :: button · + Add bot :: DASH-329
+dashsettings/* :: button · Open the team :: DASH-329
+dashsettings/* :: button · + Add bot :: DASH-329
+jobs/sheet :: button · Open the team :: DASH-329
+jobs/sheet :: button · Run now :: DASH-329
+jobs/sheet :: button · Pause :: DASH-329
+jobs/sheet :: button · Stop :: DASH-329
+jobs/sheet :: button · Test :: DASH-329
+jobs/sheet :: button · ● Setup N/N :: DASH-329
+jobs/sheet :: button · + Add bot :: DASH-329
+rail/* :: button · Open the team :: DASH-329
+rail/* :: button · Run now :: DASH-329
+rail/* :: button · Pause :: DASH-329
+rail/* :: button · Stop :: DASH-329
+rail/* :: button · Test :: DASH-329
+rail/* :: button · ● Setup N/N :: DASH-329
+rail/* :: button · + Add bot :: DASH-329
+settings/* :: button · Open the team :: DASH-329
+settings/* :: button · Run now :: DASH-329
+settings/* :: button · Pause :: DASH-329
+settings/* :: button · Stop :: DASH-329
+settings/* :: button · Test :: DASH-329
+settings/* :: button · ● Setup N/N :: DASH-329
+settings/* :: button · + Add bot :: DASH-329
+
+# DASH-336: one workflow per dashboard (no Workflows menu, item 8); "Setup &
+# test" is "Setup N/5" until DASH-337. The header shows behind the bot
+# window too.
+workflow* :: button · Workflows :: DASH-336
+botsettings/* :: button · Workflows :: DASH-336
+workflow/menu :: * :: DASH-336
+workflow* :: button · Setup & test :: DASH-336
+botsettings/* :: button · Setup & test :: DASH-336
+
+# DASH-336, call 1 B: with nothing picked the right panel is How it runs;
+# What starts a job opens from the start row (new screen workflow/start).
+# Behind the bot window the panel is now the bot's Step panel.
+workflow* :: switch · Queue jobs :: DASH-336
+workflow* :: switch · By hand, or by asking the lead :: DASH-336
+workflow* :: switch · On a schedule Weekdays at N:N :: DASH-336
+workflow* :: switch · An event is published :: DASH-336
+workflow* :: switch · After another workflow finishes :: DASH-336
+workflow* :: button · Monday :: DASH-336
+workflow* :: button · Tuesday :: DASH-336
+workflow* :: button · Wednesday :: DASH-336
+workflow* :: button · Thursday :: DASH-336
+workflow* :: button · Friday :: DASH-336
+workflow* :: button · Saturday :: DASH-336
+workflow* :: button · Sunday :: DASH-336
+workflow* :: button · N:N :: DASH-336
+workflow* :: input:text · Time :: DASH-336
+botsettings/* :: switch · Queue jobs :: DASH-336
+botsettings/* :: switch · By hand, or by asking the lead :: DASH-336
+botsettings/* :: switch · On a schedule Weekdays at N:N :: DASH-336
+botsettings/* :: switch · An event is published :: DASH-336
+botsettings/* :: switch · After another workflow finishes :: DASH-336
+botsettings/* :: button · Monday :: DASH-336
+botsettings/* :: button · Tuesday :: DASH-336
+botsettings/* :: button · Wednesday :: DASH-336
+botsettings/* :: button · Thursday :: DASH-336
+botsettings/* :: button · Friday :: DASH-336
+botsettings/* :: button · Saturday :: DASH-336
+botsettings/* :: button · Sunday :: DASH-336
+botsettings/* :: button · N:N :: DASH-336
+botsettings/* :: input:text · Time :: DASH-336
+
+# The team setup sheet opens from the Workflow header now (screen
+# workflow/setup replaces teamsetup).
+teamsetup :: * :: DASH-336

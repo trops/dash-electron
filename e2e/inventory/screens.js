@@ -43,6 +43,9 @@ async function botPage(page, item) {
             .locator('[data-testid="workflow-step"]')
             .filter({ hasText: "Coder" })
     );
+    // A bot step shows its Step panel; Edit bot opens the window (DASH-336).
+    if (F.core.has("workflow-path"))
+        await click(role(page, "button", "Edit bot"));
     if (item)
         await click(
             page
@@ -71,6 +74,7 @@ const SCREENS = [
     // dashboard, view mode
     { name: "dashboard", go: (p) => F.home(p) },
     { name: "dashboard/widgets", go: (p) => F.home(p, WIDGETS) },
+    { name: "dashboard/lead-only", go: (p) => F.home(p, "Probe") },
     {
         name: "dashboard/widget-menu",
         go: async (p) => {
@@ -138,12 +142,29 @@ const SCREENS = [
     },
     // workflow
     { name: "workflow", go: (p) => F.openWorkflow(p) },
+    // workflow/menu (the Workflows switcher) is gone: one workflow per
+    // dashboard (DASH-336).
     {
-        name: "workflow/menu",
+        name: "workflow/start",
         go: async (p) => {
             await F.openWorkflow(p);
-            await click(role(p, "button", "Workflows"));
+            await click(p.locator('[data-testid="workflow-start"]'));
         },
+    },
+    {
+        name: "workflow/step",
+        go: async (p) => {
+            await F.openWorkflow(p);
+            await click(
+                p
+                    .locator('[data-testid="workflow-step"]')
+                    .filter({ hasText: "Coder" })
+            );
+        },
+    },
+    {
+        name: "workflow/empty",
+        go: (p) => F.openWorkflow(p, "Probe"),
     },
     {
         name: "workflow/plus",
@@ -217,7 +238,9 @@ const SCREENS = [
             );
         },
     },
-    // add bot
+    // add bot: opened with the command bar (as commandbar.spec.js does), so
+    // the screen behind stays the dashboard (+ Add bot left the team bar,
+    // DASH-329).
     ...[
         "Name and SOUL.md",
         "Skills",
@@ -228,10 +251,20 @@ const SCREENS = [
         name: `addbot/${item}`,
         go: async (p) => {
             await F.home(p);
+            await p.keyboard.press(
+                process.platform === "darwin" ? "Meta+k" : "Control+k"
+            );
+            await p.waitForTimeout(600);
+            const bar = p.locator('[data-testid="command-bar"]');
+            await bar
+                .getByRole("textbox", { name: "Command" })
+                .or(bar.getByRole("combobox", { name: "Command" }))
+                .first()
+                .fill("Add a bot");
             await click(
-                p
-                    .locator('[data-testid="team-strip"]')
-                    .getByRole("button", { name: "+ Add bot" })
+                bar
+                    .locator("button[data-command-index]")
+                    .filter({ hasText: "Add a bot to Code Factory" })
             );
             await click(
                 p
@@ -241,16 +274,13 @@ const SCREENS = [
             );
         },
     })),
-    // team setup, command bar
+    // team setup (from the Workflow header's Setup N/5, DASH-336; was
+    // "teamsetup", from the team strip), command bar
     {
-        name: "teamsetup",
+        name: "workflow/setup",
         go: async (p) => {
-            await F.home(p);
-            await click(
-                p
-                    .locator('[data-testid="team-strip"]')
-                    .getByRole("button", { name: /Setup/ })
-            );
+            await F.openWorkflow(p);
+            await click(p.getByRole("button", { name: /^Setup \d\/\d$/ }));
         },
     },
     {
