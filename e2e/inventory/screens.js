@@ -274,6 +274,41 @@ const SCREENS = [
             );
         },
     })),
+    // the Create window (DASH-337): the kinds, each kind's ways, and the
+    // blank bot form inside it. Only opens; nothing is made.
+    {
+        name: "create",
+        go: async (p) => {
+            await F.home(p);
+            await click(role(p, "button", "Make something"));
+        },
+    },
+    ...["Dashboard", "Bot", "Widget", "Theme", "Skill"].map((kind) => ({
+        name: `create/${kind.toLowerCase()}`,
+        go: async (p) => {
+            await F.home(p);
+            await click(role(p, "button", "Make something"));
+            await click(
+                p
+                    .locator('[data-testid="create-kinds"]')
+                    .getByRole("button", { name: new RegExp(`^${kind}`) })
+            );
+        },
+    })),
+    {
+        name: "create/blank-bot",
+        go: async (p) => {
+            await F.openWorkflow(p);
+            await click(role(p, "button", "Add a step at the end"));
+            await click(role(p, "menuitem", "A bot does work"));
+            await click(role(p, "button", "make a new one"));
+            await click(
+                p
+                    .locator('[data-testid="create-window"]')
+                    .getByRole("button", { name: /^A blank bot/ })
+            );
+        },
+    },
     // team setup (from the Workflow header's Setup N/5, DASH-336; was
     // "teamsetup", from the team strip), command bar
     {

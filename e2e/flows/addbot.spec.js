@@ -20,6 +20,11 @@ async function open(page) {
             .getByRole("menuitem", { name: "A bot does work", exact: true })
             .click();
         await page.getByRole("button", { name: "make a new one" }).click();
+        // DASH-337: it opens the Create window; its blank bot is the form.
+        if (F.core.has("create-window"))
+            await F.createWindow(page)
+                .getByRole("button", { name: /^A blank bot/ })
+                .click();
     } else {
         await F.home(page);
         await page
@@ -95,10 +100,19 @@ test("AB4 Test, then Create bot", async ({ app }) => {
     const full = await F.bot(page, b.id);
     expect(String(full.workspaceId)).toBe(FX.cf);
     expect(full.instructions).toBe("Made by the flow suite.");
-    await expect(
-        page.locator('[data-testid="bot-page"]'),
-        "its window opens"
-    ).toBeVisible();
+    if (F.core.has("create-window")) {
+        // DASH-337: Create's made screen, then Done (no window opens).
+        await expect(
+            F.createWindow(page).getByText("Flow Bot is made")
+        ).toBeVisible();
+        await F.createWindow(page)
+            .getByRole("button", { name: "Done", exact: true })
+            .click();
+    } else
+        await expect(
+            page.locator('[data-testid="bot-page"]'),
+            "its window opens"
+        ).toBeVisible();
     if (F.core.has("workflow-path"))
         await expect(
             page
@@ -156,6 +170,10 @@ test("AB6 Close with edits asks and keeps the form in Recent", async ({
 test("AB7 Let Planner walk me through it opens the lead", async ({
     app: { page },
 }) => {
+    F.core.before(
+        "create-window",
+        "Let Planner walk me through it is gone; Ask AI is a way in Create (DASH-337, mark 70)"
+    );
     await open(page);
     await modal(page)
         .getByRole("button", { name: /walk me through it/ })

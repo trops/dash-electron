@@ -502,7 +502,13 @@ test("SB3 New dashboard opens the lead", async ({ app: { page } }) => {
         .getByRole("button", { name: /^New dashboard/ })
         .first()
         .click();
-    await expect(page.locator('[data-testid="planner-rail"]')).toBeVisible();
+    // DASH-337: the Create window on Making a dashboard (create.spec CR2).
+    if (F.core.has("create-window"))
+        await expect(F.createWindow(page)).toContainText("Making a dashboard");
+    else
+        await expect(
+            page.locator('[data-testid="planner-rail"]')
+        ).toBeVisible();
 });
 
 test("SB4 Settings opens Settings", async ({ app: { page } }) => {

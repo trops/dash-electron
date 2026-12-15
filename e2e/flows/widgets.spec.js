@@ -232,7 +232,18 @@ const picks = (electronApp) =>
 
 // The Dash Lead opened with nothing sent (no run of the fake CLI).
 // (openWidgets starts from F.home, which closes the Planner rail.)
-async function leadOpenNotSent(app, runsBefore) {
+async function leadOpenNotSent(app, runsBefore, making = false) {
+    // DASH-337: a making door (not a change) opens the Create window, on
+    // Ask AI; Change with AI still opens the rail.
+    if (making && F.core.has("create-window")) {
+        await expect(
+            F.createWindow(app.page).locator('[data-testid="lead-workspace"]'),
+            "Create's Ask AI"
+        ).toBeVisible();
+        await app.page.waitForTimeout(1000);
+        expect(app.runs().length, "nothing sent to the lead").toBe(runsBefore);
+        return;
+    }
     const rail = app.page.locator('[data-testid="planner-rail"]');
     await expect(rail, "the Planner rail opened").toBeVisible();
     await expect(
@@ -330,7 +341,7 @@ test("SM-W4 Build a widget › Make with AI: the Dash Lead opens, not sent", asy
     await openWidgets(app.page);
     const runs = app.runs().length;
     await headerMenu(app.page, "build-widget-menu", /^Make with AI/);
-    await leadOpenNotSent(app, runs);
+    await leadOpenNotSent(app, runs, true);
     await expect(
         app.page.locator('[data-testid="lead-workspace"]')
     ).toContainText(/widget/i);

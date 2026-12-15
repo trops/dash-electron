@@ -207,6 +207,10 @@ const FEATURES = {
     // panel (Edit bot opens its window).
     "workflow-path": () =>
         coreFile("dist/index.js").includes('"workflow-run-status"'),
+    // dash-core DASH-337 (lead-workspace release 8): every "make something"
+    // door opens the Create window, not the Planner rail.
+    "create-window": () =>
+        coreFile("dist/index.js").includes('"create-window"'),
 };
 const core = {
     get version() {
@@ -318,8 +322,12 @@ async function fillNameAndSoul(modal, name, soul) {
     }).toPass({ timeout: 20000 });
 }
 
+// The Create window (DASH-337): a door opened it.
+const createWindow = (page) => page.locator('[data-testid="create-window"]');
+
 module.exports = {
     test,
+    createWindow,
     fillNameAndSoul,
     core,
     expect,
