@@ -171,3 +171,7 @@ create* :: button · describe it to the Dash Lead :: DASH-337
 # to the Dashboards menu). The collapsed nav isn't an inventory screen, so
 # its dots aren't in baseline.json; the sheet's screen is.
 jobs/sheet :: * :: DASH-334
+
+# Settings: "← Back to <dashboard>" named a dashboard Settings wasn't opened
+# from; a close X at the top right instead (John, 2026-12-15; dash-core #1140).
+settings* :: button · ← Back to Code Factory :: DASH-334

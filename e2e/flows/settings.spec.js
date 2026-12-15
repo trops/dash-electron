@@ -69,6 +69,12 @@ test("S2 Search settings, Enter opens the match", async ({ app: { page } }) => {
 
 test("S3 Back closes Settings", async ({ app: { page } }) => {
     await open(page, "Skills");
+    if (F.core.has("settings-close-x")) {
+        // DASH-334: the X at the top right closes Settings.
+        await page.getByRole("button", { name: "Close Settings" }).click();
+        await expect(nav(page)).toBeHidden();
+        return;
+    }
     await page
         .getByRole("button", { name: /^← Back/ })
         .first()

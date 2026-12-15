@@ -211,6 +211,11 @@ const FEATURES = {
     // door opens the Create window, not the Planner rail.
     "create-window": () =>
         coreFile("dist/index.js").includes('"create-window"'),
+    // dash-core DASH-334 (#1140): Settings closes with an X (no "← Back to
+    // <dashboard>"), and a job opened in the rail goes to Settings › Jobs
+    // (the rail's job sheet is gone).
+    "settings-close-x": () =>
+        coreFile("dist/index.js").includes('"Close Settings"'),
 };
 const core = {
     get version() {
