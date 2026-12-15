@@ -183,3 +183,9 @@ settings* :: button · ← Back to Code Factory :: DASH-334
 dashsettings/Bots :: * :: DASH-334
 dashsettings/* :: button · Bots :: DASH-334
 dashsettings/* :: button · Team budget… :: DASH-334
+
+# The bot window's "+ New skill: describe it and the lead drafts it" is now
+# "+ New skill", which opens Create on Making a skill (screen map mark 80,
+# John 2026-12-15; dash-core #1142).
+botsettings/Skills :: button · + New skill: describe it and the lead drafts it :: DASH-334
+addbot/Skills :: button · + New skill: describe it and the lead drafts it :: DASH-334
