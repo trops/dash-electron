@@ -241,12 +241,22 @@ test("B3 A bot does work → make a new one opens Add bot", async ({
     await F.openWorkflow(page);
     await plus(page, "Add a step at the end", "A bot does work");
     await page.getByRole("button", { name: "make a new one" }).click();
+    if (F.core.has("create-window")) {
+        // DASH-337: it opens Create on Making a bot (CR3, CR7 in create).
+        const w = F.createWindow(page);
+        await expect(w).toBeVisible();
+        await expect(w.getByText("Making a bot")).toBeVisible();
+        return;
+    }
     await expect(page.locator('[data-testid="new-bot-modal"]')).toBeVisible();
 });
 
 test("B3-create make a new one → Test → Create bot: the new bot is a step there", async ({
     app,
 }) => {
+    // DASH-337: make a new one opens Create, and a bot made there needs no
+    // test; create.spec.js CR7 checks it lands in the step.
+    F.core.before("create-window", "make a new one opens Create (CR7)");
     const { page } = app;
     await F.openWorkflow(page);
     await plus(page, "Add a step at the end", "A bot does work");
