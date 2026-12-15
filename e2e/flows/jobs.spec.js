@@ -6,7 +6,12 @@ const F = require("./_flows");
 const { test, expect, FX, until } = F;
 
 const sheet = (page) => page.locator('[data-testid="job-sheet"]');
+// DASH-334 (John, 2026-12-15): the rail's job sheet is gone; a job opened
+// in the rail goes to Settings › Jobs at that job (rail R8).
+const NO_SHEET =
+    "the rail's job sheet is gone: Open goes to Settings › Jobs (R8)";
 async function openJob(page, n) {
+    F.core.before("settings-close-x", NO_SHEET);
     await F.home(page);
     await page
         .locator('[data-testid="planner-launcher"] button')

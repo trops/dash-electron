@@ -131,6 +131,16 @@ test("R7 History filter shows only failed jobs", async ({ app: { page } }) => {
 test("R8 A History job opens the job sheet", async ({ app: { page } }) => {
     await open(page, "History");
     await page.locator('[data-testid="planner-job"]').first().click();
+    if (F.core.has("settings-close-x")) {
+        // DASH-334: it opens Settings › Jobs at that job; no sheet.
+        const sections = page.locator('nav[aria-label="Settings sections"]');
+        await expect(sections).toBeVisible();
+        await expect(
+            sections.getByRole("button", { name: /^Jobs/ }).first()
+        ).toHaveAttribute("aria-current", "page");
+        await expect(page.locator('[data-testid="job-sheet"]')).toHaveCount(0);
+        return;
+    }
     await expect(page.locator('[data-testid="job-sheet"]')).toBeVisible();
 });
 

@@ -225,10 +225,16 @@ test("L17 Empty cell › Build with AI opens the lead for that cell", async ({
 }) => {
     await edit(page);
     await btn(page, "Build with AI").first().click();
-    await expect(
-        page.getByRole("textbox", { name: /^Message/ }).first(),
-        "the lead's message box"
-    ).toBeVisible();
+    // DASH-337: Create at Making a widget › Ask AI (create.spec CR5).
+    if (F.core.has("create-window"))
+        await expect(
+            F.createWindow(page).getByRole("textbox", { name: /^Ask / })
+        ).toBeVisible();
+    else
+        await expect(
+            page.getByRole("textbox", { name: /^Message/ }).first(),
+            "the lead's message box"
+        ).toBeVisible();
 });
 
 test("L18 Dashboard tab › name", async ({ app: { page } }) => {

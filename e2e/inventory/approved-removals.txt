@@ -147,3 +147,31 @@ botsettings/* :: input:text · Time :: DASH-336
 # The team setup sheet opens from the Workflow header now (screen
 # workflow/setup replaces teamsetup).
 teamsetup :: * :: DASH-336
+
+# DASH-337 (lead-workspace release 8, the Create window; approved by John,
+# 2026-12-14/15):
+# - the New bot window's "Let Planner walk me through it" (mark 70);
+# - "A change" on the start's kinds (64);
+# - "Use this" on registry dashboards (71);
+# - the New theme window's registry card and describe link, inside Create
+#   only (74; Settings › Themes keeps them);
+# - the making doors' side-panel start screens (the rail's "Making: …" start
+#   and its ways), which the Create window replaces.
+# Only the first is in baseline.json today; the others are on screens the
+# inventory doesn't visit (the rail opened by a making door, Create), so they
+# are listed with the screens they would show on.
+addbot/* :: button · Let Planner walk me through it :: DASH-337
+rail/lead :: button · A change To a dashboard, widget, bot or theme you have “Change one of my dashboards” :: DASH-337
+rail* :: button · Use this :: DASH-337
+create* :: button · The registry :: DASH-337
+create* :: button · describe it to the Dash Lead :: DASH-337
+
+# DASH-334 (John, 2026-12-15): the rail's job sheet ("drop the sheet": a job
+# opens on the Jobs page) and the collapsed nav's one dot per dashboard (back
+# to the Dashboards menu). The collapsed nav isn't an inventory screen, so
+# its dots aren't in baseline.json; the sheet's screen is.
+jobs/sheet :: * :: DASH-334
+
+# Settings: "← Back to <dashboard>" named a dashboard Settings wasn't opened
+# from; a close X at the top right instead (John, 2026-12-15; dash-core #1140).
+settings* :: button · ← Back to Code Factory :: DASH-334

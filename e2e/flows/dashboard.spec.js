@@ -469,6 +469,13 @@ test("DV23 Describe and build opens the lead with my words", async ({
         .getByRole("button", { name: /Describe and build|Start building/ })
         .first()
         .click();
+    if (F.core.has("create-window")) {
+        // DASH-337: it opens Create's Ask AI for a widget, with my words.
+        const w = F.createWindow(page);
+        await expect(w).toBeVisible();
+        await expect(w.getByText("Making a widget")).toBeVisible();
+        return;
+    }
     await expect(page.locator('[data-testid="planner-rail"]')).toBeVisible();
 });
 
@@ -502,7 +509,13 @@ test("SB3 New dashboard opens the lead", async ({ app: { page } }) => {
         .getByRole("button", { name: /^New dashboard/ })
         .first()
         .click();
-    await expect(page.locator('[data-testid="planner-rail"]')).toBeVisible();
+    // DASH-337: the Create window on Making a dashboard (create.spec CR2).
+    if (F.core.has("create-window"))
+        await expect(F.createWindow(page)).toContainText("Making a dashboard");
+    else
+        await expect(
+            page.locator('[data-testid="planner-rail"]')
+        ).toBeVisible();
 });
 
 test("SB4 Settings opens Settings", async ({ app: { page } }) => {
