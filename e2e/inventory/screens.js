@@ -340,19 +340,45 @@ const SCREENS = [
             await click(p.locator('[data-testid="planner-job"]'));
         },
     },
-    // dashboard settings, every page
-    ...[
-        "Providers",
-        "Listeners",
-        "Notifications",
-        "Widgets",
-        "Permissions",
-        "Bots",
-        "Dependencies",
-    ].map((item) => ({
+    // dashboard settings, every page (DASH-334: Bots is Team, last)
+    ...(F.core.has("team-page")
+        ? [
+              "Providers",
+              "Listeners",
+              "Notifications",
+              "Widgets",
+              "Permissions",
+              "Dependencies",
+              "Team",
+          ]
+        : [
+              "Providers",
+              "Listeners",
+              "Notifications",
+              "Widgets",
+              "Permissions",
+              "Bots",
+              "Dependencies",
+          ]
+    ).map((item) => ({
         name: `dashsettings/${item}`,
-        go: (p) => dashSettings(p, item),
+        go: (p) =>
+            item === "Team"
+                ? dashSettings(p, item, "Code Factory")
+                : dashSettings(p, item),
     })),
+    // Dashboard settings › Team's + Add to team window (DASH-334, mark 30)
+    ...(F.core.has("team-page")
+        ? [
+              {
+                  name: "dashsettings/Team/add-bots",
+                  go: async (p) => {
+                      await dashSettings(p, "Team", "Code Factory");
+                      await click(role(p, "button", "+ Add to team"));
+                  },
+              },
+          ]
+        : []),
     // settings, every page
     ...[
         "Providers & tools",
