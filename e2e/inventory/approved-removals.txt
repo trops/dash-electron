@@ -243,3 +243,13 @@ create/blank-bot :: button · N Ticket has a size and a label ↺ Triage :: DASH
 # standard: "Bots pass work in a standard format" is gone (row, switch and
 # words); every team's bots always use the standard handoff.
 workflow* :: switch · Bots pass work in a standard format (recommended) :: DASH-337
+
+# John 2026-12-16 (DASH-337 decision pictures 3 and 4): an empty workflow's
+# start row reads "Only when you ask. Click to add a schedule.", and the
+# new step's panel (Find a bot, + Make a new bot, On this team) replaces
+# "Which bot" / "make a new one".
+workflow/empty :: button · Only when you ask. Click to add a schedule or trigger. :: DASH-337
+workflow/new-step :: select · Which bot :: DASH-337
+workflow/new-step :: button · make a new one :: DASH-337
+create/blank-bot :: select · Which bot :: DASH-337
+create/blank-bot :: button · make a new one :: DASH-337
