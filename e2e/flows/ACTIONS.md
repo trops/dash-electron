@@ -484,6 +484,7 @@ Checks kept in one place, like bots, widgets and themes: Settings › What you b
 | CK13 | A check from the registry                    | + New check › A check from the registry [89]                                       | the packages list with Install (the fixture has no registry: none listed)                          | todo |             |
 | CK14 | If it fails › Keep going                     | a check step's panel › If it fails › Keep going (marks 86)                         | the step's `onFail: "keep"`; the line says "→ keep going" (a failure is recorded, the job goes on) | todo |             |
 | CK15 | Matches: is one of                           | + New check › Write it yourself: the starting rules [89]                           | a Matches rule with `values` S, M, L                                                               | todo |             |
+| CK16 | Send back › To another bot                   | a check step's panel › If it fails › Send back › To (marks 86, bot-checks CHK-006) | the step's `backTo` (Review approved → Coder)                                                      | todo |             |
 
 ## Screen map stories (DASH-326): actions to build (DASH-328)
 
