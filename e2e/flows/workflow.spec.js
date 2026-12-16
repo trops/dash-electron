@@ -462,11 +462,13 @@ test("B7 Add a step at the end, before Tell me how it went", async ({
         "the end + sits between the last step and the end row"
     ).toBe(true);
     await plus(page, "Add a step at the end", "Stop for my OK");
+    // The last bot is Reviewer (Review approved, You approve opening the
+    // PR): its stop goes last.
     await until(
-        async () => checkSteps(await F.bot(page, FX.coder)).length === 2,
-        "Coder gets a stop at the end"
+        async () => checkSteps(await F.bot(page, FX.reviewer)).length === 3,
+        "Reviewer gets a stop at the end"
     );
-    expect(checkSteps(await F.bot(page, FX.coder))[1].kind).toBe("you");
+    expect(checkSteps(await F.bot(page, FX.reviewer))[2].kind).toBe("you");
     await reopen(page);
     expect((await rows(page)).pop()).toBe("You approve");
 });
@@ -481,7 +483,12 @@ test("B8 An empty workflow: add the first bot", async ({ app: { page } }) => {
             : "Add a step at the end",
         "A bot does work"
     );
-    const picked = await pickBot(page, null);
+    // DASH-337: the lead is never a step; Docs helper (on no dashboard)
+    // comes from Find a bot (the picker offered the lead before).
+    const picked = await pickBot(
+        page,
+        F.core.has("new-step-panel") ? "Docs helper" : null
+    );
     expect(
         await rows(page),
         `the first step "${picked}" stays (fix list #12)`
@@ -702,6 +709,9 @@ test("D4 Undo puts the step back exactly", async ({ app: { page } }) => {
         "You approve the plan",
         "Coder",
         "Lint passes",
+        "Reviewer",
+        "Review approved",
+        "You approve opening the PR",
     ]);
 });
 
@@ -768,8 +778,17 @@ test("D8b Bot window ⋯ → Publish bot… opens the publish window", async ({
 test("D8c Bot window ⋯ → Turn off lead keeps the workflow's steps", async ({
     app: { page },
 }) => {
-    await F.openWorkflow(page);
-    await botWindow(page, "Planner");
+    // The lead is no step (fix #33): its window opens from Dashboard
+    // settings › Team (its tile).
+    await F.home(page);
+    await page.getByRole("button", { name: "Dashboard settings" }).click();
+    const ds = page.locator('[data-testid="dashboard-settings"]');
+    await ds.getByRole("button", { name: /^Team/ }).first().click();
+    await ds
+        .getByRole("button", { name: /^Code Factory lead\b/ })
+        .first()
+        .click();
+    await expect(win(page), "the lead's window").toBeVisible();
     await botMenu(page, "Turn off lead");
     await until(
         async () => (await F.teamSettings(page, FX.cf)).leadEnabled === false,
@@ -896,7 +915,11 @@ test("E3 On a schedule: turn on, pick days and a time", async ({
             /1,2,3,4,5,6|1-6/.test(cronOf(await F.bot(page, FX.triage)) || ""),
         "Saturday saved"
     );
-    await page.getByRole("button", { name: "17:00", exact: true }).click();
+    // DASH-337: the times are square chips named "At 17:00" (the board).
+    await page
+        .getByRole("button", { name: /^(At )?17:00$/ })
+        .first()
+        .click();
     await until(
         async () => /^0 17 /.test(cronOf(await F.bot(page, FX.triage)) || ""),
         "17:00 saved"
@@ -1511,7 +1534,9 @@ test("SP3 A ticket source that isn't connected: its row fails; Connect opens Set
     });
     await openSetup(page);
     const row = setupRow(page, FX.triage, "tracker:tickets");
-    await expect(row).toContainText("Linear isn't connected");
+    await expect(row).toContainText(
+        /Linear isn't connected|Connect Linear first/
+    );
     await expect(
         setupPanel(page).locator(`[data-testid="setup-group-${FX.triage}"]`)
     ).toContainText(/\d+ to fix/);

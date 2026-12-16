@@ -245,7 +245,7 @@ test("CR8 Copy a dashboard brings its bots, their roles, its workflow and its na
         .locator('[data-testid="create-copy-row"]')
         .getByText("Code Factory", { exact: true })
         .click();
-    await expect(win(page).getByText(/^Bots \(6\)$/)).toBeVisible();
+    await expect(win(page).getByText(/^Bots \(7\)$/)).toBeVisible();
     await expect(win(page).getByText(/^Fix DASH bugs — 3 steps/)).toBeVisible();
     await win(page)
         .getByRole("button", { name: "Copy Code Factory", exact: true })
