@@ -237,6 +237,11 @@ const FEATURES = {
     // here (was the "Which bot" picker and "make a new one").
     "new-step-panel": () =>
         coreFile("dist/index.js").includes('"workflow-new-step"'),
+    // dash-core DASH-350 (screen map marks 81–89): the workflow checks
+    // library. Settings › What you build › Workflow checks; Create's sixth
+    // kind, Check, with its ways; a Workflow check step starts on Pick a
+    // check, with + New check in its header.
+    "checks-library": () => coreFile("dist/index.js").includes('"checks-page"'),
 };
 const core = {
     get version() {

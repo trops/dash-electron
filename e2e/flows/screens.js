@@ -20,6 +20,8 @@ const SCREENS = [
     "jobs",
     "teamsetup",
     "create",
+    // DASH-350: the workflow checks library.
+    "checks",
 ];
 
 const SHARDS = [
@@ -31,6 +33,7 @@ const SHARDS = [
     { name: "settings", screens: ["settings", "dashsettings", "addbot"] },
     { name: "widgets", screens: ["widgets"] },
     { name: "create", screens: ["create"] },
+    { name: "checks", screens: ["checks"] },
     {
         name: "bar-rail-jobs-team",
         screens: ["commandbar", "rail", "jobs", "teamsetup"],

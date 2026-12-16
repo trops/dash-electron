@@ -28,6 +28,31 @@ if (args.includes("--version") || args.includes("-v")) {
 const ANSWER =
     process.env.FAKE_CLAUDE_ANSWER ||
     "Done. (A canned answer from the e2e fake Claude CLI: no model ran.)";
+// The checks library's Describe it (dash-core DASH-350): the Dash Lead
+// writes one check, as checkLibraryController's prompt asks. Canned: a
+// script check with one input.
+const CHECK_ASK = "Write ONE Dash workflow check";
+const CHECK_ANSWER = `<check>${JSON.stringify({
+    name: "Plan lists files and their tests",
+    what: "The plan the Planner hands on lists the files it will change, and a test for each one.",
+    kind: "script",
+    check: {
+        kind: "script",
+        script: "function check({ input }) {\n  const a = String((input && input.answer) || '');\n  return /files/.test(a) ? { pass: true, reason: 'The plan lists files' } : { pass: false, reason: 'The plan lists no files' };\n}",
+        timeoutSec: 10,
+    },
+    inputs: [
+        {
+            key: "ignore",
+            label: "Files that need no test",
+            default: "docs/**, *.md",
+        },
+    ],
+    fails: "No test for src/utils/formatBytes.js",
+    says: "Here's what it will run. It's a script: it reads the plan in the handoff, so it runs without AI and costs nothing. Read it, then save it, or tell me what to change.",
+})}</check>`;
+const answerFor = (prompt) =>
+    String(prompt || "").includes(CHECK_ASK) ? CHECK_ANSWER : ANSWER;
 const SESSION = `fake-${process.pid}-${Date.now()}`;
 const out = (m) => process.stdout.write(JSON.stringify(m) + "\n");
 
@@ -91,7 +116,7 @@ function answer(prompt) {
             type: "message",
             role: "assistant",
             model: "fake-model",
-            content: [{ type: "text", text: ANSWER }],
+            content: [{ type: "text", text: answerFor(prompt) }],
             stop_reason: "end_turn",
             stop_sequence: null,
             usage: { input_tokens: 1, output_tokens: 1 },
@@ -102,7 +127,7 @@ function answer(prompt) {
         subtype: "success",
         is_error: false,
         session_id: SESSION,
-        result: ANSWER,
+        result: answerFor(prompt),
         num_turns: 1,
         duration_ms: 1,
         duration_api_ms: 1,
@@ -133,13 +158,13 @@ if (!streamIn) {
         const wait = () => {
             if (held(prompt)) return setTimeout(wait, 500);
             if (args.includes("stream-json")) answer(prompt);
-            else process.stdout.write(ANSWER + "\n");
+            else process.stdout.write(answerFor(prompt) + "\n");
             process.exit(0);
         };
         wait();
     } else {
         if (args.includes("stream-json")) answer(prompt);
-        else process.stdout.write(ANSWER + "\n");
+        else process.stdout.write(answerFor(prompt) + "\n");
         process.exit(0);
     }
 }

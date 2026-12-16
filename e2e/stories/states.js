@@ -358,6 +358,167 @@ const DATA = {
     },
 };
 
+// ---- The checks library (DASH-350, marks 81–89) -----------------------------
+// The boards' Your checks: the fixture's bots' own checks (Ticket has a
+// size and a label, Lint passes, Review approved), adopted the first time
+// the library loads, and three made for the stories (made and removed by
+// prep). "Release notes mention every PR" came with the boards' Release
+// notes workflow (the fixture has none).
+const STORY_CHECKS = [
+    {
+        name: "PR links its ticket",
+        what: "The pull request's description links the Jira ticket it fixes.",
+        kind: "script",
+        check: {
+            kind: "script",
+            script: 'function check({ input }) {\n  const body = String((input && input.answer) || "");\n  return /DASH-\\d+/.test(body)\n    ? { pass: true, reason: "Links its ticket" }\n    : { pass: false, reason: "The PR doesn\'t name its ticket" };\n}',
+            timeoutSec: 10,
+        },
+        inputs: [
+            {
+                key: "project",
+                label: "The Jira project's key",
+                default: "DASH",
+            },
+        ],
+    },
+    {
+        name: "Release notes mention every PR",
+        what: "Every pull request merged since the last release has a line in the notes.",
+        kind: "script",
+        check: {
+            kind: "script",
+            script: 'function check({ input }) {\n  return { pass: true, reason: "Every PR is in the notes" };\n}',
+            timeoutSec: 10,
+        },
+        came: {
+            workflow: "Release notes",
+            from: "registry",
+            at: "2026-12-14T12:00:00.000Z",
+        },
+    },
+    {
+        name: "Ticket is still open",
+        what: "The Jira ticket isn't Done or closed before anyone starts work on it.",
+        kind: "tool",
+        check: {
+            kind: "tool",
+            server: "databake",
+            tool: "getJiraIssue",
+            args: { issueIdOrKey: { field: "input.ticket" } },
+            answerRules: [
+                { path: "fields.status.name", op: "notEquals", value: "Done" },
+            ],
+        },
+        inputs: [
+            {
+                key: "ticket",
+                label: "Which ticket",
+                default: "the handoff's ticket",
+            },
+        ],
+    },
+];
+let storyCheckIds = [];
+const storyChecks = {
+    prep: async (page) => {
+        storyCheckIds = [];
+        for (const c of STORY_CHECKS) {
+            const r = await F.api(page, "checkLibrary.save", c);
+            if (r && r.check) storyCheckIds.push(r.check.id);
+        }
+    },
+    undo: async (page) => {
+        for (const id of storyCheckIds)
+            await F.api(page, "checkLibrary.remove", id).catch(() => {});
+        storyCheckIds = [];
+    },
+};
+// No checks of yours (the empty board): the adopted ones are set aside
+// (their steps keep the checks they run) and put back after.
+let setAside = [];
+const noChecksOfYours = {
+    prep: async (page) => {
+        const all = (await F.api(page, "checkLibrary.list")) || [];
+        setAside = all.filter((c) => c.source === "yours");
+        const bots = (await F.api(page, "bots.list")) || [];
+        // Keep the bots' steps as they are: only the library entries go.
+        const was = bots.map((b) => ({ id: b.id, checks: b.checks || null }));
+        for (const c of setAside)
+            await F.api(page, "checkLibrary.remove", c.id).catch(() => {});
+        for (const b of was) await F.api(page, "bots.save", b);
+    },
+    undo: async (page) => {
+        for (const c of setAside) {
+            const { id: _id, used: _u, runs: _r, cost: _c, ...rest } = c;
+            await F.api(page, "checkLibrary.save", rest).catch(() => {});
+        }
+        setAside = [];
+    },
+};
+// The check made on step 4 (WorkflowNewCheckLanded): saved and put on
+// Planner's checks first, as Save check and Done leave it.
+let landed = null;
+const MADE = {
+    ...STORY_CHECKS[0],
+    name: "Plan lists files and their tests",
+    what: "The plan the Planner hands on lists the files it will change, and a test for each one.",
+    inputs: [
+        {
+            key: "ignore",
+            label: "Files that need no test",
+            default: "docs/**, *.md",
+        },
+    ],
+};
+const checkLanded = {
+    prep: async (page) => {
+        const p = await F.api(page, "bots.get", F.FX.planner);
+        const r = await F.api(page, "checkLibrary.save", MADE);
+        landed = { planner: p.checks || null, id: r && r.check && r.check.id };
+        if (landed.id)
+            await F.api(page, "checkLibrary.putOnStep", {
+                botId: F.FX.planner,
+                index: 0,
+                insert: true,
+                libraryId: landed.id,
+            });
+    },
+    undo: async (page) => {
+        if (!landed) return;
+        await F.api(page, "bots.save", {
+            id: F.FX.planner,
+            checks: landed.planner,
+        });
+        if (landed.id)
+            await F.api(page, "checkLibrary.remove", landed.id).catch(() => {});
+        landed = null;
+    },
+};
+const makeCheck = (way) => async (page) => {
+    await F.home(page);
+    await S.click(page.getByRole("button", { name: "Make something" }));
+    await S.click(
+        page
+            .locator('[data-testid="create-kinds"]')
+            .getByRole("button", { name: /^Check/ })
+    );
+    if (way)
+        await S.click(
+            page
+                .locator('[data-testid="create-window"]')
+                .getByRole("button", { name: new RegExp(`^${way}`) })
+        );
+};
+// + › Check the work after Planner (the boards' step 4).
+const newCheckStep = seq(
+    screen("workflow"),
+    opt("Add a step before step 4", clickButton("Add a step before step 4")),
+    opt("Check the work", (p) =>
+        S.click(p.getByRole("menuitem", { name: "Check the work" }))
+    )
+);
+
 const STATES = [
     // ---- 1. Dashboard
     { story: "Dashboard", ticket: "DASH-329", go: screen("dashboard") },
@@ -546,6 +707,121 @@ const STATES = [
             )
         ),
         note: "Mail summarizer put on Inbox summary as step 1 at 08:00 (prep), as Create bot leaves it.",
+    },
+    // ---- The checks library (DASH-350, marks 81–89)
+    {
+        story: "SettingsWorkflowChecks",
+        ticket: "DASH-350",
+        ...storyChecks,
+        go: seq(
+            screen("settings/Workflow checks"),
+            opt(
+                "Ticket has a size and a label",
+                clickText("Ticket has a size and a label")
+            )
+        ),
+        note: "Your checks: the fixture's adopted ones and three made by prep. From packages lists every @trops/dash-check factory check and Dash's starter packages (the board draws a few).",
+    },
+    {
+        story: "SettingsWorkflowChecksEmpty",
+        ticket: "DASH-350",
+        ...noChecksOfYours,
+        go: screen("settings/Workflow checks"),
+        note: "The adopted checks are set aside by prep (their steps keep what they run).",
+    },
+    {
+        story: "SettingsWorkflowCheckPackage",
+        ticket: "DASH-350",
+        ...storyChecks,
+        go: seq(
+            screen("settings/Workflow checks"),
+            opt(
+                "Only the planned files changed",
+                clickText("Only the planned files changed")
+            )
+        ),
+        note: "The board's @registry/release-checks isn't installed on the fixture (no registry): a @trops/dash-check check is compared.",
+    },
+    {
+        story: "SettingsWorkflowChecksFromRegistry",
+        ticket: "DASH-350",
+        ...storyChecks,
+        go: seq(
+            screen("settings/Workflow checks"),
+            opt(
+                "Release notes mention every PR",
+                clickText("Release notes mention every PR")
+            )
+        ),
+        note: "Release notes mention every PR is saved by prep as having come with Release notes.",
+    },
+    { story: "CreateCheck", ticket: "DASH-350", go: makeCheck(null) },
+    {
+        story: "CreateCheckDescribe",
+        ticket: "DASH-350",
+        go: makeCheck("Describe it"),
+    },
+    {
+        story: "CreateCheckCommand",
+        ticket: "DASH-350",
+        go: makeCheck("Run a command"),
+    },
+    {
+        story: "CreateCheckWrite",
+        ticket: "DASH-350",
+        go: makeCheck("Write it yourself"),
+    },
+    {
+        story: "CreateCheckBot",
+        ticket: "DASH-350",
+        go: makeCheck("A bot's verdict"),
+    },
+    {
+        story: "CreateCheckReview",
+        ticket: "DASH-350",
+        go: makeCheck("Describe it"),
+        note: "Here's what it will run follows a description sent to the Dash Lead; nothing is sent here, so Describe it is compared.",
+    },
+    {
+        story: "CreateCheckSaved",
+        ticket: "DASH-350",
+        go: makeCheck("Describe it"),
+        note: "The saved screen follows Save check; nothing is saved here, so Describe it is compared.",
+    },
+    {
+        story: "WorkflowNewCheck",
+        ticket: "DASH-350",
+        go: newCheckStep,
+    },
+    {
+        story: "WorkflowNewCheckMake",
+        ticket: "DASH-350",
+        go: seq(
+            newCheckStep,
+            opt("+ New check", (p) =>
+                S.click(
+                    p
+                        .locator("aside")
+                        .getByRole("button", { name: "New check" })
+                )
+            )
+        ),
+    },
+    {
+        story: "WorkflowNewCheckLanded",
+        ticket: "DASH-350",
+        ...checkLanded,
+        go: seq(
+            screen("workflow"),
+            opt("Plan lists files and their tests", (p) =>
+                S.click(
+                    p
+                        .locator('[data-testid="workflow-step"]')
+                        .filter({ hasText: "Plan lists files and their tests" })
+                )
+            )
+        ),
+        note: "The check is saved and put on Planner's checks by prep, as Save check and Done leave it; Just made is the window's own note, so it isn't there after a reload.",
     },
     // ---- 5. Jobs
     {
