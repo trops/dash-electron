@@ -386,19 +386,14 @@ for (const ticket of tickets) {
         }
         // A job a story held running (the fake CLI's hold) ends now, so the
         // app can close.
-        await electronApp
-            .evaluate(({ app }) => {
-                const f = require("path").join(
-                    app.getPath("userData"),
-                    "fake-claude.hold"
-                );
-                try {
-                    require("fs").unlinkSync(f);
-                } catch (_e) {
-                    // none held
-                }
-            })
-            .catch(() => {});
+        try {
+            const ud = await electronApp.evaluate(({ app }) =>
+                app.getPath("userData")
+            );
+            fs.rmSync(path.join(ud, "fake-claude.hold"), { force: true });
+        } catch (_e) {
+            // none held
+        }
         // Each worker writes report.md for its own tests only (afterAll), so
         // the ticket's own report is kept too: report/<ticket>.md.
         fs.writeFileSync(
