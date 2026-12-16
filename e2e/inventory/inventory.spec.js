@@ -83,7 +83,20 @@ test("inventory: every baseline control is still there", async ({
             // A screen's controls one click deeper count as its own (e.g.
             // How it runs' Budget… on the Workflow, DASH-337).
             for (const more of s.also || []) {
-                await more(page);
+                // A step that can't be done leaves the screen as it was read
+                // (what it would add then shows as removed).
+                const ok = await more(page).then(
+                    () => true,
+                    (e) => {
+                        console.log(
+                            `[inventory] ${s.name}: ${
+                                String(e.message).split("\n")[0]
+                            }`
+                        );
+                        return false;
+                    }
+                );
+                if (!ok) continue;
                 await page.waitForTimeout(400);
                 list = [
                     ...new Set([...list, ...(await page.evaluate(CONTROLS))]),

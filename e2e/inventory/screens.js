@@ -247,8 +247,15 @@ const SCREENS = [
                     .locator('[data-testid="workflow-step"]')
                     .filter({ hasText: "Lint passes" })
             );
-        }, // How it runs (Budget…), as the Workflow showed it before DASH-337.
-        also: [(p) => F.nothingPicked(p)],
+        }, // How it runs (Budget…), as the Workflow showed it before DASH-337:
+        // the check's window closes first (Escape), then nothing is picked.
+        also: [
+            async (p) => {
+                await p.keyboard.press("Escape");
+                await p.waitForTimeout(300);
+                await F.nothingPicked(p);
+            },
+        ],
     },
     {
         name: "workflow/brief",
