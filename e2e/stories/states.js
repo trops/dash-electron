@@ -152,7 +152,7 @@ const STATES = [
         story: "DashboardSettingsWiring",
         ticket: "DASH-333",
         go: async (p) => {
-            await F.seedCodeFactoryWidgets(p);
+            await F.seedCodeFactoryWidgets(p, { trigger: true });
             await S.dashSettings(p, "Listeners", CF);
         },
         note: "Code Factory gets the story's three widgets first (F.seedCodeFactoryWidgets). Wiring (DASH-333; dashSettings clicks Wiring on a dash-core that has it, else Listeners).",

@@ -344,7 +344,7 @@ async function fillNameAndSoul(modal, name, soul) {
 // the app's own save. Each item carries its events and handlers inline, so
 // the widgets don't need building. Their keys aren't the installed
 // packages' (the app re-reads those and drops the seeded names).
-async function seedCodeFactoryWidgets(page) {
+async function seedCodeFactoryWidgets(page, { trigger = false } = {}) {
     const ws = await workspace(page, FX.cf);
     const grid = ws.layout.find((i) => i.parent === 0);
     const base = grid;
@@ -400,6 +400,29 @@ async function seedCodeFactoryWidgets(page) {
         pages: (ws.pages || []).map((p, i) => (i === 0 ? { ...p, layout } : p)),
     };
     await api(page, "workspace.saveWorkspaceForApplication", APP_ID, next);
+    // The story's workflow starts on Open tickets' ticketSelected: the
+    // subscription its first bot (Triage) keeps, as Wiring's tick saves it.
+    if (trigger) {
+        const ref = items[0].component;
+        const triage = await bot(page, FX.triage);
+        await api(page, "bots.save", {
+            id: FX.triage,
+            subscriptions: [
+                ...((triage && triage.subscriptions) || []),
+                {
+                    eventType: `${ref}[${items[0].id}].ticketSelected`,
+                    source: {
+                        kind: "widget",
+                        ref,
+                        instanceId: String(items[0].id),
+                        event: "ticketSelected",
+                        workspaceId: String(ws.id),
+                    },
+                    label: `${ws.name} › Open tickets › ticketSelected`,
+                },
+            ],
+        });
+    }
     await reload(page);
 }
 
