@@ -142,8 +142,11 @@ const STATES = [
     {
         story: "DashboardSettingsWiring",
         ticket: "DASH-333",
-        go: (p) => S.dashSettings(p, "Listeners", CF),
-        note: "Wiring (DASH-333; dashSettings clicks Wiring on a dash-core that has it, else Listeners).",
+        go: async (p) => {
+            await F.seedCodeFactoryWidgets(p);
+            await S.dashSettings(p, "Listeners", CF);
+        },
+        note: "Code Factory gets the story's three widgets first (F.seedCodeFactoryWidgets). Wiring (DASH-333; dashSettings clicks Wiring on a dash-core that has it, else Listeners).",
     },
     // ---- 4. Workflow
     { story: "Workflow", ticket: "DASH-336", go: screen("workflow") },

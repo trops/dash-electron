@@ -892,61 +892,62 @@ const eventRows = (page) =>
         .locator('[data-testid="listeners-events"]')
         .locator('[data-testid^="event-"]');
 
+// Code Factory gets the stories' Open tickets, Pull requests (wired to
+// ticketSelected) and Runs this week first (F.seedCodeFactoryWidgets).
+async function openWiring(page) {
+    F.core.need("general-page", NEED_GENERAL);
+    await F.seedCodeFactoryWidgets(page);
+    await open(page, WIRING, "Code Factory");
+    await expect(wiring(page)).toBeVisible();
+}
+const tell = (page) => wiring(page).locator('[data-testid="listeners-detail"]');
+
 test("SM-WR1 Wiring: pick an event, Tell these follows it", async ({
     app: { page },
 }) => {
-    F.core.need("general-page", NEED_GENERAL);
-    let dash = WIDGETS;
-    await open(page, WIRING, dash);
-    if ((await eventRows(page).count()) < 2) {
-        dash = "Code Factory";
-        await F.reload(page);
-        await open(page, WIRING, dash);
-    }
-    test.skip(
-        (await eventRows(page).count()) < 2,
-        "the fixture's dashboards have fewer than two events to pick"
-    );
-    const second = eventRows(page).nth(1);
-    await second.click();
-    await expect(second).toHaveAttribute("aria-current", /true|page/);
+    await openWiring(page);
+    const ticket = eventRows(page).filter({ hasText: "ticketSelected" });
+    const pr = eventRows(page).filter({ hasText: "prSelected" });
+    await expect(ticket, "ticketSelected from Open tickets").toBeVisible();
+    await ticket.click();
+    await expect(ticket).toHaveAttribute("aria-current", /true|page/);
     await expect(
-        wiring(page).locator('[data-testid="listeners-detail"]')
-    ).toBeVisible();
+        tell(page).getByRole("checkbox", {
+            name: "Pull requests showTicket listens to ticketSelected",
+        }),
+        "Pull requests, ticked as stored"
+    ).toBeChecked();
+    await pr.click();
+    await expect(pr).toHaveAttribute("aria-current", /true|page/);
+    await expect(
+        tell(page).getByRole("checkbox", {
+            name: "Pull requests showTicket listens to prSelected",
+        }),
+        "the other event's listeners, not ticked"
+    ).not.toBeChecked();
 });
 
 test("SM-WR2 Wiring: send a bot's result to a widget", async ({
     app: { page },
 }) => {
-    F.core.need("general-page", NEED_GENERAL);
-    await open(page, WIRING, "Code Factory");
+    await openWiring(page);
     const done = eventRows(page)
         .filter({ hasText: /completed/i })
         .first();
-    test.skip(
-        !(await done.isVisible().catch(() => false)),
-        "no bot's Completed event on Code Factory in the fixture"
-    );
+    await expect(done, "a bot's Completed event").toBeVisible();
     await done.click();
-    const box = wiring(page)
-        .getByRole("checkbox", { name: / listens to / })
+    const box = tell(page)
+        .getByRole("checkbox", { name: /^Runs this week .* listens to / })
         .first();
-    test.skip(
-        !(await box.isVisible().catch(() => false)),
-        "no widget on Code Factory listens to events"
-    );
-    const before = JSON.stringify(
-        F.allItems(await F.workspace(page, FX.cf)).map((i) => i.listeners)
-    );
     await box.click();
     await save(page);
     await until(
         async () =>
-            JSON.stringify(
-                F.allItems(await F.workspace(page, FX.cf)).map(
-                    (i) => i.listeners
-                )
-            ) !== before,
-        "the widget's listeners saved"
+            F.allItems(await F.workspace(page, FX.cf)).some((i) =>
+                Object.values(i.listeners || {})
+                    .flat()
+                    .some((e) => /completed$/i.test(String(e)))
+            ),
+        "Runs this week listens to the bot's completed event"
     );
 });

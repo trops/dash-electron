@@ -134,7 +134,18 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
     if (browser) await browser.close();
     if (server) server.close();
-    // One report for the whole run, in the states' order.
+    // One report for the whole run, in the states' order. Each ticket's
+    // results are also in results-<ticket>.json: a failed (blocking) ticket
+    // restarts the worker, and its rows would otherwise be lost.
+    for (const f of fs.readdirSync(OUT)) {
+        const m = f.match(/^results-(.+)\.json$/);
+        if (!m) continue;
+        const ticketRows = JSON.parse(
+            fs.readFileSync(path.join(OUT, f), "utf8")
+        );
+        for (const r of ticketRows)
+            if (!results.some((x) => x.story === r.story)) results.push(r);
+    }
     const order = STATES.map((s) => s.story);
     results.sort((a, b) => order.indexOf(a.story) - order.indexOf(b.story));
     fs.writeFileSync(
@@ -257,6 +268,14 @@ for (const ticket of tickets) {
                     }`
                 );
         }
+        fs.writeFileSync(
+            path.join(OUT, `results-${ticket}.json`),
+            JSON.stringify(
+                results.filter((r) => r.ticket === ticket),
+                null,
+                1
+            ) + "\n"
+        );
         expect(
             failures,
             `${ticket} is blocking: its stories must match (see e2e/stories/report/report.md)`

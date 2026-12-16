@@ -337,11 +337,75 @@ async function fillNameAndSoul(modal, name, soul) {
     }).toPass({ timeout: 20000 });
 }
 
+// The stories' Code Factory holds Open tickets, Pull requests and Runs this
+// week, with Pull requests wired to Open tickets' ticketSelected; the seed
+// fixture's Code Factory is one empty cell (other flows rely on that). So
+// the states that show its wiring put those widgets on it first, through
+// the app's own save. Each item carries its events and handlers inline, so
+// the widgets don't need building.
+async function seedCodeFactoryWidgets(page) {
+    const ws = await workspace(page, FX.cf);
+    const grid = ws.layout.find((i) => i.parent === 0);
+    const base = grid;
+    const items = [
+        ["@trops/jira.OpenTickets", "Open tickets", ["ticketSelected"], []],
+        [
+            "@trops/github.PullRequests",
+            "Pull requests",
+            ["prSelected"],
+            ["showTicket"],
+        ],
+        ["dash.bots.RunsThisWeek", "Runs this week", [], ["showTicket"]],
+    ].map(([component, title, events, eventHandlers], i) => ({
+        ...base,
+        id: i + 2,
+        order: i + 2,
+        component,
+        componentName: component,
+        hasChildren: 0,
+        canHaveChildren: false,
+        parent: grid.id,
+        type: "widget",
+        uuid: `${ws.id}-${component}-${i + 2}`,
+        grid: null,
+        events,
+        eventHandlers,
+        listeners: {},
+        userPrefs: { title },
+    }));
+    items[1].listeners = {
+        showTicket: [`${items[0].component}[${items[0].id}].ticketSelected`],
+    };
+    const g = { cols: 12, gap: "gap-2", rows: 2, rowModes: { 1: "shrink" } };
+    items.forEach((it, i) => {
+        for (let k = 0; k < 4; k++)
+            g[`1.${i * 4 + 1 + k}`] =
+                k === 0
+                    ? {
+                          component: it.id,
+                          hide: false,
+                          span: { row: 1, col: 4 },
+                      }
+                    : { component: null, hide: true };
+    });
+    g["2.1"] = { component: null, hide: false, span: { row: 1, col: 12 } };
+    for (let c = 2; c <= 12; c++) g[`2.${c}`] = { component: null, hide: true };
+    const layout = [{ ...grid, grid: g, hasChildren: 1 }, ...items];
+    const next = {
+        ...ws,
+        layout,
+        pages: (ws.pages || []).map((p, i) => (i === 0 ? { ...p, layout } : p)),
+    };
+    await api(page, "workspace.saveWorkspaceForApplication", APP_ID, next);
+    await reload(page);
+}
+
 // The Create window (DASH-337): a door opened it.
 const createWindow = (page) => page.locator('[data-testid="create-window"]');
 
 module.exports = {
     test,
+    seedCodeFactoryWidgets,
     createWindow,
     fillNameAndSoul,
     core,
