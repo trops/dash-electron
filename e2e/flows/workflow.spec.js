@@ -655,6 +655,9 @@ async function sendBackTeam(app, rules) {
             handsOn: "answer",
         },
     });
+    // A new bot on a team starts paused: both on, so the hand-ons run.
+    for (const b of [writer, checker])
+        await F.api(page, "bots.resumeBot", b.id);
     return { writer, checker };
 }
 // The job Writer's first run made, with its steps in order.
@@ -669,7 +672,7 @@ async function jobOf(page, writer) {
 const botSteps = (job, ids) =>
     (job.steps || []).filter((st) => ids.includes(st.botId));
 
-test("SB1 Send back: a failed check sends the work back to its bot in the same job; it passes the second time", async ({
+test("SBK1 Send back: a failed check sends the work back to its bot in the same job; it passes the second time", async ({
     app,
 }) => {
     F.core.need("new-step-panel", "a check's Send back (DASH-337, CHK-006)");
@@ -727,7 +730,7 @@ test("SB1 Send back: a failed check sends the work back to its bot in the same j
     ).toBe(1);
 });
 
-test("SB2 Send back stops after 3: then the failure stays a failure", async ({
+test("SBK2 Send back stops after 3: then the failure stays a failure", async ({
     app,
 }) => {
     F.core.need("new-step-panel", "a check's Send back (DASH-337, CHK-006)");
