@@ -55,13 +55,54 @@ const clickButton = (name) => (page) =>
 const nothingPicked = (page) => F.nothingPicked(page);
 // prep/undo steps, run in order, undone in reverse.
 const both = (...ps) => ({
-    prep: async (page) => {
-        for (const p of ps) await p.prep(page);
+    prep: async (page, ctx) => {
+        for (const p of ps) await p.prep(page, ctx);
     },
-    undo: async (page) => {
-        for (const p of [...ps].reverse()) await p.undo(page).catch(() => {});
+    undo: async (page, ctx) => {
+        for (const p of [...ps].reverse())
+            if (p.undo) await p.undo(page, ctx).catch(() => {});
     },
 });
+// The boards' Code Factory has work going (its Jobs: "1 running", "1 needs
+// you"): two dry runs through the app's API, once, before its first story.
+// One stops at Planner's "You approve the plan" (needs you); one is held at
+// Coder by the fake CLI (FAKE_CLAUDE_HOLD), so it stays running. Left as
+// they are for the stories after (the app closes at the end).
+let busy = false;
+const HOLD = "keep-this-job-running";
+const busyJobs = {
+    prep: async (page, { electronApp }) => {
+        if (busy) return;
+        busy = true;
+        const ud = await electronApp.evaluate(({ app }) =>
+            app.getPath("userData")
+        );
+        require("fs").writeFileSync(
+            require("path").join(ud, "fake-claude.hold"),
+            HOLD
+        );
+        const t = F.FX.triage;
+        const toPlanner = [t, `${t}:step_c1`];
+        await F.api(page, "bots.dryRun", F.FX.cf, {
+            skip: toPlanner,
+            input: { kind: "text", text: "DASH-12" },
+        });
+        await F.until(
+            async () =>
+                ((await F.api(page, "bots.listJobs", F.FX.cf)) || []).some(
+                    (j) => j.status === "needs-you"
+                ),
+            "a job waiting on you",
+            20000
+        ).catch(() => {});
+        const p = F.FX.planner;
+        await F.api(page, "bots.dryRun", F.FX.cf, {
+            skip: [...toPlanner, p, `${p}:step_c1`],
+            input: { kind: "text", text: `DASH-13 ${HOLD}` },
+        });
+        await page.waitForTimeout(1500);
+    },
+};
 // The boards' paused team (Paused, Resume): every Code Factory bot, its
 // lead too, paused as the header's Pause does; put back after.
 let pausedWas = null;
@@ -188,21 +229,57 @@ const readyTriage = {
     },
     undo: brokenTriage.undo,
 };
-// The boards' step bots use GitHub (trops, seeded for the stories; its
-// server is stubbed by the story check). Put back after.
+// The boards' step bots (Setup's rows, mark 82): GitHub (trops, seeded for
+// the stories; its server and API are stubbed by the story check), the
+// team's Repos (dash-core, dash-electron, dash-react) and Base branch
+// (master), read by their text. Put back after.
 let githubWas = null;
+const REPOS = ["dash-core", "dash-electron", "dash-react"];
 const githubSteps = {
     prep: async (page) => {
         githubWas = {};
-        for (const id of [F.FX.planner, F.FX.coder, F.FX.reviewer]) {
+        const reads = {
+            [F.FX.planner]: " Repos: {repos}.",
+            [F.FX.coder]: " Repos: {repos}. Base: {baseBranch}.",
+            [F.FX.reviewer]: " Repos: {repos}. Base: {baseBranch}.",
+        };
+        for (const [id, more] of Object.entries(reads)) {
             const b = await F.api(page, "bots.get", id);
-            githubWas[id] = b.mcpServers || [];
-            await F.api(page, "bots.save", { id, mcpServers: ["trops"] });
+            githubWas[id] = {
+                mcpServers: b.mcpServers || [],
+                instructions: b.instructions || "",
+            };
+            await F.api(page, "bots.save", {
+                id,
+                mcpServers: ["trops"],
+                instructions: (b.instructions || "") + more,
+            });
         }
+        await F.api(page, "bots.setTeamValues", F.FX.cf, {
+            declare: [
+                {
+                    name: "repos",
+                    label: "Repos",
+                    type: "table",
+                    columns: [{ name: "url", label: "URL", type: "url" }],
+                },
+                { name: "baseBranch", label: "Base branch", type: "text" },
+            ],
+            values: {
+                repos: REPOS.map((r) => ({
+                    key: r,
+                    url: `https://github.com/trops/${r}`,
+                })),
+                baseBranch: "master",
+            },
+        });
     },
     undo: async (page) => {
-        for (const [id, mcpServers] of Object.entries(githubWas || {}))
-            await F.api(page, "bots.save", { id, mcpServers });
+        for (const [id, was] of Object.entries(githubWas || {}))
+            await F.api(page, "bots.save", { id, ...was });
+        await F.api(page, "bots.setTeamValues", F.FX.cf, {
+            remove: ["repos", "baseBranch"],
+        });
         githubWas = null;
     },
 };
@@ -334,6 +411,7 @@ const STATES = [
     {
         story: "WorkflowHowItRuns",
         ticket: "DASH-337",
+        ...busyJobs,
         go: seq(screen("workflow"), nothingPicked),
         note: "Nothing picked in the line: How it runs (mark 57).",
     },

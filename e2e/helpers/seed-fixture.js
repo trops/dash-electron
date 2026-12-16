@@ -1534,6 +1534,8 @@ function seedFixture(ud, opts = {}) {
         wrapper,
         `#!/bin/sh\nFAKE_CLAUDE_LOG=${JSON.stringify(
             path.join(ud, "fake-claude.log")
+        )} FAKE_CLAUDE_HOLD=${JSON.stringify(
+            path.join(ud, "fake-claude.hold")
         )} exec ${JSON.stringify(process.execPath)} ${JSON.stringify(
             FAKE_CLI
         )} "$@"\n`
