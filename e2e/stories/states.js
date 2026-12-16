@@ -47,6 +47,18 @@ const clickText = (text) => (page) =>
     S.click(page.getByText(text, { exact: true }));
 const clickButton = (name) => (page) =>
     S.click(page.getByRole("button", { name }));
+// The Workflow header's Setup, once it has checked on its own.
+const openSetup = async (page) => {
+    const b = page.locator('[data-testid="workflow-setup"]').first();
+    await b
+        .filter({ hasText: /^Setup · (Ready|\d+ to fix)$/ })
+        .waitFor({ timeout: 30000 })
+        .catch(() => {});
+    await S.click(b);
+    await page
+        .locator('[data-testid="workflow-setup-panel"]')
+        .waitFor({ timeout: 20000 });
+};
 
 // Words that come from real data or a model run: compared for presence only.
 const DATA = {
@@ -159,11 +171,58 @@ const STATES = [
         go: (p) => S.botPage(p, null),
     },
     { story: "BotWindow", ticket: "DASH-338", go: (p) => S.botPage(p, null) },
+    // ---- Setup and Dry run (DASH-337 marks 81–85, DASH-349 mark 86)
     {
-        story: "TestCall5",
+        story: "WorkflowHowItRuns",
         ticket: "DASH-337",
         go: screen("workflow"),
-        note: "Open call 5. Test is never pressed (it runs bots): the workflow screen is compared.",
+        note: "Nothing picked in the line: How it runs (mark 57).",
+    },
+    {
+        story: "SetupReady",
+        ticket: "DASH-337",
+        go: seq(screen("workflow"), opt("Setup", openSetup)),
+        note: "The fixture's Code Factory as it is: the story has every row ✓.",
+    },
+    {
+        story: "SetupJustDownloaded",
+        ticket: "DASH-337",
+        go: seq(screen("workflow"), opt("Setup", openSetup)),
+        note: "The story's team was just downloaded (4 to fix); the fixture's setup is compared as it is (nothing is changed to break it).",
+    },
+    {
+        story: "SetupConnectJira",
+        ticket: "DASH-337",
+        go: seq(
+            screen("workflow"),
+            opt("Setup", openSetup),
+            opt("a failing row's Connect", (p) =>
+                S.click(
+                    p
+                        .locator('[data-testid="workflow-setup-panel"]')
+                        .getByRole("button", { name: "Connect" })
+                        .first()
+                )
+            )
+        ),
+        note: "Setup › Connect opens Settings › Providers & tools at that service; on the fixture only if a row fails.",
+    },
+    {
+        story: "DryRunWindow",
+        ticket: "DASH-337",
+        go: seq(
+            screen("workflow"),
+            opt("Dry run", (p) =>
+                S.click(p.locator('[data-testid="workflow-dry-run"]'))
+            )
+        ),
+        note: "DASH-349, built with DASH-337. Start dry run is never pressed.",
+    },
+    {
+        story: "WorkflowCantTakeWork",
+        ticket: "DASH-337",
+        go: screen("workflow"),
+        note: "The banner and Resume's Fix setup first show only while the setup fails; the fixture's setup is compared as it is.",
     },
     // ---- The simple task: a new dashboard's first workflow
     {

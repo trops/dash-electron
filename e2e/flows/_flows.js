@@ -220,6 +220,18 @@ const FEATURES = {
     // settings › Bots is Team (TeamPage: Bots tiles with + Add to team,
     // Shared values, Team skills, Budget with Each bot this period).
     "team-page": () => coreFile("dist/index.js").includes('"team-page"'),
+    // dash-core DASH-337 (screen map marks 81–85, the owner's call
+    // 2026-12-15): no Test. The Workflow header's Setup · Ready / Setup · N
+    // to fix opens the Setup panel (each step's bot and what it needs,
+    // checked on its own, each failing row's fix opens the app's own
+    // place); no Team setup sheet, Setup N/5, Try it for real, Item to run,
+    // Run a test job or Check again. Resume replaces Go live ("Fix setup
+    // first"); How it runs has Stop and ask me before.
+    "setup-panel": () =>
+        coreFile("dist/index.js").includes('"workflow-setup-panel"'),
+    // dash-core DASH-349 (mark 86): Dry run next to Setup opens the Dry
+    // run window (pick steps, what the first works on, Start dry run).
+    "dry-run": () => coreFile("dist/index.js").includes('"workflow-dry-run"'),
 };
 const core = {
     get version() {
