@@ -226,6 +226,11 @@ const FEATURES = {
     // and test ids stay providers / listeners).
     "general-page": () =>
         coreFile("dist/index.js").includes('"Dashboard settings › Wiring"'),
+    // dash-core DASH-332 (screen map Widget Settings, call 3 A): the widget
+    // window is a centred window, and a Bot results widget's Settings has
+    // Shows (its showResult listener, the link Wiring lists).
+    "widget-shows": () =>
+        coreFile("dist/index.js").includes('ariaLabel: "Shows"'),
 };
 const core = {
     get version() {

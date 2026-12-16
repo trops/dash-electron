@@ -339,6 +339,191 @@ test("DV15 Widget ⋯ → Events opens the sheet on Events", async ({
     ).toHaveAttribute("aria-selected", "true");
 });
 
+// ---- Widget settings (DASH-332; screen map Widget Settings, call 3 A) ----
+// Inbox summary's Unread email summary (a Bot results widget). Its bot is
+// its showResult listener — the fixture's old userPrefs.botId is moved to
+// it on launch — and Shows, Dashboard settings › Wiring and the widget's
+// own picker all edit that one listener.
+const INBOX = "Inbox summary";
+const SUMMARY = "Unread email summary";
+const MAIL_DONE = `bot:local/mail-summarizer[${FX.mail}].completed`;
+const NEED_SHOWS =
+    "the widget window's Shows field (dash-core DASH-332, call 3 A)";
+const summaryItem = async (page) =>
+    widgetsOf(await F.workspace(page, FX.inbox)).find(
+        (i) => i.component === "dash.bots.BotResults"
+    );
+const showsOf = async (page) => {
+    const it = await summaryItem(page);
+    return ((it && it.listeners) || {}).showResult || [];
+};
+async function openSummarySettings(page) {
+    await F.home(page, INBOX);
+    const f = frames(page).filter({ hasText: SUMMARY }).first();
+    await f.hover();
+    await f.getByRole("button", { name: /widget menu$/i }).click();
+    await page
+        .getByRole("menuitem", { name: /^Settings/ })
+        .first()
+        .click();
+    await expect(sheet(page)).toBeVisible();
+}
+const shows = (page) => page.getByRole("combobox", { name: "Shows" });
+const sheetButton = (page, name) =>
+    page
+        .locator('[data-testid="widget-save-bar"]')
+        .getByRole("button", { name, exact: true });
+async function openInboxWiring(page) {
+    await F.home(page, INBOX);
+    await page.getByRole("button", { name: "Dashboard settings" }).click();
+    const m = page.locator('[data-testid="dashboard-settings"]');
+    await m
+        .getByRole("button", { name: /^Wiring/ })
+        .first()
+        .click();
+    await m
+        .locator('[data-testid^="event-"]')
+        .filter({ hasText: /completed/ })
+        .filter({ hasText: /Mail summarizer/ })
+        .first()
+        .click();
+    return m.locator('[data-testid="listeners-detail"]').getByRole("checkbox", {
+        name: `${SUMMARY} showResult listens to completed`,
+    });
+}
+
+test("SM-WS1 Shows: a bot's result, saved, and the same link in Wiring", async ({
+    app: { page },
+}) => {
+    F.core.need("widget-shows", NEED_SHOWS);
+    // On launch the fixture's botId became the listener.
+    await until(
+        async () => (await showsOf(page)).includes(MAIL_DONE),
+        "the old botId moved to the showResult listener"
+    );
+    expect((await summaryItem(page)).userPrefs.botId).toBeUndefined();
+    await openSummarySettings(page);
+    await expect(shows(page)).toHaveValue(FX.mail);
+    await expect(
+        shows(page).locator("option:checked"),
+        "Shows names the bot's result"
+    ).toHaveText("Mail summarizer's result");
+    // Nothing yet unwires it.
+    await shows(page).selectOption({ label: "Nothing yet" });
+    await expect(sheet(page)).toContainText("1 unsaved change");
+    await sheetButton(page, "Save").click();
+    await until(
+        async () => (await showsOf(page)).length === 0,
+        "Nothing yet removed the listener"
+    );
+    await F.reload(page);
+    await expect(
+        await openInboxWiring(page),
+        "Wiring: unticked"
+    ).not.toBeChecked();
+    // Back to Mail summarizer: the same listener, read back in Wiring.
+    await F.reload(page);
+    await openSummarySettings(page);
+    await expect(shows(page)).toHaveValue("");
+    await shows(page).selectOption({ label: "Mail summarizer's result" });
+    await sheetButton(page, "Save").click();
+    await until(
+        async () =>
+            JSON.stringify(await showsOf(page)) === JSON.stringify([MAIL_DONE]),
+        "Shows wrote the bot's completed event to showResult"
+    );
+    await F.reload(page);
+    await expect(await openInboxWiring(page), "Wiring: ticked").toBeChecked();
+});
+
+test("SM-WS1b Wiring unticks it; Shows reads Nothing yet", async ({
+    app: { page },
+}) => {
+    F.core.need("widget-shows", NEED_SHOWS);
+    const box = await openInboxWiring(page);
+    await expect(box).toBeChecked();
+    await box.click();
+    await page
+        .locator('[data-testid="dashboard-settings"]')
+        .getByRole("button", { name: "Save", exact: true })
+        .click();
+    await until(
+        async () => (await showsOf(page)).length === 0,
+        "Wiring removed the listener"
+    );
+    await F.reload(page);
+    await openSummarySettings(page);
+    await expect(shows(page)).toHaveValue("");
+});
+
+test("SM-WS1c The widget's own bot picker sets the same link", async ({
+    app: { page },
+}) => {
+    F.core.need("widget-shows", NEED_SHOWS);
+    await openSummarySettings(page);
+    await shows(page).selectOption({ label: "Nothing yet" });
+    await sheetButton(page, "Save").click();
+    await until(async () => (await showsOf(page)).length === 0, "unlinked");
+    await F.reload(page);
+    await F.home(page, INBOX);
+    const pick = frames(page)
+        .filter({ hasText: SUMMARY })
+        .first()
+        .locator("select")
+        .first();
+    await pick.selectOption({ label: "Mail summarizer" });
+    await until(
+        async () =>
+            JSON.stringify(await showsOf(page)) === JSON.stringify([MAIL_DONE]),
+        "the widget's picker wrote the showResult listener"
+    );
+    await F.reload(page);
+    await openSummarySettings(page);
+    await expect(shows(page)).toHaveValue(FX.mail);
+});
+
+test("SM-WS2 Discard and ✕ save nothing", async ({ app: { page } }) => {
+    F.core.need("widget-shows", NEED_SHOWS);
+    await until(
+        async () => (await showsOf(page)).includes(MAIL_DONE),
+        "wired on launch"
+    );
+    const before = JSON.stringify(await summaryItem(page));
+    await openSummarySettings(page);
+    await expect(sheetButton(page, "Discard")).toBeDisabled();
+    await expect(sheetButton(page, "Save")).toBeDisabled();
+    await shows(page).selectOption({ label: "Nothing yet" });
+    await expect(sheetButton(page, "Discard")).toBeEnabled();
+    await sheetButton(page, "Discard").click();
+    await expect(shows(page)).toHaveValue(FX.mail);
+    await expect(sheet(page)).toContainText("No unsaved changes");
+    // ✕ after an edit: closed, nothing saved.
+    await shows(page).selectOption({ label: "Nothing yet" });
+    await page
+        .getByRole("button", { name: "Close", exact: true })
+        .first()
+        .click();
+    await expect(sheet(page)).toBeHidden();
+    await page.waitForTimeout(800);
+    expect(JSON.stringify(await summaryItem(page))).toBe(before);
+});
+
+test("SM-WS3 Show raw settings shows the stored settings", async ({
+    app: { page },
+}) => {
+    F.core.need("widget-shows", NEED_SHOWS);
+    await openSummarySettings(page);
+    await sheet(page)
+        .getByRole("button", { name: "Show raw settings" })
+        .click();
+    await expect(
+        sheet(page).getByRole("button", { name: "Hide raw settings" })
+    ).toBeVisible();
+    await expect(
+        sheet(page).locator('section[aria-label="Advanced"]')
+    ).toContainText(SUMMARY);
+});
+
 test("DV16 Widget ⋯ → Pop out opens it in its own window", async ({ app }) => {
     await F.home(app.page, WIDGETS);
     const url = await newWindow(app, () => widgetMenu(app.page, /^Pop out/));
