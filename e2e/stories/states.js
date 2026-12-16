@@ -274,11 +274,21 @@ const downloaded = {
             [F.FX.coder]: ["GitHub"],
             [F.FX.reviewer]: ["GitHub"],
         };
+        // A bot is saved only with providers Dash has: make them for the
+        // save, then remove them (and the seeded Jira ones), as a team
+        // downloaded into a Dash without them is.
+        const TEMP = [
+            { ...SLACK, name: "Jira", type: "jira" },
+            SLACK,
+            { ...SLACK, name: "GitHub", type: "github" },
+        ];
+        for (const p of TEMP) await saveProviderNow(page, p);
         for (const [id, mcpServers] of Object.entries(uses)) {
             const b = await F.api(page, "bots.get", id);
             downloadedWas.bots[id] = b.mcpServers || [];
             await F.api(page, "bots.save", { id, mcpServers });
         }
+        for (const p of TEMP) await deleteProviderNow(page, p.name);
         const v = ((await F.api(page, "bots.getTeamValues", F.FX.cf)) || {})
             .values;
         downloadedWas.values = { workRoot: (v && v.workRoot) || "" };
