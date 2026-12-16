@@ -27,6 +27,67 @@ async function open(page, name = "Coder", item = null) {
 const save = (page) =>
     win(page).getByRole("button", { name: "Save", exact: true }).click();
 const coder = (page) => F.bot(page, FX.coder);
+// DASH-338: When it runs is only in the window of a bot that's a step in
+// no workflow. Such a bot, made through the app's API on Code Factory and
+// opened the way Dashboard settings › Team does (dash:open-bot).
+const OFF_LINE = "Flow Reporter";
+async function openOffLine(page, item = null, { events = false } = {}) {
+    await F.home(page);
+    // Its event's widget (Open tickets) must be on Code Factory.
+    if (events) await F.seedCodeFactoryWidgets(page);
+    let b = (await F.api(page, "bots.list")).find((x) => x.name === OFF_LINE);
+    if (!b)
+        b = await F.api(page, "bots.save", {
+            name: OFF_LINE,
+            instructions: "Reports on the team's jobs.",
+            workspaceId: FX.cf,
+            // One widget event (never a bot's), so "While it's paused"
+            // shows (BS14) and the bot stays off the line.
+            subscriptions: !events
+                ? []
+                : [
+                      {
+                          eventType:
+                              "fixture.jira.OpenTickets[2].ticketSelected",
+                          source: {
+                              kind: "widget",
+                              ref: "fixture.jira.OpenTickets",
+                              instanceId: "2",
+                              event: "ticketSelected",
+                              workspaceId: String(FX.cf),
+                          },
+                          label: "Code Factory › Open tickets › ticketSelected",
+                      },
+                  ],
+        });
+    await F.reload(page);
+    await F.openWorkflow(page);
+    await page.evaluate(
+        (id) =>
+            window.dispatchEvent(
+                new CustomEvent("dash:open-bot", {
+                    detail: { botId: id, tab: "settings" },
+                })
+            ),
+        b.id
+    );
+    await expect(win(page)).toBeVisible();
+    if (item)
+        await win(page)
+            .getByRole("button", { name: item, exact: true })
+            .first()
+            .click();
+    return b.id;
+}
+// The bot BS12–BS15 set When it runs on: Coder before DASH-338, a bot in
+// no workflow after it.
+async function openWhenItRuns(page, opts = {}) {
+    if (!F.core.has("bot-window-teams")) {
+        await open(page, "Coder", "When it runs");
+        return FX.coder;
+    }
+    return openOffLine(page, "When it runs", opts);
+}
 
 test("BS1 Name and SOUL.md", async ({ app: { page } }) => {
     await open(page, "Coder", "SOUL.md");
@@ -174,20 +235,22 @@ test("BS11 Model: cost per run", async ({ app: { page } }) => {
 });
 
 test("BS12 When it runs: schedule", async ({ app: { page } }) => {
-    await open(page, "Coder", "When it runs");
+    const id = await openWhenItRuns(page);
+    const runs = () => F.bot(page, id);
     await win(page)
         .getByRole("combobox", { name: "Runs", exact: true })
         .selectOption({ label: "Every day" });
     await save(page);
     await until(
-        async () => ((await coder(page)).schedules || []).some((s) => s.cron),
+        async () => ((await runs()).schedules || []).some((s) => s.cron),
         "a schedule saved"
     );
 });
 
 test("BS13 When it runs: add a trigger", async ({ app: { page } }) => {
-    await open(page, "Coder", "When it runs");
-    const n = (await coder(page)).subscriptions.length;
+    const id = await openWhenItRuns(page);
+    const runs = () => F.bot(page, id);
+    const n = ((await runs()).subscriptions || []).length;
     const s = win(page).getByRole("combobox", { name: "Runs when…" });
     const v = await s
         .locator("option")
@@ -199,25 +262,27 @@ test("BS13 When it runs: add a trigger", async ({ app: { page } }) => {
     await win(page).getByRole("button", { name: "Add trigger" }).click();
     await save(page);
     await until(
-        async () => (await coder(page)).subscriptions.length === n + 1,
+        async () => ((await runs()).subscriptions || []).length === n + 1,
         "a trigger saved"
     );
 });
 
 test("BS14 When it runs: while paused", async ({ app: { page } }) => {
-    await open(page, "Coder", "When it runs");
+    const id = await openWhenItRuns(page, { events: true });
+    const runs = () => F.bot(page, id);
     await win(page)
         .getByRole("combobox", { name: "While it's paused" })
         .selectOption("drop");
     await save(page);
     await until(
-        async () => (await coder(page)).whilePaused === "drop",
+        async () => (await runs()).whilePaused === "drop",
         "whilePaused drop"
     );
 });
 
 test("BS15 When it runs: a result", async ({ app: { page } }) => {
-    await open(page, "Coder", "When it runs");
+    const id = await openWhenItRuns(page);
+    const runs = () => F.bot(page, id);
     await win(page)
         .getByRole("textbox", { name: "Result", exact: true })
         .fill("summary");
@@ -227,7 +292,7 @@ test("BS15 When it runs: a result", async ({ app: { page } }) => {
     await win(page).getByRole("button", { name: "Add result" }).click();
     await save(page);
     await until(
-        async () => ((await coder(page)).publishes || []).length > 0,
+        async () => ((await runs()).publishes || []).length > 0,
         "publishes saved"
     );
 });
@@ -430,9 +495,149 @@ for (const [i, item] of [
     "Its own settings",
 ].entries()) {
     test(`BS24.${i + 1} Page opens: ${item}`, async ({ app: { page } }) => {
+        if (item === "When it runs" && F.core.has("bot-window-teams")) {
+            // DASH-338: a bot in no workflow keeps it (see SM-B0).
+            await openOffLine(page, item);
+            await expect(
+                win(page).getByRole("button", { name: item, exact: true })
+            ).toHaveAttribute("aria-current", "page");
+            return;
+        }
         await open(page, "Coder", item);
         await expect(
             win(page).getByRole("button", { name: item, exact: true }).first()
         ).toHaveAttribute("aria-current", "page");
     });
 }
+
+// ---- Bot window (DASH-338): screen map Bot Window, Bot Used In, Bot
+// Unsaved Change. See ACTIONS.md › Bot window (DASH-338).
+
+test("SM-B0 When it runs: not on a workflow step's window", async ({
+    app: { page },
+}) => {
+    F.core.need(
+        "bot-window-teams",
+        "When it runs leaves a step's window in DASH-338"
+    );
+    await open(page, "Coder");
+    // The board's two groups and nothing more for a step's bot.
+    await expect(
+        win(page).getByRole("button", { name: "When it runs", exact: true })
+    ).toHaveCount(0);
+    await expect(win(page).getByText("More", { exact: true })).toHaveCount(0);
+    // A bot in no workflow keeps it, under More (conflict C3).
+    await F.reload(page);
+    await openOffLine(page);
+    await expect(
+        win(page).getByRole("button", { name: "When it runs", exact: true })
+    ).toBeVisible();
+});
+
+test("SM-B0b The title: its place and how you talk to it", async ({
+    app: { page },
+}) => {
+    F.core.need("bot-window-teams", "the board's title is DASH-338's");
+    await open(page, "Coder");
+    const status = win(page).locator('[data-testid="bot-page-status"]');
+    await expect(status).toHaveText(
+        /^Step \d+ of .+ · you talk to it through /
+    );
+    await expect(status).not.toContainText("Idle");
+    // Each page shows What this is, and no When you'd change it (board).
+    await expect(win(page).getByText("What this is")).toBeVisible();
+    await expect(win(page).getByText("When you'd change it")).toHaveCount(0);
+});
+
+test("SM-B1 Used in › Open", async ({ app: { page } }) => {
+    F.core.need("bot-window-teams", "Used in's rows and Open are DASH-338's");
+    await open(page, "Coder", "Used in");
+    const row = win(page).locator('[data-testid="used-in-row"]');
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText(/Code Factory · step \d+ of /);
+    await win(page)
+        .getByRole("button", { name: "Open Coder on Code Factory" })
+        .click();
+    // Its workflow is behind the window: Open closes it and shows it.
+    await expect(win(page)).toBeHidden();
+    await expect(page.locator('[data-testid="workflow-view"]')).toBeVisible();
+});
+
+test("SM-B1b Used in for a bot in no workflow", async ({ app: { page } }) => {
+    F.core.need("bot-window-teams", "Used in's rows are DASH-338's");
+    await openOffLine(page, "Used in");
+    const row = win(page).locator('[data-testid="used-in-row"]');
+    await expect(row).toContainText("Code Factory · not in the workflow");
+    await expect(row).toContainText("Run by the lead");
+    await expect(
+        win(page).getByRole("button", {
+            name: `Open ${OFF_LINE} on Code Factory`,
+        })
+    ).toBeEnabled();
+});
+
+test("SM-B2 Shared folder warning on Used in", async ({ app: { page } }) => {
+    F.core.need("bot-window-teams", "Used in's warning is DASH-338's");
+    // A bot is on one team (bot.workspaceId) until DASH-347, so no bot can
+    // share a folder across teams yet: the one-team case shows no warning.
+    await open(page, "Coder", "Used in");
+    await expect(
+        win(page).locator('[data-testid="used-in-row"]').first()
+    ).toBeVisible();
+    await expect(
+        win(page).locator('[data-testid="used-in-shared-folder"]')
+    ).toHaveCount(0);
+});
+
+test("SM-B3 Save a bot: one bot, never a copy", async ({ app: { page } }) => {
+    F.core.need("bot-window-teams", "the many-teams note is DASH-338's");
+    const before = (await F.api(page, "bots.list")).length;
+    await open(page, "Coder", "SOUL.md");
+    await win(page)
+        .getByRole("textbox", { name: "SOUL.md" })
+        .fill("Saved from the bot window.");
+    // On one team: the footer counts the change, with no "on N teams" note
+    // (that shows once a bot can be on two teams, DASH-347).
+    await expect(
+        win(page).locator('[data-testid="bot-page-changes"]')
+    ).toHaveText(/1 unsaved change/);
+    await expect(
+        win(page).locator('[data-testid="bot-page-many-teams"]')
+    ).toHaveCount(0);
+    await save(page);
+    await until(
+        async () =>
+            (await coder(page)).instructions === "Saved from the bot window.",
+        "SOUL.md saved"
+    );
+    const all = await F.api(page, "bots.list");
+    expect(all.length).toBe(before);
+    expect(all.filter((b) => b.name === "Coder").length).toBe(1);
+});
+
+test("SM-B5 Built-in rules every bot follows", async ({ app: { page } }) => {
+    await open(page, "Coder", "SOUL.md");
+    const box = win(page).locator('[data-testid="builtin-instructions"]');
+    await expect(box).toBeVisible();
+    await expect(box.getByText(/can't edit them/)).toHaveCount(0);
+    await win(page)
+        .getByRole("button", { name: /Built-in rules every bot follows/ })
+        .click();
+    // Read-only: the rules show, with nothing to edit in them.
+    await expect(box.getByText(/can't edit them/)).toBeVisible();
+    await expect(box.getByRole("textbox")).toHaveCount(0);
+});
+
+test("SM-B6 Log › Kind", async ({ app: { page } }) => {
+    await open(page, "Coder", "Log");
+    await win(page).getByRole("button", { name: /^Kind/ }).first().click();
+    const menu = page.getByRole("dialog", { name: "Kind filter" });
+    await expect(menu).toBeVisible();
+    const first = menu.getByRole("checkbox").first();
+    await first.check();
+    await expect(
+        win(page)
+            .getByRole("button", { name: /^Kind: / })
+            .first()
+    ).toBeVisible();
+});

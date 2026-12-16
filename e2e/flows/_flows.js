@@ -238,6 +238,13 @@ const FEATURES = {
     // Shows (its showResult listener, the link Wiring lists).
     "widget-shows": () =>
         coreFile("dist/index.js").includes('ariaLabel: "Shows"'),
+    // dash-core DASH-338 (screen map Bot Window, Bot Used In, Bot Unsaved
+    // Change; marks 24, 25, W2): When it runs leaves a workflow step's bot
+    // window (kept for a bot in no workflow, conflict C3); Used in lists
+    // every team the bot is on with what it adds and Open; the title and
+    // footer say when a bot is on two or more teams.
+    "bot-window-teams": () =>
+        coreFile("dist/index.js").includes('"bot-page-many-teams"'),
 };
 const core = {
     get version() {

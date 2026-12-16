@@ -389,8 +389,18 @@ const STATES = [
     {
         story: "BotUnsavedChange",
         ticket: "DASH-338",
-        go: (p) => S.botPage(p, null),
-        note: "The unsaved change isn't made (nothing is typed or saved): the bot window is compared.",
+        go: seq(
+            (p) => S.botPage(p, null),
+            opt("an unsaved change in SOUL.md", async (p) => {
+                const box = p
+                    .locator('[data-testid="bot-page"]')
+                    .getByRole("textbox", { name: "SOUL.md" });
+                await box.click();
+                await box.press("End");
+                await box.type(" ");
+            })
+        ),
+        note: "One unsaved change typed in SOUL.md (never saved). Coder is on one team until DASH-347, so the board's 25 note (on 2 teams) can't show.",
     },
     {
         story: "FolderClashOption",

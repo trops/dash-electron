@@ -197,3 +197,10 @@ addbot/Skills :: button · + New skill: describe it and the lead drafts it :: DA
 dashsettings/* :: button · Providers :: DASH-333
 dashsettings/* :: button · Listeners :: DASH-333
 commandbar :: button · Dashboard settings › Listeners :: DASH-333
+
+# DASH-338 (approved in the ticket): the When it runs page leaves the bot
+# window of a bot that's a step in a workflow (its start is the Workflow's
+# What starts a job, its result When it ends). The inventory opens Coder,
+# a step. A bot in no workflow keeps it under More (conflict C3).
+botsettings/When it runs :: * :: DASH-338
+botsettings/* :: button · When it runs :: DASH-338
