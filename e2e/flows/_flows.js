@@ -244,6 +244,12 @@ const FEATURES = {
     // key dialog naming the bots on an LLM connector).
     "ai-models-board": () =>
         coreFile("dist/index.js").includes('"bots-spending"'),
+    // dash-core DASH-333 (screen map marks 13–15): Dashboard settings opens
+    // on General (Name, Folder, Theme, Scrollable, Pinned sidebar);
+    // Providers is shown as Connections and Listeners as Wiring (page keys
+    // and test ids stay providers / listeners).
+    "general-page": () =>
+        coreFile("dist/index.js").includes('"Dashboard settings › Wiring"'),
 };
 const core = {
     get version() {
@@ -381,11 +387,101 @@ async function fillNameAndSoul(modal, name, soul) {
     }).toPass({ timeout: 20000 });
 }
 
+// The stories' Code Factory holds Open tickets, Pull requests and Runs this
+// week, with Pull requests wired to Open tickets' ticketSelected; the seed
+// fixture's Code Factory is one empty cell (other flows rely on that). So
+// the states that show its wiring put those widgets on it first, through
+// the app's own save. Each item carries its events and handlers inline, so
+// the widgets don't need building. Their keys aren't the installed
+// packages' (the app re-reads those and drops the seeded names).
+async function seedCodeFactoryWidgets(page, { trigger = false } = {}) {
+    const ws = await workspace(page, FX.cf);
+    const grid = ws.layout.find((i) => i.parent === 0);
+    const base = grid;
+    const items = [
+        ["fixture.jira.OpenTickets", "Open tickets", ["ticketSelected"], []],
+        [
+            "fixture.github.PullRequests",
+            "Pull requests",
+            ["prSelected"],
+            ["showTicket"],
+        ],
+        ["dash.bots.RunsThisWeek", "Runs this week", [], ["showTicket"]],
+    ].map(([component, title, events, eventHandlers], i) => ({
+        ...base,
+        id: i + 2,
+        order: i + 2,
+        component,
+        componentName: component,
+        hasChildren: 0,
+        canHaveChildren: false,
+        parent: grid.id,
+        type: "widget",
+        uuid: `${ws.id}-${component}-${i + 2}`,
+        grid: null,
+        events,
+        eventHandlers,
+        listeners: {},
+        // The name the app shows (userPrefs.title isn't kept on save).
+        userConfig: { title },
+        userPrefs: { title },
+    }));
+    items[1].listeners = {
+        showTicket: [`${items[0].component}[${items[0].id}].ticketSelected`],
+    };
+    const g = { cols: 12, gap: "gap-2", rows: 2, rowModes: { 1: "shrink" } };
+    items.forEach((it, i) => {
+        for (let k = 0; k < 4; k++)
+            g[`1.${i * 4 + 1 + k}`] =
+                k === 0
+                    ? {
+                          component: it.id,
+                          hide: false,
+                          span: { row: 1, col: 4 },
+                      }
+                    : { component: null, hide: true };
+    });
+    g["2.1"] = { component: null, hide: false, span: { row: 1, col: 12 } };
+    for (let c = 2; c <= 12; c++) g[`2.${c}`] = { component: null, hide: true };
+    const layout = [{ ...grid, grid: g, hasChildren: 1 }, ...items];
+    const next = {
+        ...ws,
+        layout,
+        pages: (ws.pages || []).map((p, i) => (i === 0 ? { ...p, layout } : p)),
+    };
+    await api(page, "workspace.saveWorkspaceForApplication", APP_ID, next);
+    // The story's workflow starts on Open tickets' ticketSelected: the
+    // subscription its first bot (Triage) keeps, as Wiring's tick saves it.
+    if (trigger) {
+        const ref = items[0].component;
+        const triage = await bot(page, FX.triage);
+        await api(page, "bots.save", {
+            id: FX.triage,
+            subscriptions: [
+                ...((triage && triage.subscriptions) || []),
+                {
+                    eventType: `${ref}[${items[0].id}].ticketSelected`,
+                    source: {
+                        kind: "widget",
+                        ref,
+                        instanceId: String(items[0].id),
+                        event: "ticketSelected",
+                        workspaceId: String(ws.id),
+                    },
+                    label: `${ws.name} › Open tickets › ticketSelected`,
+                },
+            ],
+        });
+    }
+    await reload(page);
+}
+
 // The Create window (DASH-337): a door opened it.
 const createWindow = (page) => page.locator('[data-testid="create-window"]');
 
 module.exports = {
     test,
+    seedCodeFactoryWidgets,
     createWindow,
     fillNameAndSoul,
     core,

@@ -36,8 +36,11 @@ test("CB2 Add a bot to Code Factory", async ({ app: { page } }) => {
     await expect(page.locator('[data-testid="new-bot-modal"]')).toBeVisible();
 });
 
-test("CB3 Dashboard settings › Listeners", async ({ app: { page } }) => {
-    await run(page, "Listeners", "Dashboard settings › Listeners");
+// DASH-333: the command is "Dashboard settings › Wiring" (was Listeners).
+test("CB3 Dashboard settings › Wiring", async ({ app: { page } }) => {
+    if (F.core.has("general-page"))
+        await run(page, "Wiring", "Dashboard settings › Wiring");
+    else await run(page, "Listeners", "Dashboard settings › Listeners");
     await expect(
         page.locator('[data-testid="dashboard-settings-listeners"]')
     ).toBeVisible();

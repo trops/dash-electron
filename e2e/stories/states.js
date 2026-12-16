@@ -499,8 +499,17 @@ const STATES = [
     {
         story: "DashboardSettingsGeneral",
         ticket: "DASH-333",
-        go: (p) => S.dashSettings(p, null, CF),
-        note: "The app has no General page: its first page is compared.",
+        go: async (p) => {
+            // The story's Code Factory has Pinned sidebar on.
+            const ws = await F.workspace(p, F.FX.cf);
+            await F.api(p, "workspace.saveWorkspaceForApplication", F.APP_ID, {
+                ...ws,
+                sidebarEnabled: true,
+            });
+            await F.reload(p);
+            await S.dashSettings(p, null, CF);
+        },
+        note: "The ⚙ opens on General (DASH-333); before it, the app's first page.",
     },
     {
         story: "DashboardSettingsTeamCall1A",
@@ -542,8 +551,11 @@ const STATES = [
     {
         story: "DashboardSettingsWiring",
         ticket: "DASH-333",
-        go: (p) => S.dashSettings(p, "Listeners", CF),
-        note: "The app's Listeners page is what Wiring replaces.",
+        go: async (p) => {
+            await F.seedCodeFactoryWidgets(p, { trigger: true });
+            await S.dashSettings(p, "Listeners", CF);
+        },
+        note: "Code Factory gets the story's three widgets first (F.seedCodeFactoryWidgets). Wiring (DASH-333; dashSettings clicks Wiring on a dash-core that has it, else Listeners).",
     },
     // ---- 4. Workflow
     { story: "Workflow", ticket: "DASH-336", go: screen("workflow") },

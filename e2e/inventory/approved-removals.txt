@@ -218,3 +218,10 @@ botsettings/* :: button · Test :: DASH-337
 create/blank-bot :: button · ● Setup N/N :: DASH-337
 create/blank-bot :: button · Run a first job :: DASH-337
 create/blank-bot :: select · Item to run :: DASH-337
+# DASH-333 (screen map marks 14 and 15, approved by name in the ticket):
+# Dashboard settings' Providers is shown as Connections and Listeners as
+# Wiring, on every Dashboard settings page; the command bar's "Dashboard
+# settings › Listeners" is "Dashboard settings › Wiring".
+dashsettings/* :: button · Providers :: DASH-333
+dashsettings/* :: button · Listeners :: DASH-333
+commandbar :: button · Dashboard settings › Listeners :: DASH-333
