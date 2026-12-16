@@ -133,9 +133,12 @@ const brokenTriage = {
         triageWas = {
             settings: b.settings || [],
             settingValues: b.settingValues || {},
+            mcpServers: b.mcpServers || [],
         };
         await F.api(page, "bots.save", {
             id: F.FX.triage,
+            // Just downloaded: no Jira provider of its own yet.
+            mcpServers: [],
             settings: [
                 ...(b.settings || []).filter((x) => x.name !== "tickets"),
                 {
@@ -343,14 +346,14 @@ const STATES = [
     {
         story: "SetupJustDownloaded",
         ticket: "DASH-337",
-        ...both(pausedTeam, brokenTriage),
+        ...both(pausedTeam, brokenTriage, githubSteps),
         go: seq(screen("workflow"), opt("Setup", openSetup)),
         note: "A just-downloaded team: Triage's ticket source is Jira · DASH and Jira isn't connected (prep).",
     },
     {
         story: "SetupConnectJira",
         ticket: "DASH-337",
-        ...both(pausedTeam, brokenTriage),
+        ...both(pausedTeam, brokenTriage, githubSteps),
         go: seq(
             screen("workflow"),
             opt("Setup", openSetup),
