@@ -39,24 +39,24 @@ const PAGES = GENERAL
           "Team",
       ]
     : F.core.has("team-page")
-    ? [
-          "Providers",
-          "Listeners",
-          "Notifications",
-          "Widgets",
-          "Permissions",
-          "Dependencies",
-          "Team",
-      ]
-    : [
-          "Providers",
-          "Listeners",
-          "Notifications",
-          "Widgets",
-          "Permissions",
-          "Bots",
-          "Dependencies",
-      ];
+      ? [
+            "Providers",
+            "Listeners",
+            "Notifications",
+            "Widgets",
+            "Permissions",
+            "Dependencies",
+            "Team",
+        ]
+      : [
+            "Providers",
+            "Listeners",
+            "Notifications",
+            "Widgets",
+            "Permissions",
+            "Bots",
+            "Dependencies",
+        ];
 for (const [i, p] of PAGES.entries()) {
     test(`DS1.${i + 1} Page opens: ${p}`, async ({ app: { page } }) => {
         await open(page, p);
@@ -345,9 +345,9 @@ test("DS13 Bots › a row opens its bot window (click, Enter, the lead)", async 
     await closeBotWin(page);
     await expect(botWin(page)).toBeHidden();
     // The lead's row.
-    await rowOf("Planner").first().click();
+    await rowOf("Code Factory lead").first().click();
     await expect(botWin(page), "the lead's window").toBeVisible();
-    await expect(botWin(page)).toContainText("Planner");
+    await expect(botWin(page)).toContainText("Code Factory lead");
 });
 
 test("DS8 Close with changes asks first", async ({ app: { page } }) => {
@@ -625,7 +625,7 @@ test("DS-T5 Budget: the amount and Day / Week / Month are saved by Save", async 
     await save(page);
     await until(async () => {
         const b = (await F.api(page, "bots.getBudgets")) || {};
-        const v = b[`workspace:${FX.cf}`];
+        const v = b[`workflow:${FX.cf}/main`]; // the workflow's (John 2026-12-16)
         return v && v.amount === 12 && v.period === "week";
     }, "$12 a week for Code Factory");
 });

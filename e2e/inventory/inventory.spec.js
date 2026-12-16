@@ -79,7 +79,17 @@ test("inventory: every baseline control is still there", async ({
             await F.reload(page);
             await s.go(page);
             await page.waitForTimeout(400);
-            current[s.name] = await page.evaluate(CONTROLS);
+            let list = await page.evaluate(CONTROLS);
+            // A screen's controls one click deeper count as its own (e.g.
+            // How it runs' Budget… on the Workflow, DASH-337).
+            for (const more of s.also || []) {
+                await more(page);
+                await page.waitForTimeout(400);
+                list = [
+                    ...new Set([...list, ...(await page.evaluate(CONTROLS))]),
+                ].sort();
+            }
+            current[s.name] = list;
         } catch (e) {
             current[s.name] = { error: String(e.message).split("\n")[0] };
         }
