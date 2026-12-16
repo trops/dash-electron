@@ -20,6 +20,7 @@ const SCREENS = [
     "jobs",
     "teamsetup",
     "create",
+    "aimodels",
 ];
 
 const SHARDS = [
@@ -31,6 +32,7 @@ const SHARDS = [
     { name: "settings", screens: ["settings", "dashsettings", "addbot"] },
     { name: "widgets", screens: ["widgets"] },
     { name: "create", screens: ["create"] },
+    { name: "aimodels", screens: ["aimodels"] },
     {
         name: "bar-rail-jobs-team",
         screens: ["commandbar", "rail", "jobs", "teamsetup"],
