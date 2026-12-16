@@ -387,8 +387,23 @@ test("BS18 Close with changes asks first", async ({ app: { page } }) => {
 });
 
 test("BS19 Pause and Turn on save at once", async ({ app: { page } }) => {
-    await open(page, "Coder");
-    await win(page).getByRole("button", { name: "Pause", exact: true }).click();
+    // DASH-338 (John, 2026-12-16): no Pause / Turn on in the bot window;
+    // pausing is on the Workflow (and the lead). The Workflow header's
+    // pause and resume pause and turn on Coder with its team.
+    if (F.core.has("bot-window-teams")) {
+        await open(page, "Coder");
+        await expect(
+            win(page).getByRole("button", { name: "Pause", exact: true })
+        ).toHaveCount(0);
+        await page.keyboard.press("Escape");
+        await expect(win(page)).toBeHidden();
+        await page.getByRole("button", { name: "Pause the workflow" }).click();
+    } else {
+        await open(page, "Coder");
+        await win(page)
+            .getByRole("button", { name: "Pause", exact: true })
+            .click();
+    }
     await until(
         async () =>
             ((await F.api(page, "bots.getPauseState")).bots || []).includes(
@@ -396,9 +411,12 @@ test("BS19 Pause and Turn on save at once", async ({ app: { page } }) => {
             ),
         "Coder paused"
     );
-    await win(page)
-        .getByRole("button", { name: "Turn on", exact: true })
-        .click();
+    if (F.core.has("bot-window-teams"))
+        await page.getByRole("button", { name: "Resume the workflow" }).click();
+    else
+        await win(page)
+            .getByRole("button", { name: "Turn on", exact: true })
+            .click();
     await until(
         async () =>
             !((await F.api(page, "bots.getPauseState")).bots || []).includes(
@@ -409,10 +427,24 @@ test("BS19 Pause and Turn on save at once", async ({ app: { page } }) => {
 });
 
 test("BS20 Run now runs the bot (fake CLI)", async ({ app }) => {
-    await open(app.page, "Coder");
-    await win(app.page)
-        .getByRole("button", { name: "Run now", exact: true })
-        .click();
+    // DASH-338 (John, 2026-12-16): no Run now in the bot window; a job is
+    // started from the Workflow header's Run now.
+    if (F.core.has("bot-window-teams")) {
+        await open(app.page, "Coder");
+        await expect(
+            win(app.page).getByRole("button", { name: "Run now", exact: true })
+        ).toHaveCount(0);
+        await app.page.keyboard.press("Escape");
+        await expect(win(app.page)).toBeHidden();
+        await F.wfHeader(app.page)
+            .getByRole("button", { name: "Run now", exact: true })
+            .click();
+    } else {
+        await open(app.page, "Coder");
+        await win(app.page)
+            .getByRole("button", { name: "Run now", exact: true })
+            .click();
+    }
     await until(
         () => app.runs().length > 0 || null,
         "a run on the fake CLI",

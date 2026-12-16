@@ -204,3 +204,14 @@ commandbar :: button · Dashboard settings › Listeners :: DASH-333
 # a step. A bot in no workflow keeps it under More (conflict C3).
 botsettings/When it runs :: * :: DASH-338
 botsettings/* :: button · When it runs :: DASH-338
+
+
+# DASH-338 (John 2026-12-16, from the BotWindow picture: "Remove them"):
+# no Run now / Stop / Pause / Turn on in the bot window's title. Running
+# and pausing stay on the Workflow and the lead.
+botsettings/* :: button · Run now :: DASH-338
+botsettings/* :: button · Pause :: DASH-338
+botsettings/* :: button · Stop :: DASH-338
+botsettings/* :: button · Turn on :: DASH-338
+# (John 2026-12-16 also removed the "Looks general…" note under SOUL.md:
+# text, not a control, so it has no inventory line.)
