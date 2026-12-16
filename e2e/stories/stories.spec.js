@@ -397,6 +397,11 @@ for (const ticket of tickets) {
                         open.length ? `${open.length} difference(s)` : "MATCH"
                     }`,
                     st.note ? `_${st.note}_` : "",
+                    SETTINGS_PAGE.includes(ticket)
+                        ? `_Compared on the Settings page's area: story ${JSON.stringify(
+                              story.area
+                          )}, app ${JSON.stringify(appArea)}._`
+                        : "",
                     appErr ? `**App step failed:** ${appErr}` : "",
                     ...skipped.map((s) => `**Not in the app yet:** ${s}`),
                     `![](${path.basename(jpg)})`,
