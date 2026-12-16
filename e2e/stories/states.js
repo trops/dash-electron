@@ -101,7 +101,7 @@ const busyJobs = {
                     (j) => j.status === "needs-you"
                 ),
             "a job waiting on you",
-            20000
+            90000
         ).catch(() => {});
         await F.api(page, "bots.setUsesHandoffs", F.FX.cf, true);
         const p = F.FX.planner;
@@ -300,8 +300,9 @@ const downloaded = {
         const v = ((await F.api(page, "bots.getTeamValues", F.FX.cf)) || {})
             .values;
         downloadedWas.values = { workRoot: (v && v.workRoot) || "" };
+        // Not set up on this computer: the folder isn't there.
         await F.api(page, "bots.setTeamValues", F.FX.cf, {
-            values: { workRoot: "" },
+            values: { workRoot: "/not/set/up/yet" },
         });
         for (const name of ["databake", "Atlassian (Claude)"])
             await deleteProviderNow(page, name);

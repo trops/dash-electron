@@ -246,6 +246,15 @@ for (const ticket of tickets) {
                     /^https:\/\/api\.github\.com\/repos\/([^/]+)\/([^/?]+)(\/contents\/)?/
                 );
                 if (!m) return real(url, opts);
+                // No token (no GitHub provider): the team's repos are
+                // private, so GitHub says 404.
+                const h = (opts && opts.headers) || {};
+                const auth = h.Authorization || h.authorization;
+                if (!auth)
+                    return new Response("{}", {
+                        status: 404,
+                        headers: { "content-type": "application/json" },
+                    });
                 const body = m[3]
                     ? []
                     : {
