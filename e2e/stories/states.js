@@ -11,6 +11,9 @@
  * - `prep(page)` / `undo(page)` (optional): put the fixture's data in the
  *   story's state before `go` (through the app's API, never running a bot),
  *   and put it back after the picture.
+ * - `fullFrame` (optional): a window centred on the whole screen; with
+ *   the shell left out (stories.screen-only.json) the app still keeps its
+ *   full width, so the window sits where the board draws it.
  * - `go(page)`: opens the closest app state from a freshly reloaded window.
  *   It only opens things: never Run, Test, Start, Send, Save or a lead
  *   suggestion (a story that shows one maps to the screen it's on, and
@@ -725,12 +728,14 @@ const STATES = [
     {
         story: "SettingsAiModels",
         ticket: "DASH-343",
+        fullFrame: true,
         ...aiKeySaved,
         go: screen("settings/AI models"),
     },
     {
         story: "SettingsAiModelsApiKey",
         ticket: "DASH-343",
+        fullFrame: true,
         ...both(aiKeySaved, aiOnApiKey),
         go: screen("settings/AI models"),
     },

@@ -307,10 +307,14 @@ for (const ticket of tickets) {
                 ? // The boards' dock is 48 px; under an overlay it may not be found.
                   { width: story.dockX || VIEW.width - 48 }
                 : null;
+            // A window centred on the whole screen (an App Settings story,
+            // `fullFrame`) is drawn over the dock as the boards draw it:
+            // the app keeps its full width, the dock's items are still left
+            // out of the compare.
             if (shell)
                 await page
                     .setViewportSize({
-                        width: shell.width,
+                        width: st.fullFrame ? VIEW.width : shell.width,
                         height: VIEW.height,
                     })
                     .catch(() => {});

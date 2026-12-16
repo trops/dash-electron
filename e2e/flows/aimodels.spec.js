@@ -8,6 +8,7 @@
  * made-up test value.
  */
 const F = require("./_flows");
+const { plainKeychainIfMissing } = require("../helpers/seed-fixture");
 const { test, expect, until } = F;
 
 const nav = (page) => page.locator('nav[aria-label="Settings sections"]');
@@ -30,20 +31,22 @@ const save = (page) =>
     footer(page).getByRole("button", { name: "Save", exact: true });
 const settings = async (page) =>
     ((await F.api(page, "bots.getSettings")) || {}).ai || {};
-// A native select's option whose text matches `re`.
-async function pickLike(select, re) {
-    const value = await select.evaluate((el, src) => {
-        const r = new RegExp(src);
-        const o = [...el.options].find((x) => x.value && r.test(x.text));
-        return o ? o.value : null;
-    }, re.source);
-    if (!value) throw new Error(`no option like ${re}`);
-    await select.selectOption(value);
-    return value;
+// A model picker (dash-react's SelectInput with descriptions: a button
+// and a listbox): opens it and picks the first option matching `re`.
+async function pickModel(page, button, re) {
+    await button.click();
+    await page
+        .getByRole("listbox")
+        .last()
+        .getByRole("option", { name: re })
+        .first()
+        .click();
 }
 // A made-up key (never a real one); the app only stores it.
 const TEST_KEY = "sk-ant-e2e-not-a-real-key-0000";
-async function saveTestKey(page) {
+async function saveTestKey(page, electronApp) {
+    // Linux CI has no keychain: the app couldn't seal the key.
+    await plainKeychainIfMissing(electronApp);
     await page
         .getByLabel("Anthropic API key", { exact: true })
         .first()
@@ -104,17 +107,19 @@ test("SM-S2 Search settings sits at the top of the menu", async ({
         .getByRole("textbox", { name: "Search settings" })
         .or(page.getByRole("searchbox", { name: "Search settings" }))
         .first();
-    await search.fill("spending");
+    await search.fill("audit");
     await page.keyboard.press("Enter");
-    await expect(item(page, "Spending")).toHaveAttribute(
+    await expect(item(page, "Activity log")).toHaveAttribute(
         "aria-current",
         "page"
     );
 });
 
-test("SM-M3 Save key, then Replace key › Cancel", async ({ app: { page } }) => {
+test("SM-M3 Save key, then Replace key › Cancel", async ({
+    app: { page, electronApp },
+}) => {
     await open(page, "AI models");
-    await saveTestKey(page);
+    await saveTestKey(page, electronApp);
     await until(
         async () =>
             JSON.stringify(
@@ -132,11 +137,11 @@ test("SM-M3 Save key, then Replace key › Cancel", async ({ app: { page } }) =>
 });
 
 test("SM-M1 Run AI with your API key: the dialog names the connector bots; SM-M2 cheaper defaults", async ({
-    app: { page },
+    app: { page, electronApp },
 }) => {
     await open(page, "AI models");
-    await saveTestKey(page);
-    await page.getByRole("radio", { name: /Anthropic API key/ }).check();
+    await saveTestKey(page, electronApp);
+    await page.getByRole("radio", { name: /Anthropic API key/ }).click();
     const dlg = page.getByRole("dialog").last();
     await expect(dlg.getByText("Run AI with your API key?")).toBeVisible();
     // 42: Mail summarizer uses the Gmail (Claude) connector.
@@ -162,10 +167,12 @@ test("SM-M1 Run AI with your API key: the dialog names the connector bots; SM-M2
     }
 });
 
-test("SM-M4 Run AI with your subscription", async ({ app: { page } }) => {
+test("SM-M4 Run AI with your subscription", async ({
+    app: { page, electronApp },
+}) => {
     await open(page, "AI models");
-    await saveTestKey(page);
-    await page.getByRole("radio", { name: /Anthropic API key/ }).check();
+    await saveTestKey(page, electronApp);
+    await page.getByRole("radio", { name: /Anthropic API key/ }).click();
     await page
         .getByRole("dialog")
         .last()
@@ -175,7 +182,7 @@ test("SM-M4 Run AI with your subscription", async ({ app: { page } }) => {
         async () => (await settings(page)).backend === "api",
         "on the API key"
     );
-    await page.getByRole("radio", { name: /Your Claude subscription/ }).check();
+    await page.getByRole("radio", { name: /Your Claude subscription/ }).click();
     await until(
         async () => (await settings(page)).backend === "subscription",
         "back on the subscription"
@@ -186,17 +193,18 @@ test("SM-M5 Default models: a job's model and style, Save", async ({
     app: { page },
 }) => {
     await open(page, "AI models");
-    const model = page.getByRole("combobox", {
-        name: "Create · Scout model",
-    });
-    const picked = await pickLike(model, /Sonnet/);
+    await pickModel(
+        page,
+        page.getByRole("button", { name: "Create · Scout model" }),
+        /Sonnet/
+    );
     await page
         .getByRole("combobox", { name: "Create · Scout style" })
         .selectOption("thorough");
     await save(page).click();
     await until(async () => {
         const d = ((await settings(page)).defaults || {}).scout || {};
-        return d.model === picked && d.style === "thorough";
+        return /sonnet/i.test(d.model || "") && d.style === "thorough";
     }, "Scout's model and style saved");
 });
 
@@ -213,7 +221,7 @@ test("SM-M7 Bot models: tick bots, Model for the selected bots, Apply", async ({
         list.getByRole("heading", { name: "Bot models", level: 1 })
     ).toBeVisible();
     // The board's picker is always there, greyed until a bot is ticked.
-    const bulk = list.getByRole("combobox", {
+    const bulk = list.getByRole("button", {
         name: "Model for the selected bots",
     });
     await expect(bulk).toBeDisabled();
@@ -225,11 +233,11 @@ test("SM-M7 Bot models: tick bots, Model for the selected bots, Apply", async ({
     );
     await first.getByRole("checkbox").first().check();
     await expect(bulk).toBeEnabled();
-    const picked = await pickLike(bulk, /Haiku/);
+    await pickModel(page, bulk, /Haiku/);
     await list.getByRole("button", { name: "Apply to 1" }).click();
     await until(
         async () =>
-            ((await F.api(page, "bots.get", id)) || {}).model === picked,
+            /haiku/i.test(((await F.api(page, "bots.get", id)) || {}).model),
         "the bot's model saved"
     );
     await list.getByRole("button", { name: "‹ AI models" }).click();
@@ -248,9 +256,12 @@ test("SM-M8 Spending limits: All AI together, Save", async ({
         .first()
         .fill("42");
     await save(page).click();
+    // All AI together is the global budget (bots.setBudget), read back in
+    // the spending summary.
     await until(
         async () =>
-            JSON.stringify((await settings(page)).limits).includes("42"),
+            ((await F.api(page, "bots.spendingSummary")) || {}).overall
+                ?.budget === 42,
         "the budget saved"
     );
 });
