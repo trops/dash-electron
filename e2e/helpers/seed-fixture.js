@@ -1569,6 +1569,7 @@ function seedFixture(ud, opts = {}) {
 module.exports = {
     seedFixture,
     seedProviders,
+    algoliaNeedsKey,
     saveProviderNow,
     deleteProviderNow,
     plainKeychainIfMissing,
