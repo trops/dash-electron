@@ -207,3 +207,8 @@ botsettings/* :: button · Setup & test :: DASH-337
 botsettings/* :: button · ● Setup N/N :: DASH-337
 botsettings/* :: button · Run a first job :: DASH-337
 botsettings/* :: select · Item to run :: DASH-337
+
+# DASH-337: the Test header button (approved by the owner, 2026-12-15),
+# shown behind the bot window too.
+workflow* :: button · Test :: DASH-337
+botsettings/* :: button · Test :: DASH-337

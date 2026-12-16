@@ -168,6 +168,24 @@ const readyTriage = {
     },
     undo: brokenTriage.undo,
 };
+// The boards' step bots use GitHub (trops, seeded for the stories; its
+// server is stubbed by the story check). Put back after.
+let githubWas = null;
+const githubSteps = {
+    prep: async (page) => {
+        githubWas = {};
+        for (const id of [F.FX.planner, F.FX.coder, F.FX.reviewer]) {
+            const b = await F.api(page, "bots.get", id);
+            githubWas[id] = b.mcpServers || [];
+            await F.api(page, "bots.save", { id, mcpServers: ["trops"] });
+        }
+    },
+    undo: async (page) => {
+        for (const [id, mcpServers] of Object.entries(githubWas || {}))
+            await F.api(page, "bots.save", { id, mcpServers });
+        githubWas = null;
+    },
+};
 // The Workflow header's Setup, once it has checked on its own.
 const openSetup = async (page) => {
     const b = page.locator('[data-testid="workflow-setup"]').first();
@@ -302,7 +320,7 @@ const STATES = [
     {
         story: "SetupReady",
         ticket: "DASH-337",
-        ...both(pausedTeam, readyTriage),
+        ...both(pausedTeam, readyTriage, githubSteps),
         go: seq(screen("workflow"), opt("Setup", openSetup)),
     },
     {
