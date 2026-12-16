@@ -260,15 +260,46 @@ const slack = {
         await deleteProviderNow(page, "Slack");
     },
 };
-// Just downloaded: Jira isn't connected in this Dash (the seeded databake
-// provider removed; put back after), so Setup's Jira rows say Connect.
-const noJira = {
+// Just downloaded (the Setup boards' state A): the team names its services
+// (Triage: Jira, Slack; the others: GitHub) and none is in this Dash yet
+// (the seeded Jira providers removed, put back after), and no work folder
+// is set. Setup's rows say Connect and Set in Team.
+let downloadedWas = null;
+const downloaded = {
     prep: async (page) => {
-        await deleteProviderNow(page, "databake");
+        downloadedWas = { bots: {}, values: null };
+        const uses = {
+            [F.FX.triage]: ["Jira", "Slack"],
+            [F.FX.planner]: ["GitHub"],
+            [F.FX.coder]: ["GitHub"],
+            [F.FX.reviewer]: ["GitHub"],
+        };
+        for (const [id, mcpServers] of Object.entries(uses)) {
+            const b = await F.api(page, "bots.get", id);
+            downloadedWas.bots[id] = b.mcpServers || [];
+            await F.api(page, "bots.save", { id, mcpServers });
+        }
+        const v = ((await F.api(page, "bots.getTeamValues", F.FX.cf)) || {})
+            .values;
+        downloadedWas.values = { workRoot: (v && v.workRoot) || "" };
+        await F.api(page, "bots.setTeamValues", F.FX.cf, {
+            values: { workRoot: "" },
+        });
+        for (const name of ["databake", "Atlassian (Claude)"])
+            await deleteProviderNow(page, name);
     },
     undo: async (page) => {
-        const p = PROVIDERS.find((x) => x.name === "databake");
-        if (p) await saveProviderNow(page, p);
+        if (!downloadedWas) return;
+        for (const [id, mcpServers] of Object.entries(downloadedWas.bots))
+            await F.api(page, "bots.save", { id, mcpServers });
+        await F.api(page, "bots.setTeamValues", F.FX.cf, {
+            values: downloadedWas.values,
+        });
+        for (const name of ["databake", "Atlassian (Claude)"]) {
+            const p = PROVIDERS.find((x) => x.name === name);
+            if (p) await saveProviderNow(page, p);
+        }
+        downloadedWas = null;
     },
 };
 // The boards' ready team: Triage's ticket source is Jira · DASH, through
@@ -495,14 +526,14 @@ const STATES = [
     {
         story: "SetupJustDownloaded",
         ticket: "DASH-337",
-        ...both(pausedTeam, brokenTriage, slack, githubSteps, noJira),
+        ...both(pausedTeam, brokenTriage, githubSteps, downloaded),
         go: seq(screen("workflow"), opt("Setup", openSetup)),
         note: "A just-downloaded team: Triage's ticket source is Jira · DASH and Jira isn't connected (prep).",
     },
     {
         story: "SetupConnectJira",
         ticket: "DASH-337",
-        ...both(pausedTeam, brokenTriage, slack, githubSteps, noJira),
+        ...both(pausedTeam, brokenTriage, githubSteps, downloaded),
         go: seq(
             screen("workflow"),
             opt("Setup", openSetup),
@@ -532,7 +563,7 @@ const STATES = [
     {
         story: "WorkflowCantTakeWork",
         ticket: "DASH-337",
-        ...both(pausedTeam, brokenTriage, noJira),
+        ...both(pausedTeam, brokenTriage, githubSteps, downloaded),
         go: screen("workflow"),
     },
     // ---- The simple task: a new dashboard's first workflow
