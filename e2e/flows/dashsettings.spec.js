@@ -327,9 +327,9 @@ test("DS13 Bots › a row opens its bot window (click, Enter, the lead)", async 
     await closeBotWin(page);
     await expect(botWin(page)).toBeHidden();
     // The lead's row.
-    await rowOf("Planner").first().click();
+    await rowOf("Code Factory lead").first().click();
     await expect(botWin(page), "the lead's window").toBeVisible();
-    await expect(botWin(page)).toContainText("Planner");
+    await expect(botWin(page)).toContainText("Code Factory lead");
 });
 
 test("DS8 Close with changes asks first", async ({ app: { page } }) => {

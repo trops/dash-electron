@@ -2,10 +2,13 @@
  * The Workflow screen (DASH-307). Test titles start with the owner's
  * checklist IDs (A1–G4). See ACTIONS.md › Workflow screen.
  *
- * Fixture line on Code Factory:
+ * Fixture line on Code Factory (the boards' 9 steps, DASH-337):
  *   1 Triage · 2 check "Ticket has a size and a label" · 3 Planner ·
- *   4 stop "You approve the plan" · 5 Coder · 6 check "Lint passes"
- * Off the line: Reviewer, Plan Reviewer, Tester.
+ *   4 stop "You approve the plan" · 5 Coder · 6 check "Lint passes" ·
+ *   7 Reviewer · 8 check "Review approved" · 9 stop "You approve opening
+ *   the PR"
+ * Off the line: Plan Reviewer, Tester. The lead (Code Factory lead) is no
+ * step.
  */
 const F = require("./_flows");
 const { test, expect, FX, until, handsFrom, checkSteps, cronOf } = F;
@@ -81,6 +84,33 @@ const startRow = (page) => page.locator('[data-testid="workflow-start"]');
 const endRow = (page) => page.locator('[data-testid="workflow-end"]');
 const sw = (page, re) => page.getByRole("switch", { name: re }).first();
 async function pickBot(page, label) {
+    if (F.core.has("new-step-panel")) {
+        // DASH-337 (mark 31): On this team's Use here, else Find a bot.
+        const panel = page.locator('[data-testid="workflow-new-step"]');
+        await expect(panel, "the new step's panel").toBeVisible();
+        const useIn = (scope) =>
+            label
+                ? scope.getByRole("button", { name: `Use ${label} here` })
+                : scope.getByRole("button", { name: /^Use .+ here$/ });
+        let btn = useIn(panel);
+        if (!(await btn.count())) {
+            await panel
+                .getByRole("button", {
+                    name: "Find a bot: yours or the registry",
+                })
+                .click();
+            const w = page.locator('[data-testid="add-bots-window"]');
+            await expect(w, "the Find a bot window").toBeVisible();
+            btn = useIn(w);
+            await expect(btn.first()).toBeVisible({ timeout: 10000 });
+        }
+        const name = String(
+            await btn.first().getAttribute("aria-label")
+        ).replace(/^Use (.+) here$/, "$1");
+        await btn.first().click();
+        await page.waitForTimeout(1200);
+        return name;
+    }
     const sel = page.locator('select[aria-label="Which bot"]');
     await expect(sel, 'the "Which bot" picker').toBeVisible();
     const opts = await sel.locator("option").allInnerTexts();
@@ -136,9 +166,9 @@ test("A3 The line shows only the bots in the chain", async ({
     // chains together. Team bots linked to no step stay off it.
     await F.openWorkflow(page);
     const names = await rows(page);
-    for (const b of ["Triage", "Planner", "Coder"])
+    for (const b of ["Triage", "Planner", "Coder", "Reviewer"])
         expect(names, `chained bot "${b}" is a step`).toContain(b);
-    for (const b of ["Reviewer", "Plan Reviewer", "Tester"])
+    for (const b of ["Code Factory lead", "Plan Reviewer", "Tester"])
         expect(
             names,
             `unlinked team bot "${b}" is not shown on the line`
@@ -190,24 +220,25 @@ test("B2 A bot does work → pick an existing bot, between two steps", async ({
             .locator('[data-testid="workflow-step"]')
             .filter({ hasText: "New step" })
     ).toBeVisible();
-    await pickBot(page, "Reviewer");
+    await pickBot(page, "Plan Reviewer");
     expect(
         await rows(page),
         "the new step stays on the line (fix list #12)"
-    ).toContain("Reviewer");
+    ).toContain("Plan Reviewer");
     expect(
-        handsFrom(await F.bot(page, FX.reviewer)),
-        "Reviewer takes Triage's work"
+        handsFrom(await F.bot(page, FX.planreviewer)),
+        "Plan Reviewer takes Triage's work"
     ).toContain(FX.triage);
     expect(
         handsFrom(await F.bot(page, FX.planner)),
-        "Planner takes Reviewer's work only"
-    ).toEqual([FX.reviewer]);
+        "Planner takes Plan Reviewer's work only"
+    ).toEqual([FX.planreviewer]);
     await reopen(page);
     const r = await rows(page);
-    expect(r.indexOf("Reviewer"), `line after reopening: ${r.join(", ")}`).toBe(
-        r.indexOf("Triage") + 2
-    );
+    expect(
+        r.indexOf("Plan Reviewer"),
+        `line after reopening: ${r.join(", ")}`
+    ).toBe(r.indexOf("Triage") + 2);
 });
 
 test("B2-end A bot does work → pick an existing bot, at the end", async ({
@@ -215,10 +246,12 @@ test("B2-end A bot does work → pick an existing bot, at the end", async ({
 }) => {
     await F.openWorkflow(page);
     await plus(page, "Add a step at the end", "A bot does work");
-    await pickBot(page, "Reviewer");
-    expect(handsFrom(await F.bot(page, FX.reviewer))).toContain(FX.coder);
+    await pickBot(page, "Plan Reviewer");
+    expect(handsFrom(await F.bot(page, FX.planreviewer))).toContain(
+        FX.reviewer
+    );
     await reopen(page);
-    expect((await rows(page)).pop()).toBe("Reviewer");
+    expect((await rows(page)).pop()).toBe("Plan Reviewer");
 });
 
 test("B2-small A bot does work → pick a bot on a one-bot team", async ({
@@ -240,7 +273,7 @@ test("B3 A bot does work → make a new one opens Add bot", async ({
 }) => {
     await F.openWorkflow(page);
     await plus(page, "Add a step at the end", "A bot does work");
-    await page.getByRole("button", { name: "make a new one" }).click();
+    await F.makeNewBot(page);
     if (F.core.has("create-window")) {
         // DASH-337: it opens Create on Making a bot (CR3, CR7 in create).
         const w = F.createWindow(page);
@@ -260,7 +293,7 @@ test("B3-create make a new one → Test → Create bot: the new bot is a step th
     const { page } = app;
     await F.openWorkflow(page);
     await plus(page, "Add a step at the end", "A bot does work");
-    await page.getByRole("button", { name: "make a new one" }).click();
+    await F.makeNewBot(page);
     const modal = page.locator('[data-testid="new-bot-modal"]');
     await expect(modal).toBeVisible();
     await F.fillNameAndSoul(
@@ -299,6 +332,65 @@ test("B3-create make a new one → Test → Create bot: the new bot is a step th
         (await rows(page)).pop(),
         "the new bot is the last step of the line"
     ).toBe("Flow Suite Bot");
+});
+
+test("NS1 New step › Find a bot: Use here on a bot from no dashboard joins the team and takes the step", async ({
+    app: { page },
+}) => {
+    F.core.need(
+        "new-step-panel",
+        "the new step's Find a bot (DASH-337, mark 31)"
+    );
+    await F.openWorkflow(page);
+    await plus(page, "Add a step at the end", "A bot does work");
+    const panel = page.locator('[data-testid="workflow-new-step"]');
+    await expect(panel).toContainText("Which bot? It lands here, as step 10.");
+    // On this team: the team's other bots, never its lead.
+    await expect(
+        panel.getByRole("button", { name: "Use Plan Reviewer here" })
+    ).toBeVisible();
+    await expect(
+        panel.getByRole("button", { name: "Use Code Factory lead here" })
+    ).toHaveCount(0);
+    await panel
+        .getByRole("button", { name: "Find a bot: yours or the registry" })
+        .click();
+    const w = page.locator('[data-testid="add-bots-window"]');
+    await expect(w).toContainText("A bot for step 10");
+    await expect(w).toContainText(
+        "It joins Code Factory's team and takes step 10."
+    );
+    await w.getByRole("button", { name: "Use Docs helper here" }).click();
+    await expect(w).toBeHidden();
+    await until(
+        async () => String((await F.bot(page, FX.docs)).workspaceId) === FX.cf,
+        "Docs helper joined Code Factory"
+    );
+    await until(
+        async () => handsFrom(await F.bot(page, FX.docs)).includes(FX.reviewer),
+        "Docs helper takes Reviewer's work"
+    );
+    await reopen(page);
+    expect((await rows(page)).pop()).toBe("Docs helper");
+});
+
+test("NS2 New step: ↑ ↓ move it, Remove step drops it", async ({
+    app: { page },
+}) => {
+    F.core.need("new-step-panel", "the new step's footer (DASH-337, mark 31)");
+    await F.openWorkflow(page);
+    await plus(page, "Add a step at the end", "A bot does work");
+    const panel = page.locator('[data-testid="workflow-new-step"]');
+    await expect(
+        page.getByRole("button", { name: "Move down" })
+    ).toBeDisabled();
+    await page.getByRole("button", { name: "Move up" }).click();
+    await expect(panel).toContainText("as step 9.");
+    await page.getByRole("button", { name: "Move down" }).click();
+    await expect(panel).toContainText("as step 10.");
+    await page.getByRole("button", { name: "Remove step" }).click();
+    await expect(panel).toBeHidden();
+    expect(await rows(page)).not.toContain("New step");
 });
 
 test("B4 Check the work under a bot", async ({ app: { page } }) => {
@@ -696,7 +788,7 @@ test("D8c Bot window ⋯ → Turn off lead keeps the workflow's steps", async ({
 // ---- E. What starts a job -----------------------------------------------------------------
 test("E1 Queue jobs on/off saves", async ({ app: { page } }) => {
     await F.openWorkflow(page);
-    await startRow(page).click();
+    await F.pickRow(startRow(page));
     const was = (await F.teamSettings(page, FX.cf)).oneJobAtATime !== false;
     await sw(page, /^Queue jobs/).click();
     await until(
@@ -718,7 +810,7 @@ test("E2 By hand, or by asking the lead: off saves, and only the schedule starts
     const { page } = app;
     const ONLY = SCHEDULE_ONLY;
     await F.openWorkflow(page);
-    await startRow(page).click();
+    await F.pickRow(startRow(page));
     const s = sw(page, /^By hand, or by asking the lead/);
     await expect(s, "on by default").toHaveAttribute("aria-checked", "true");
     await s.click();
@@ -740,7 +832,7 @@ test("E2 By hand, or by asking the lead: off saves, and only the schedule starts
     expect(app.runs().length, "nothing ran").toBe(0);
     // After reopening: still off, Run a first job disabled with the reason.
     await reopen(page);
-    await startRow(page).click();
+    await F.pickRow(startRow(page));
     await expect(sw(page, /^By hand, or by asking the lead/)).toHaveAttribute(
         "aria-checked",
         "false"
@@ -786,7 +878,7 @@ test("E3 On a schedule: turn on, pick days and a time", async ({
     app: { page },
 }) => {
     await F.openWorkflow(page);
-    await startRow(page).click();
+    await F.pickRow(startRow(page));
     const s = sw(page, /^On a schedule/);
     await s.click(); // the fixture's schedule is on: off first
     await until(
@@ -821,7 +913,7 @@ test("E3 On a schedule: turn on, pick days and a time", async ({
 
 test("E4 On a schedule: turn off removes it", async ({ app: { page } }) => {
     await F.openWorkflow(page);
-    await startRow(page).click();
+    await F.pickRow(startRow(page));
     await sw(page, /^On a schedule/).click();
     await until(
         async () => !cronOf(await F.bot(page, FX.triage)),
@@ -835,7 +927,7 @@ test("E5 An event is published: pick an event; saves; off removes it", async ({
     app: { page },
 }) => {
     await F.openWorkflow(page);
-    await startRow(page).click();
+    await F.pickRow(startRow(page));
     const s = sw(page, /^An event is published/);
     test.skip(
         await s.isDisabled(),
@@ -858,7 +950,7 @@ test("E6 After another workflow finishes: pick it, Always; off removes it", asyn
     app: { page },
 }) => {
     await F.openWorkflow(page);
-    await startRow(page).click();
+    await F.pickRow(startRow(page));
     const s = sw(page, /^After another workflow finishes/);
     await expect(
         s,
@@ -1235,6 +1327,7 @@ test("HR1 How it runs: the standard handoff switch saves", async ({
 }) => {
     F.core.need("workflow-path", "How it runs (DASH-336)");
     await F.openWorkflow(page);
+    await F.nothingPicked(page);
     await expect(page.getByText("How it runs")).toBeVisible();
     await expect(page.getByRole("switch", { name: /^Queue jobs/ })).toHaveCount(
         0
@@ -1253,6 +1346,7 @@ test("HR2 How it runs: Budget… opens the team budget", async ({
 }) => {
     F.core.need("workflow-path", "How it runs › Budget… (DASH-336)");
     await F.openWorkflow(page);
+    await F.nothingPicked(page);
     await page.getByRole("button", { name: "Budget…" }).click();
     await expect(page.locator('[data-testid="team-budget"]')).toBeVisible();
 });
@@ -1312,6 +1406,7 @@ test("HR3 How it runs: Stop and ask me before saves Starting the work and Mergin
         "Stop and ask me before in How it runs (DASH-337)"
     );
     await F.openWorkflow(page);
+    await F.nothingPicked(page);
     const values = async () =>
         ((await F.teamSettings(page, FX.cf)) || {}).values || {};
     await sw(page, /^Starting the work$/).click();
@@ -1326,19 +1421,25 @@ test("HR3 How it runs: Stop and ask me before saves Starting the work and Mergin
     );
     await page.reload();
     await F.openWorkflow(page);
+    await F.nothingPicked(page);
     await expect(sw(page, /^Starting the work$/)).not.toBeChecked();
     // Merging is on its own: mergeWhenGreen true means no stop before it.
     await expect(sw(page, /^Merging$/)).not.toBeChecked();
 });
 
-test("HR4 Clicking the picked block again shows How it runs", async ({
+test("HR4 The Workflow opens with the start picked; clicking the picked block again shows How it runs", async ({
     app: { page },
 }) => {
     F.core.need("setup-panel", "picking nothing (DASH-337, mark 57)");
     await F.openWorkflow(page);
-    await page.locator('[data-testid="workflow-start"]').click();
+    const start = page.locator('[data-testid="workflow-start"]');
+    await expect(start).toHaveAttribute(
+        F.core.has("new-step-panel") ? "data-selected" : "aria-current",
+        "true"
+    );
+    await expect(page.getByText("What starts a job")).toBeVisible();
     await expect(page.getByText("How it runs")).toBeHidden();
-    await page.locator('[data-testid="workflow-start"]').click();
+    await start.click();
     await expect(page.getByText("How it runs")).toBeVisible();
     const step = page.locator('[data-testid="workflow-step"]').first();
     await step.click();
@@ -1387,16 +1488,8 @@ test("SP2 Setup: a card per step's bot in workflow order, no test item, test job
             e.getAttribute("data-testid").replace("setup-group-", "")
         )
     );
-    // The line's bots, in order; the lead isn't a step (the fixture's
-    // Planner is Code Factory's lead, so it has no card).
-    const line = await page
-        .locator('[data-testid="workflow-step"]')
-        .evaluateAll((els) => els.map((e) => e.innerText));
-    expect(ids.length).toBeGreaterThan(1);
-    expect(ids.length).toBeLessThan(line.length);
-    expect(ids).not.toContain(FX.planner);
-    expect(ids[0]).toBe(FX.triage);
-    expect(ids).toContain(FX.coder);
+    // The line's bots, in order; the lead isn't a step.
+    expect(ids).toEqual([FX.triage, FX.planner, FX.coder, FX.reviewer]);
     for (const gone of ["Check again", "Run a test job", "Start the job"])
         await expect(
             setupPanel(page).getByRole("button", { name: gone })

@@ -43,7 +43,7 @@ async function stepDoor(page) {
     await page
         .getByRole("menuitem", { name: "A bot does work", exact: true })
         .click();
-    await page.getByRole("button", { name: "make a new one" }).click();
+    await F.makeNewBot(page);
     await expect(win(page)).toBeVisible();
 }
 
@@ -209,9 +209,9 @@ test("CR7 A blank bot from a Workflow step: Create bot with no test, the made sc
     let b;
     await until(
         async () =>
-            (b = (
-                await F.api(page, "bots.list")
-            ).find((x) => x.name === "Create Flow Bot")),
+            (b = (await F.api(page, "bots.list")).find(
+                (x) => x.name === "Create Flow Bot"
+            )),
         "the bot is saved"
     );
     expect(String(b.workspaceId)).toBe(FX.cf);
@@ -257,15 +257,16 @@ test("CR8 Copy a dashboard brings its bots, their roles, its workflow and its na
     let copy;
     await until(
         async () =>
-            (copy = (
-                await F.workspaces(page)
-            ).find((w) => w.name === "Code Factory (Copy)")),
+            (copy = (await F.workspaces(page)).find(
+                (w) => w.name === "Code Factory (Copy)"
+            )),
         "the copy is saved"
     );
     const team = (await F.api(page, "bots.list")).filter(
         (b) => String(b.workspaceId) === String(copy.id)
     );
     expect(team.map((b) => b.name).sort()).toEqual([
+        "Code Factory lead",
         "Coder",
         "Plan Reviewer",
         "Planner",
@@ -274,7 +275,9 @@ test("CR8 Copy a dashboard brings its bots, their roles, its workflow and its na
         "Triage",
     ]);
     const by = (n) => team.find((b) => b.name === n);
-    expect(by("Planner").role, "the lead stays the lead").toBe("lead");
+    expect(by("Code Factory lead").role, "the lead stays the lead").toBe(
+        "lead"
+    );
     // The workflow points at the copies, never the originals.
     expect(F.handsFrom(await F.bot(page, by("Planner").id))).toContain(
         by("Triage").id

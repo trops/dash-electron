@@ -232,6 +232,11 @@ const FEATURES = {
     // dash-core DASH-349 (mark 86): Dry run next to Setup opens the Dry
     // run window (pick steps, what the first works on, Start dry run).
     "dry-run": () => coreFile("dist/index.js").includes('"workflow-dry-run"'),
+    // dash-core DASH-337 (marks 31, 66): a new bot step's panel: Find a
+    // bot: yours or the registry, + Make a new bot, On this team with Use
+    // here (was the "Which bot" picker and "make a new one").
+    "new-step-panel": () =>
+        coreFile("dist/index.js").includes('"workflow-new-step"'),
 };
 const core = {
     get version() {
@@ -322,6 +327,32 @@ async function openStepBot(page, stepLocator) {
             .click();
     await expect(page.locator('[data-testid="bot-page"]')).toBeVisible();
 }
+// A block on the line (the start, a step, the end) picked, or not: a click
+// on the picked one picks nothing (How it runs). DASH-337: the Workflow
+// opens with its start picked (What starts a job), as the boards draw it.
+async function pickRow(loc) {
+    const on = async () =>
+        (await loc.getAttribute("data-selected")) === "true" ||
+        (await loc.getAttribute("aria-current")) === "true";
+    if (!(await on())) await loc.click();
+}
+async function nothingPicked(page) {
+    const picked = page.locator(
+        '[data-testid="workflow-view"] [data-selected="true"], [data-testid="workflow-view"] button[data-testid][aria-current="true"]'
+    );
+    if (await picked.count()) await picked.first().click();
+}
+// A new bot step's "make a new one" (DASH-337: "+ Make a new bot").
+async function makeNewBot(page) {
+    await page
+        .getByRole("button", {
+            name: core.has("new-step-panel")
+                ? "+ Make a new bot"
+                : "make a new one",
+            exact: true,
+        })
+        .click();
+}
 // The Workflow header's run controls.
 const wfHeader = (page) =>
     page.locator('[data-testid="workflow-view"] > div').first();
@@ -353,6 +384,9 @@ module.exports = {
     core,
     expect,
     FX,
+    pickRow,
+    nothingPicked,
+    makeNewBot,
     APP_ID,
     api,
     bot,

@@ -37,21 +37,21 @@ class FlowsReport {
             result.status === "passed"
                 ? "PASS"
                 : result.status === "skipped"
-                ? fixme
-                    ? "FIXME"
-                    : "SKIP"
-                : "FAIL";
+                  ? fixme
+                      ? "FIXME"
+                      : "SKIP"
+                  : "FAIL";
         const why =
             status === "FIXME"
                 ? (fixme && fixme.description) || "fixme (approved)"
                 : status === "SKIP"
-                ? (skip && skip.description) || "skipped"
-                : status === "FAIL"
-                ? first(
-                      result.error &&
-                          (result.error.message || result.error.value)
-                  )
-                : "";
+                  ? (skip && skip.description) || "skipped"
+                  : status === "FAIL"
+                    ? first(
+                          result.error &&
+                              (result.error.message || result.error.value)
+                      )
+                    : "";
         const shot = (result.attachments || []).find(
             (a) => a.name === "screenshot" && a.path
         );
