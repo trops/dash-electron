@@ -8,7 +8,10 @@
  * made-up test value.
  */
 const F = require("./_flows");
-const { plainKeychainIfMissing } = require("../helpers/seed-fixture");
+const {
+    plainKeychainIfMissing,
+    seedProviders,
+} = require("../helpers/seed-fixture");
 const { test, expect, until } = F;
 
 const nav = (page) => page.locator('nav[aria-label="Settings sections"]');
@@ -139,6 +142,10 @@ test("SM-M3 Save key, then Replace key › Cancel", async ({
 test("SM-M1 Run AI with your API key: the dialog names the connector bots; SM-M2 cheaper defaults", async ({
     app: { page, electronApp },
 }) => {
+    // The fixture's accounts, Gmail (Claude) among them (Mail summarizer's
+    // LLM connector), saved through the running app.
+    await plainKeychainIfMissing(electronApp);
+    await seedProviders(page);
     await open(page, "AI models");
     await saveTestKey(page, electronApp);
     await page.getByRole("radio", { name: /Anthropic API key/ }).click();
