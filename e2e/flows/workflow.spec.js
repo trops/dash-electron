@@ -718,11 +718,24 @@ test("SBK1 Send back: a failed check sends the work back to its bot in the same 
         .filter((p) => /Didn't pass/.test(p));
     expect(writerPrompts.length, "the failure as its input").toBe(1);
     // It passed the second time: the job ends done.
+    let last = null;
     await until(
-        async () => ((await jobOf(page, writer)) || {}).status === "done",
+        async () => {
+            last = await jobOf(page, writer);
+            return (last || {}).status === "done";
+        },
         "the job done",
         30000
-    );
+    ).catch(() => {});
+    expect(
+        {
+            status: last && last.status,
+            steps: ((last && last.steps) || []).map(
+                (st) => `${st.botName}:${st.status}:${st.summary || ""}`
+            ),
+        },
+        "the job, as it ended"
+    ).toMatchObject({ status: "done" });
     // One send back.
     expect(
         order.filter((id, i) => id === writer.id && i > 0).length,
