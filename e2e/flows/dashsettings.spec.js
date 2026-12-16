@@ -492,12 +492,12 @@ test("DS-T4 Team skills: tick, Always load, untick (the Skills list, mark 80)", 
         async () => !!(await teamOf("summaries")),
         "summaries on the team"
     );
-    await card.getByRole("switch", { name: "Always load summaries" }).click();
+    await card.getByTestId("team-skill-summaries").getByRole("switch").click();
     await until(
         async () => (await teamOf("summaries")).always === true,
         "summaries Always load"
     );
-    await card.getByRole("switch", { name: "Always load summaries" }).click();
+    await card.getByTestId("team-skill-summaries").getByRole("switch").click();
     await until(
         async () => !(await teamOf("summaries")).always,
         "summaries not Always load"
