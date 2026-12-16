@@ -55,7 +55,7 @@ npm run test:inventory -- --update        # write the inventory baseline
 **Team settings:**
 
 - Work folder (inside the temp dir)
-- Approve plans first (on)
+- Approve plans (on)
 - Merge when green (off)
 - Test item DASH-234
 - A passed self-test

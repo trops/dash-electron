@@ -47,9 +47,10 @@ const BLOCKING = JSON.parse(
 // Tickets compared on the screen's own region (DASH-337): the app shell
 // (the left sidebar, the floating lead launcher) and the boards' lead dock
 // (the right rail) are DASH-330's, which hasn't merged. For these tickets
-// the app runs as wide as the board's screen plus its sidebar, and only
-// what's right of the sidebar (moved left by its width) is compared with
-// what's left of the board's dock. Drop a ticket once DASH-330 merges.
+// the app's sidebar and launcher are hidden (display: none, so the screen
+// lays out as it would without them), the app is as wide as the board's
+// screen up to its dock, and the dock is left out of the board's side.
+// Drop a ticket once DASH-330 merges.
 const SCREEN_ONLY = JSON.parse(
     fs.readFileSync(path.join(DIR, "stories.screen-only.json"), "utf8")
 );
@@ -108,6 +109,29 @@ function storyIds() {
         if (e.type === "story" && e.title === TITLE)
             ids[e.name.replace(/\s+/g, "").toLowerCase()] = e.id;
     return ids;
+}
+
+// The app shell (DASH-330's): the left sidebar (the one holding the
+// dashboards' search) and the floating lead launcher, hidden.
+async function hideShell(page) {
+    await page.evaluate(() => {
+        const s = document.querySelector(
+            'input[type="search"], [role="searchbox"]'
+        );
+        const side = s && s.closest("aside, [role=complementary]");
+        if (side) side.setAttribute("data-e2e-shell", "");
+        for (const l of document.querySelectorAll(
+            '[data-testid="planner-launcher"]'
+        ))
+            l.setAttribute("data-e2e-shell", "");
+        if (!document.getElementById("e2e-shell-hidden")) {
+            const st = document.createElement("style");
+            st.id = "e2e-shell-hidden";
+            st.textContent = "[data-e2e-shell]{display:none!important}";
+            document.head.appendChild(st);
+        }
+    });
+    await page.waitForTimeout(300);
 }
 
 async function renderStory(browser, base, id) {
@@ -212,77 +236,32 @@ for (const ticket of tickets) {
             );
             const story = await renderStory(browser, base, id);
             // DASH-330's shell isn't merged: compare the screen's own region.
-            let shell = null;
-            if (SCREEN_ONLY.includes(ticket)) {
-                const width = story.dockX || VIEW.width;
-                const left = await page.evaluate(() => {
-                    const s = document.querySelector(
-                        'input[type="search"], [role="searchbox"]'
-                    );
-                    const a = s && s.closest("aside, [role=complementary]");
-                    return a ? Math.round(a.getBoundingClientRect().right) : 0;
-                });
+            const shell = SCREEN_ONLY.includes(ticket)
+                ? { width: story.dockX || VIEW.width }
+                : null;
+            if (shell)
                 await page
                     .setViewportSize({
-                        width: left + width,
+                        width: shell.width,
                         height: VIEW.height,
                     })
                     .catch(() => {});
-                shell = { left, width, skip: [] };
-            }
-
             const skipped = [];
             let appErr = null;
             try {
                 if (st.prep) await st.prep(page);
                 await F.reload(page);
+                if (shell) await hideShell(page);
                 await st.go(page, skipped);
                 await page.waitForTimeout(600);
-                if (shell) {
-                    // The floating lead launcher is the shell's (DASH-330).
-                    shell.skip = await page.evaluate(() =>
-                        [
-                            ...document.querySelectorAll(
-                                '[data-testid="planner-launcher"]'
-                            ),
-                        ].map((e) => {
-                            const r = e.getBoundingClientRect();
-                            return { x: r.x, y: r.y, w: r.width, h: r.height };
-                        })
-                    );
-                }
             } catch (e) {
                 appErr = String(e.message).split("\n")[0];
             }
-            let appInv = await page.evaluate(INVENTORY);
-            let appPng = await page.screenshot();
+            // The launcher can mount after the first pass: hide it again.
+            if (shell) await hideShell(page);
+            const appInv = await page.evaluate(INVENTORY);
+            const appPng = await page.screenshot();
             if (shell) {
-                // The screen's own region: the sidebar and the launcher
-                // left out, the rest moved left by the sidebar's width.
-                const left = shell.left;
-                const keep = (it) =>
-                    it.x + it.w / 2 >= left &&
-                    !shell.skip.some(
-                        (r) =>
-                            it.x + it.w / 2 >= r.x &&
-                            it.x + it.w / 2 <= r.x + r.w &&
-                            it.y + it.h / 2 >= r.y &&
-                            it.y + it.h / 2 <= r.y + r.h
-                    );
-                const shift = (it) => ({ ...it, x: it.x - left });
-                appInv = {
-                    ...appInv,
-                    controls: appInv.controls.filter(keep).map(shift),
-                    texts: appInv.texts.filter(keep).map(shift),
-                };
-                appPng = await page.screenshot({
-                    clip: {
-                        x: left,
-                        y: 0,
-                        width: shell.width,
-                        height: VIEW.height,
-                    },
-                });
                 const inDock = (it) => it.x + it.w / 2 >= shell.width;
                 story.inv = {
                     ...story.inv,
@@ -290,8 +269,6 @@ for (const ticket of tickets) {
                     texts: story.inv.texts.filter((m) => !inDock(m)),
                 };
             }
-            if (st.undo) await st.undo(page).catch(() => {});
-
             const { rows, regions } = compare(
                 story.inv,
                 appInv,

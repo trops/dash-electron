@@ -92,7 +92,11 @@ let mailWas = null;
 const mailOnInbox = {
     prep: async (page) => {
         const b = await F.api(page, "bots.get", F.FX.mail);
-        mailWas = { workspaceId: b.workspaceId, schedules: b.schedules || [] };
+        const state = (await F.api(page, "bots.getPauseState")) || {};
+        mailWas = {
+            bot: { workspaceId: b.workspaceId, schedules: b.schedules || [] },
+            paused: (state.bots || []).includes(F.FX.mail),
+        };
         await F.api(page, "bots.save", {
             id: F.FX.mail,
             workspaceId: F.FX.inbox,
@@ -100,10 +104,23 @@ const mailOnInbox = {
                 { cron: "0 8 * * 1-5", prompt: "Sum up my unread mail." },
             ],
         });
+        if (mailWas.paused) await F.api(page, "bots.resumeBot", F.FX.mail);
+        // Its result in the Unread email summary widget, as When it ends ›
+        // Show the result in wires it (the same listener).
+        await F.reload(page);
+        await F.openWorkflow(page, INBOX);
+        await F.pickRow(page.locator('[data-testid="workflow-end"]'));
+        const sel = page.locator('select[aria-label="Show the result in"]');
+        const opt = (await sel.locator("option").allInnerTexts()).find((o) =>
+            /Unread email summary/.test(o)
+        );
+        if (opt) await sel.selectOption({ label: opt });
+        await page.waitForTimeout(800);
     },
     undo: async (page) => {
         if (!mailWas) return;
-        await F.api(page, "bots.save", { id: F.FX.mail, ...mailWas });
+        await F.api(page, "bots.save", { id: F.FX.mail, ...mailWas.bot });
+        if (mailWas.paused) await F.api(page, "bots.pauseBot", F.FX.mail);
         mailWas = null;
     },
 };
