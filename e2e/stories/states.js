@@ -20,6 +20,7 @@
  * compared, and the build ticket follows the one he picks.
  */
 const F = require("../flows/_flows");
+const { boardJobs } = require("./boardJobs");
 const S = require("../inventory/screens");
 
 const INBOX = "Inbox summary";
@@ -85,6 +86,8 @@ async function jobsScreen(page, pick = null) {
                 )
                 .filter({ hasText: pick })
         );
+    // Nothing hovered (a row's quiet actions show on hover).
+    await page.mouse.move(1, 1);
     await page.waitForTimeout(1500);
 }
 // A job held running (the board's "Coder · step 5 of 9"): the team's
@@ -126,6 +129,18 @@ const heldJob = {
             force: true,
         });
         await F.api(page, "bots.pauseBot", F.FX.triage);
+    },
+};
+
+// Jobs: the boards' job #12 and #10 (boardJobs) and a job held running.
+const jobsData = {
+    prep: async (page, ctx) => {
+        await heldJob.prep(page, ctx);
+        await boardJobs.prep(page, ctx);
+    },
+    undo: async (page, ctx) => {
+        await boardJobs.undo(page, ctx).catch(() => {});
+        await heldJob.undo(page, ctx);
     },
 };
 
@@ -288,17 +303,18 @@ const STATES = [
     {
         story: "Jobs",
         ticket: "DASH-339",
-        ...heldJob,
+        ...jobsData,
         go: (p) => jobsScreen(p),
         dataRegions: [DATA.jobs, DATA.ai],
-        note: "The dashboard's Jobs screen from the team bar's Jobs (call 2 A). heldJob starts the team's self-test on an item the fake CLI holds, so a job is running (the board's #13); a job waiting on you needs Dry run (DASH-349), not on master yet.",
+        note: "The dashboard's Jobs screen from the team bar's Jobs (call 2 A). jobsData: a job held running (the board's #13) and the boards' job #12 waiting at Planner's plan (boardJobs, until Dry run, DASH-349, is on master).",
     },
     {
         story: "JobsCheckFailed",
         ticket: "DASH-339",
+        ...boardJobs,
         go: (p) => jobsScreen(p, "#10 "),
         dataRegions: [DATA.jobs, DATA.ai],
-        note: "Job #10 on the Jobs screen: Coder's step open on its own (failed), with the fixture's Lint passes checks job (seed-fixture FX10_GOAL).",
+        note: "Job #10 on the Jobs screen: Coder's step open on its own (failed), with the boards' steps (boardJobs) and the fixture's Lint passes checks job (seed-fixture FX10_GOAL).",
     },
     // ---- App Settings
     {
