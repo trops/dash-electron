@@ -101,7 +101,7 @@ const busyJobs = {
                     (j) => j.status === "needs-you"
                 ),
             "a job waiting on you",
-            90000
+            60000
         ).catch(() => {});
         await F.api(page, "bots.setUsesHandoffs", F.FX.cf, true);
         const p = F.FX.planner;

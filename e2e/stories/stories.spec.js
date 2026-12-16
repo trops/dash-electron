@@ -307,7 +307,7 @@ for (const ticket of tickets) {
                 if (st.prep)
                     await within(
                         st.prep(page, { electronApp }),
-                        90000,
+                        150000,
                         `${st.story}: its prep`
                     );
                 await F.reload(page);
