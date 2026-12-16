@@ -23,6 +23,10 @@
  * compared, and the build ticket follows the one he picks.
  */
 const F = require("../flows/_flows");
+const {
+    saveProviderNow,
+    deleteProviderNow,
+} = require("../helpers/seed-fixture");
 const S = require("../inventory/screens");
 
 const INBOX = "Inbox summary";
@@ -101,6 +105,16 @@ const busyJobs = {
             input: { kind: "text", text: `DASH-13 ${HOLD}` },
         });
         await page.waitForTimeout(1500);
+        // In the CI log: where the two jobs stand.
+        const jobs = (await F.api(page, "bots.listJobs", F.FX.cf)) || [];
+        console.log(
+            "[stories] busy jobs:",
+            JSON.stringify(
+                jobs
+                    .filter((j) => j.test || /Dry run/.test(j.title || ""))
+                    .map((j) => [j.number, j.status, j.queued || false])
+            )
+        );
     },
 };
 // The boards' paused team (Paused, Resume): every Code Factory bot, its
@@ -198,6 +212,40 @@ const brokenTriage = {
         if (!triageWas) return;
         await F.api(page, "bots.save", { id: F.FX.triage, ...triageWas });
         triageWas = null;
+    },
+};
+// The boards' Slack (Triage reads it): a provider made for the stories that
+// need it (the global seed has none: the Settings boards draw none), its
+// server stubbed by the story check. Removed after.
+const SLACK = {
+    name: "Slack",
+    type: "slack",
+    providerClass: "mcp",
+    credentials: { xoxbToken: "fixture-not-a-token" },
+    mcpConfig: {
+        transport: "stdio",
+        command: "npx",
+        args: ["-y", "slack-mcp-server"],
+        envMapping: { SLACK_MCP_XOXB_TOKEN: "xoxbToken" },
+    },
+};
+const slack = {
+    prep: async (page) => {
+        await saveProviderNow(page, SLACK);
+        const b = await F.api(page, "bots.get", F.FX.triage);
+        const mine = (b.mcpServers || []).filter((n) => n !== "Slack");
+        await F.api(page, "bots.save", {
+            id: F.FX.triage,
+            mcpServers: [...mine, "Slack"],
+        });
+    },
+    undo: async (page) => {
+        const b = await F.api(page, "bots.get", F.FX.triage);
+        await F.api(page, "bots.save", {
+            id: F.FX.triage,
+            mcpServers: (b.mcpServers || []).filter((n) => n !== "Slack"),
+        });
+        await deleteProviderNow(page, "Slack");
     },
 };
 // The boards' ready team: Triage's ticket source is Jira · DASH, through
@@ -418,20 +466,20 @@ const STATES = [
     {
         story: "SetupReady",
         ticket: "DASH-337",
-        ...both(pausedTeam, readyTriage, githubSteps),
+        ...both(pausedTeam, readyTriage, slack, githubSteps),
         go: seq(screen("workflow"), opt("Setup", openSetup)),
     },
     {
         story: "SetupJustDownloaded",
         ticket: "DASH-337",
-        ...both(pausedTeam, brokenTriage, githubSteps),
+        ...both(pausedTeam, brokenTriage, slack, githubSteps),
         go: seq(screen("workflow"), opt("Setup", openSetup)),
         note: "A just-downloaded team: Triage's ticket source is Jira · DASH and Jira isn't connected (prep).",
     },
     {
         story: "SetupConnectJira",
         ticket: "DASH-337",
-        ...both(pausedTeam, brokenTriage, githubSteps),
+        ...both(pausedTeam, brokenTriage, slack, githubSteps),
         go: seq(
             screen("workflow"),
             opt("Setup", openSetup),
