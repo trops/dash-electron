@@ -218,6 +218,32 @@ for (const ticket of tickets) {
         // safeStorage, which a seed written before launch can't do).
         await plainKeychainIfMissing(electronApp);
         await seedProviders(page);
+        // GitHub's API answers in the main process without a network: each
+        // repo can be read and pushed to, with no .dash/checks (Setup reads
+        // the team's repos, DASH-337 mark 82).
+        await electronApp.evaluate(() => {
+            if (globalThis.__e2eGithubStub) return;
+            const real = globalThis.fetch;
+            globalThis.__e2eGithubStub = true;
+            globalThis.fetch = async (url, opts) => {
+                const u = String((url && url.url) || url);
+                const m = u.match(
+                    /^https:\/\/api\.github\.com\/repos\/([^/]+)\/([^/?]+)(\/contents\/)?/
+                );
+                if (!m) return real(url, opts);
+                const body = m[3]
+                    ? []
+                    : {
+                          full_name: `${m[1]}/${m[2]}`,
+                          default_branch: "master",
+                          permissions: { pull: true, push: true },
+                      };
+                return new Response(JSON.stringify(body), {
+                    status: 200,
+                    headers: { "content-type": "application/json" },
+                });
+            };
+        });
         // The seeded providers' MCP servers answer without a process or a
         // network (Setup checks that each one a bot uses starts).
         for (const cmd of ["mcp-atlassian", "server-github"])
@@ -249,7 +275,7 @@ for (const ticket of tickets) {
             const skipped = [];
             let appErr = null;
             try {
-                if (st.prep) await st.prep(page);
+                if (st.prep) await st.prep(page, { electronApp });
                 await F.reload(page);
                 await st.go(page, skipped);
                 await page.waitForTimeout(600);
@@ -260,6 +286,8 @@ for (const ticket of tickets) {
             if (shell) await hideShell(page);
             const appInv = await page.evaluate(INVENTORY);
             const appPng = await page.screenshot();
+            // Put back what prep changed, for the next state.
+            if (st.undo) await st.undo(page, { electronApp }).catch(() => {});
             if (shell) {
                 const inDock = (it) => it.x + it.w / 2 >= shell.width;
                 story.inv = {

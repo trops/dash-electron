@@ -11,6 +11,10 @@
  * The answer is FAKE_CLAUDE_ANSWER (env) or a fixed sentence. Every run
  * appends one JSON line (the prompt it got) to FAKE_CLAUDE_LOG when set,
  * so a test can assert that a button really started a run.
+ *
+ * FAKE_CLAUDE_HOLD (a file path): while that file exists and its text is in
+ * the prompt, the run waits before answering, so a test can keep a job
+ * running (the story check's "1 running"). Removing the file lets it end.
  */
 const fs = require("fs");
 const readline = require("readline");
@@ -50,7 +54,22 @@ function textOf(content) {
     return "";
 }
 
+function held(prompt) {
+    const file = process.env.FAKE_CLAUDE_HOLD;
+    if (!file) return false;
+    try {
+        const key = fs.readFileSync(file, "utf8").trim();
+        return !!key && String(prompt).includes(key);
+    } catch (_e) {
+        return false;
+    }
+}
+
 function answer(prompt) {
+    if (held(prompt)) {
+        setTimeout(() => answer(prompt), 500);
+        return;
+    }
     log({ prompt: String(prompt).slice(0, 2000), args });
     out({
         type: "system",
@@ -109,9 +128,20 @@ if (!streamIn) {
         p >= 0 && args[p + 1] && !args[p + 1].startsWith("-")
             ? args[p + 1]
             : "";
-    if (args.includes("stream-json")) answer(prompt);
-    else process.stdout.write(ANSWER + "\n");
-    process.exit(0);
+    if (held(prompt)) {
+        // Wait until the hold is lifted, then answer and exit.
+        const wait = () => {
+            if (held(prompt)) return setTimeout(wait, 500);
+            if (args.includes("stream-json")) answer(prompt);
+            else process.stdout.write(ANSWER + "\n");
+            process.exit(0);
+        };
+        wait();
+    } else {
+        if (args.includes("stream-json")) answer(prompt);
+        else process.stdout.write(ANSWER + "\n");
+        process.exit(0);
+    }
 }
 
 const rl = readline.createInterface({ input: process.stdin });
