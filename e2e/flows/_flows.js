@@ -233,6 +233,11 @@ const FEATURES = {
     // key dialog naming the bots on an LLM connector).
     "ai-models-board": () =>
         coreFile("dist/index.js").includes('"bots-spending"'),
+    // dash-core DASH-332 (screen map Widget Settings, call 3 A): the widget
+    // window is a centred window, and a Bot results widget's Settings has
+    // Shows (its showResult listener, the link Wiring lists).
+    "widget-shows": () =>
+        coreFile("dist/index.js").includes('ariaLabel: "Shows"'),
 };
 const core = {
     get version() {
