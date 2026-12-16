@@ -226,6 +226,13 @@ const FEATURES = {
     // and test ids stay providers / listeners).
     "general-page": () =>
         coreFile("dist/index.js").includes('"Dashboard settings › Wiring"'),
+    // dash-core DASH-343 (screen map mark 43): the Settings window as the
+    // boards draw it (1240 × 844, Search at the top of the menu, groups
+    // Capabilities / What you build with Spending and Activity log under
+    // Bots & teams) and AI models (Bot models' always-on picker, the API
+    // key dialog naming the bots on an LLM connector).
+    "ai-models-board": () =>
+        coreFile("dist/index.js").includes('"bots-spending"'),
 };
 const core = {
     get version() {
