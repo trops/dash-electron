@@ -69,7 +69,14 @@ const DATA = {
 // DASH-339: the dashboard's Jobs screen, from the team bar's Jobs; `pick`
 // clicks the job row with that text.
 async function jobsScreen(page, pick = null) {
-    await F.home(page, CF);
+    // The sidebar row says what needs you on it ("Code Factory 1"), so it
+    // isn't found by its exact name while a job waits on you.
+    await page
+        .getByRole("button", { name: /^Code Factory(\s+\d+)?$/ })
+        .first()
+        .click({ timeout: 10000 });
+    await page.waitForTimeout(800);
+    await page.keyboard.press("Escape");
     await S.click(
         page
             .locator('[data-testid="team-strip"]')
