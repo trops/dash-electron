@@ -25,7 +25,7 @@ const S = require("../inventory/screens");
 const INBOX = "Inbox summary";
 // The widget window (DASH-332 board): 720 × 600, centred, 48px down; a
 // little room around it.
-const WIDGET_WINDOW = [340, 28, 760, 640];
+const WIDGET_WINDOW = [344, 44, 752, 620];
 const CF = "Code Factory";
 const screen = (name) => {
     const s = S.SCREENS.find((x) => x.name === name);

@@ -48,7 +48,17 @@ async function dashSettings(page, item, dash = WIDGETS) {
 async function widgetSettings(page, dash, name = null, item = /^Settings/) {
     await F.home(page, dash);
     const frames = page.locator('[data-testid="widget-frame"]');
-    const f = name ? frames.filter({ hasText: name }).first() : frames.first();
+    // By its ⋯ menu's name ("<name> widget menu"): a widget may draw a
+    // title of its own (Bot results shows its bot's name).
+    const f = name
+        ? frames
+              .filter({
+                  has: page.getByRole("button", {
+                      name: `${name} widget menu`,
+                  }),
+              })
+              .first()
+        : frames.first();
     await f.hover();
     await click(f.getByRole("button", { name: /widget menu$/i }));
     await click(page.getByRole("menuitem", { name: item }));
