@@ -165,9 +165,44 @@ const STORY_CHECKS = [
     },
 ];
 let storyCheckIds = [];
+// The boards' words on the fixture's adopted checks: Ticket has a size and
+// a label says what it checks and takes the labels; Review approved is a
+// bot's verdict (Plan Reviewer judges). Put back after.
+let adoptedWas = [];
+const BOARD_WORDS = {
+    "Ticket has a size and a label": (c) => ({
+        ...c,
+        what: "The ticket Triage hands on has a size (S, M or L) and exactly one of the labels you allow.",
+        inputs: [
+            {
+                key: "labels",
+                label: "The labels a ticket may have",
+                default: "bug, feature, chore",
+            },
+        ],
+    }),
+    "Review approved": (c) => ({
+        ...c,
+        what: "A bot reads the change like a senior developer and says pass or fail, with what to fix.",
+        kind: "bot",
+        check: {
+            botId: F.FX.planreviewer,
+            judge: "Read the change like a senior developer: pass or fail, with what to fix.",
+        },
+    }),
+};
+const plain = ({ used: _u, runs: _r, cost: _c, ...rest }) => rest;
 const storyChecks = {
     prep: async (page) => {
         storyCheckIds = [];
+        adoptedWas = [];
+        const all = (await F.api(page, "checkLibrary.list")) || [];
+        for (const c of all) {
+            const words = c.source === "yours" && BOARD_WORDS[c.name];
+            if (!words) continue;
+            adoptedWas.push(plain(c));
+            await F.api(page, "checkLibrary.save", words(plain(c)));
+        }
         for (const c of STORY_CHECKS) {
             const r = await F.api(page, "checkLibrary.save", c);
             if (r && r.check) storyCheckIds.push(r.check.id);
@@ -177,6 +212,9 @@ const storyChecks = {
         for (const id of storyCheckIds)
             await F.api(page, "checkLibrary.remove", id).catch(() => {});
         storyCheckIds = [];
+        for (const c of adoptedWas)
+            await F.api(page, "checkLibrary.save", c).catch(() => {});
+        adoptedWas = [];
     },
 };
 // No checks of yours (the empty board): the adopted ones are set aside
@@ -502,11 +540,13 @@ const STATES = [
     {
         story: "WorkflowNewCheck",
         ticket: "DASH-350",
+        ...storyChecks,
         go: newCheckStep,
     },
     {
         story: "WorkflowNewCheckMake",
         ticket: "DASH-350",
+        ...storyChecks,
         go: seq(
             newCheckStep,
             opt("+ New check", (p) =>
@@ -521,7 +561,7 @@ const STATES = [
     {
         story: "WorkflowNewCheckLanded",
         ticket: "DASH-350",
-        ...checkLanded,
+        ...both(storyChecks, checkLanded),
         go: seq(
             screen("workflow"),
             opt("Plan lists files and their tests", (p) =>
