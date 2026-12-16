@@ -357,9 +357,16 @@ const showsOf = async (page) => {
     const it = await summaryItem(page);
     return ((it && it.listeners) || {}).showResult || [];
 };
+// By its ⋯ menu's name: the widget draws its bot's name as its title.
+const summaryFrame = (page) =>
+    frames(page)
+        .filter({
+            has: page.getByRole("button", { name: `${SUMMARY} widget menu` }),
+        })
+        .first();
 async function openSummarySettings(page) {
     await F.home(page, INBOX);
-    const f = frames(page).filter({ hasText: SUMMARY }).first();
+    const f = summaryFrame(page);
     await f.hover();
     await f.getByRole("button", { name: /widget menu$/i }).click();
     await page
@@ -466,11 +473,7 @@ test("SM-WS1c The widget's own bot picker sets the same link", async ({
     await until(async () => (await showsOf(page)).length === 0, "unlinked");
     await F.reload(page);
     await F.home(page, INBOX);
-    const pick = frames(page)
-        .filter({ hasText: SUMMARY })
-        .first()
-        .locator("select")
-        .first();
+    const pick = summaryFrame(page).locator("select").first();
     await pick.selectOption({ label: "Mail summarizer" });
     await until(
         async () =>
