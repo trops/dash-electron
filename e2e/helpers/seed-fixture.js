@@ -398,6 +398,8 @@ function bots(workRoot) {
                 id: "step_c1",
                 kind: "check",
                 name: "Review approved",
+                // The board's "If it fails → Send back → To: Coder" (DASH-337).
+                backTo: FX.coder,
                 check: {
                     kind: "rules",
                     rules: [

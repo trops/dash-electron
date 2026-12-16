@@ -570,6 +570,33 @@ test("C3 Check step: change what happens when it fails", async ({
     expect(t, "the row shows ✕ stop").toMatch(/✕ stop/);
 });
 
+test("C3b Check step: Send back to another bot (DASH-337)", async ({
+    app: { page },
+}) => {
+    F.core.need("new-step-panel", "a check's Send back to (DASH-337)");
+    await F.openWorkflow(page);
+    // The fixture's Review approved already sends back to Coder.
+    const t = (
+        await page.locator('[data-testid="workflow-step"]').allInnerTexts()
+    ).find((x) => x.includes("Review approved"));
+    expect(t, "the row sends back to Coder").toMatch(/\u21ba Coder/);
+    // Lint passes: send its failures back to Planner instead of Coder.
+    await openCheck(page, "Lint passes");
+    await checksModal(page)
+        .getByLabel("Send back to")
+        .selectOption({ label: "Planner" });
+    await saveChecks(page);
+    const lint = (await F.bot(page, FX.coder)).checks.steps.find(
+        (x) => x.name === "Lint passes"
+    );
+    expect(lint.backTo, "saved: back to Planner").toBe(FX.planner);
+    await reopen(page);
+    const t2 = (
+        await page.locator('[data-testid="workflow-step"]').allInnerTexts()
+    ).find((x) => x.includes("Lint passes"));
+    expect(t2, "the row sends back to Planner").toMatch(/\u21ba Planner/);
+});
+
 test("C4 Click a stop step: it opens and can be renamed", async ({
     app: { page },
 }) => {
