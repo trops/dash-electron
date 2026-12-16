@@ -333,10 +333,13 @@ function bots(workRoot) {
             "Plan the change from Triage's handoff in {workRoot}: which files, which tests. Never change any file." +
             NOTE,
         subscriptions: [after(FX.triage, "Triage")],
+        // The stop is on while "Approve plans" is (the boards' Dry run
+        // option "Approve plans: Ask me / Auto-approve").
         checks: checksOf({
             id: "step_c1",
             kind: "you",
             name: "You approve the plan",
+            when: "{approvePlans}",
         }),
     });
     bot(FX.triage, {
@@ -511,7 +514,7 @@ function bots(workRoot) {
                         },
                         {
                             name: "approvePlans",
-                            label: "Approve plans first",
+                            label: "Approve plans",
                             type: "boolean",
                             default: true,
                         },

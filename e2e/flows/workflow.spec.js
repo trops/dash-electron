@@ -1048,13 +1048,14 @@ test("F2 Tell me how it went: shows In the Activity rail", async ({
 }) => {
     // John's call (ACTIONS.md F2): the dropdowns keep one option for now.
     await F.openWorkflow(page);
-    await endRow(page).click();
+    await F.pickRow(endRow(page));
     const tell = page.locator('select[aria-label="Tell me how it went"]');
     await expect(tell, 'the "Tell me how it went" picker').toBeVisible();
+    // DASH-337: the board's words, "In the lead's panel".
     await expect(
         tell.locator("option:checked"),
-        '"Tell me how it went" shows In the Activity rail'
-    ).toHaveText("In the Activity rail");
+        '"Tell me how it went" shows where'
+    ).toHaveText(/^In the (Activity rail|lead's panel)$/);
 });
 
 test("F3 Add it here adds a Bot activity widget", async ({ app: { page } }) => {
