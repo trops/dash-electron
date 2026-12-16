@@ -330,7 +330,7 @@ function bots(workRoot) {
         workspaceId: ws(DASH.cf),
         createdAt: T(60),
         instructions:
-            "Plan the change from Triage's handoff: which files, which tests. Never change any file." +
+            "Plan the change from Triage's handoff in {workRoot}: which files, which tests. Never change any file." +
             NOTE,
         subscriptions: [after(FX.triage, "Triage")],
         checks: checksOf({
@@ -366,7 +366,7 @@ function bots(workRoot) {
         workspaceId: ws(DASH.cf),
         createdAt: T(58),
         instructions:
-            "Make the planned change in the job's workspace, with tests." +
+            "Make the planned change in the job's workspace under {workRoot}, with tests." +
             NOTE,
         subscriptions: [after(FX.planner, "Planner", "local/planner")],
         checks: checksOf({
