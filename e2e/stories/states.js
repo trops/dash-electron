@@ -168,6 +168,22 @@ const pausedTeam = {
 // The simple task done (SimpleTaskDone): Mail summarizer is Inbox
 // summary's step 1, weekdays at 08:00, its result in the Unread email
 // summary widget (already on the dashboard, showing it).
+// The boards' new dashboard: Inbox summary's workflow has no steps yet.
+// The fixture's Mail summarizer (on Inbox summary, as DASH-332's flows
+// need) goes onto no dashboard for the picture, then back.
+let emptyWas = null;
+const inboxEmpty = {
+    prep: async (page) => {
+        const b = await F.api(page, "bots.get", F.FX.mail);
+        emptyWas = { workspaceId: b.workspaceId };
+        await F.api(page, "bots.save", { id: F.FX.mail, workspaceId: null });
+    },
+    undo: async (page) => {
+        if (!emptyWas) return;
+        await F.api(page, "bots.save", { id: F.FX.mail, ...emptyWas });
+        emptyWas = null;
+    },
+};
 let mailWas = null;
 const mailOnInbox = {
     prep: async (page) => {
@@ -313,9 +329,18 @@ const downloaded = {
             await F.api(page, "bots.save", { id, mcpServers });
         }
         for (const p of TEMP) await deleteProviderNow(page, p.name);
-        const v = ((await F.api(page, "bots.getTeamValues", F.FX.cf)) || {})
-            .values;
+        const tv = (await F.api(page, "bots.getTeamValues", F.FX.cf)) || {};
+        const v = tv.values;
         downloadedWas.values = { workRoot: (v && v.workRoot) || "" };
+        // Its Work folder has no default either (a package has none).
+        const wr = (tv.declared || []).find((d) => d.name === "workRoot");
+        downloadedWas.declared = wr || null;
+        if (wr && wr.default !== undefined) {
+            const { default: _d, ...rest } = wr;
+            await F.api(page, "bots.setTeamValues", F.FX.cf, {
+                declare: [rest],
+            });
+        }
         // Not set up on this computer: no Work folder yet (the boards'
         // "Empty").
         await F.api(page, "bots.setTeamValues", F.FX.cf, {
@@ -329,6 +354,9 @@ const downloaded = {
         for (const [id, mcpServers] of Object.entries(downloadedWas.bots))
             await F.api(page, "bots.save", { id, mcpServers });
         await F.api(page, "bots.setTeamValues", F.FX.cf, {
+            ...(downloadedWas.declared
+                ? { declare: [downloadedWas.declared] }
+                : {}),
             values: downloadedWas.values,
         });
         for (const name of ["databake", "Atlassian (Claude)"]) {
@@ -739,11 +767,13 @@ const STATES = [
     {
         story: "EmptyWorkflow",
         ticket: "DASH-337",
+        ...inboxEmpty,
         go: (p) => F.openWorkflow(p, INBOX),
     },
     {
         story: "NewBotStep",
         ticket: "DASH-337",
+        ...inboxEmpty,
         go: seq(
             (p) => F.openWorkflow(p, INBOX),
             opt("Add the first step", clickButton("Add the first step")),
@@ -755,6 +785,7 @@ const STATES = [
     {
         story: "NewBot",
         ticket: "DASH-337",
+        ...inboxEmpty,
         fullFrame: true,
         // Mark 66: the new step's + Make a new bot opens Create on Making:
         // a bot; A blank bot is the New bot form there.

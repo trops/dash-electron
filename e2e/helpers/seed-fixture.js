@@ -35,9 +35,8 @@
  * stories have them:
  * - Bots, all paused ("while paused: drop"), no triggers, no schedules:
  *   Catalog checker (Algolia merchandising, skill catalog-rules, tools
- *   Algolia), Mail summarizer (on no dashboard yet: Inbox summary's
- *   workflow starts empty, as the boards' new dashboard; skill summaries,
- *   tools Gmail (Claude), read-only), Docs helper (on no dashboard, skill
+ *   Algolia), Mail summarizer (Inbox summary, skill summaries, tools
+ *   Gmail (Claude), read-only), Docs helper (on no dashboard, skill
  *   release-notes, tools trops); Inbox summary's lead (made like the
  *   others), and its team's workflow name "Inbox summary".
  * - Skills catalog-rules and merch-playbook (12 in all).
@@ -454,8 +453,7 @@ function bots(workRoot) {
     bot(FX.mail, {
         name: "Mail summarizer",
         ref: "local/mail-summarizer",
-        // Not on a dashboard yet: Inbox summary's workflow is empty.
-        workspaceId: null,
+        workspaceId: ws(DASH.inbox),
         createdAt: T(47),
         instructions:
             "# Mail summarizer\n\nReads my unread email and writes a short summary:\none line per message that needs me, then a count of the rest." +
