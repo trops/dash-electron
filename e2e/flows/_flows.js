@@ -371,6 +371,8 @@ async function seedCodeFactoryWidgets(page) {
         events,
         eventHandlers,
         listeners: {},
+        // The name the app shows (userPrefs.title isn't kept on save).
+        userConfig: { title },
         userPrefs: { title },
     }));
     items[1].listeners = {

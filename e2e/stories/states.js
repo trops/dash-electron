@@ -99,7 +99,16 @@ const STATES = [
     {
         story: "DashboardSettingsGeneral",
         ticket: "DASH-333",
-        go: (p) => S.dashSettings(p, null, CF),
+        go: async (p) => {
+            // The story's Code Factory has Pinned sidebar on.
+            const ws = await F.workspace(p, F.FX.cf);
+            await F.api(p, "workspace.saveWorkspaceForApplication", F.APP_ID, {
+                ...ws,
+                sidebarEnabled: true,
+            });
+            await F.reload(p);
+            await S.dashSettings(p, null, CF);
+        },
         note: "The ⚙ opens on General (DASH-333); before it, the app's first page.",
     },
     {
