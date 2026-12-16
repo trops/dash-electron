@@ -189,3 +189,21 @@ dashsettings/* :: button · Team budget… :: DASH-334
 # John 2026-12-15; dash-core #1142).
 botsettings/Skills :: button · + New skill: describe it and the lead drafts it :: DASH-334
 addbot/Skills :: button · + New skill: describe it and the lead drafts it :: DASH-334
+
+# DASH-337 (the ticket's approved removals, and the owner's call
+# 2026-12-15: no Test, no test item, no test job; Setup is checked on its
+# own, Dry run is DASH-349): the Team setup sheet retires (its Start the job
+# and Go live with it); the header's Setup & test (shown as Setup N/5,
+# DASH-336) becomes Setup · Ready / Setup · N to fix, opening the Setup
+# panel; the line's Try it for real (Item to run, Run a first job) goes.
+workflow/setup :: * :: DASH-337
+teamsetup :: * :: DASH-337
+workflow* :: button · Setup & test :: DASH-337
+workflow* :: button · ● Setup N/N :: DASH-337
+workflow* :: button · Setup N/N :: DASH-337
+workflow* :: button · Run a first job :: DASH-337
+workflow* :: select · Item to run :: DASH-337
+botsettings/* :: button · Setup & test :: DASH-337
+botsettings/* :: button · ● Setup N/N :: DASH-337
+botsettings/* :: button · Run a first job :: DASH-337
+botsettings/* :: select · Item to run :: DASH-337

@@ -310,14 +310,53 @@ const SCREENS = [
         },
     },
     // team setup (from the Workflow header's Setup N/5, DASH-336; was
-    // "teamsetup", from the team strip), command bar
-    {
-        name: "workflow/setup",
-        go: async (p) => {
-            await F.openWorkflow(p);
-            await click(p.getByRole("button", { name: /^Setup \d\/\d$/ }));
-        },
-    },
+    // "teamsetup", from the team strip). DASH-337 retires it: the Workflow
+    // header's Setup opens the Setup panel (workflow/setup-panel), and Dry
+    // run (DASH-349) its window (workflow/dry-run).
+    ...(F.core.has("setup-panel")
+        ? [
+              {
+                  name: "workflow/setup-panel",
+                  go: async (p) => {
+                      await F.openWorkflow(p);
+                      const b = p
+                          .locator('[data-testid="workflow-setup"]')
+                          .first();
+                      await b
+                          .filter({ hasText: /^Setup · (Ready|\d+ to fix)$/ })
+                          .waitFor({ timeout: 30000 })
+                          .catch(() => {});
+                      await click(b);
+                      await p
+                          .locator('[data-testid="workflow-setup-panel"]')
+                          .waitFor({ timeout: 20000 });
+                  },
+              },
+              {
+                  name: "workflow/dry-run",
+                  go: async (p) => {
+                      await F.openWorkflow(p);
+                      await click(
+                          p.locator('[data-testid="workflow-dry-run"]')
+                      );
+                      await p
+                          .locator('[data-testid="dry-run"]')
+                          .waitFor({ timeout: 20000 });
+                  },
+              },
+          ]
+        : [
+              {
+                  name: "workflow/setup",
+                  go: async (p) => {
+                      await F.openWorkflow(p);
+                      await click(
+                          p.getByRole("button", { name: /^Setup \d\/\d$/ })
+                      );
+                  },
+              },
+          ]),
+    // command bar
     {
         name: "commandbar",
         go: async (p) => {

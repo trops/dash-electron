@@ -288,9 +288,9 @@ test("B3-create make a new one → Test → Create bot: the new bot is a step th
     let made;
     await until(
         async () =>
-            (made = (
-                await F.api(page, "bots.list")
-            ).find((b) => b.name === "Flow Suite Bot")),
+            (made = (await F.api(page, "bots.list")).find(
+                (b) => b.name === "Flow Suite Bot"
+            )),
         "Create bot saved a bot"
     );
     expect(String(made.workspaceId), "on Code Factory's team").toBe(FX.cf);
@@ -746,15 +746,21 @@ test("E2 By hand, or by asking the lead: off saves, and only the schedule starts
         "false"
     );
     await expect(startRow(page)).not.toContainText("or when you ask");
-    await expect(
-        page.getByRole("button", { name: "Run a first job" })
-    ).toBeDisabled();
-    await expect(page.getByText(`${ONLY}.`).first()).toBeVisible();
+    // DASH-337: Try it for real (Run a first job) and Test are gone.
+    if (!F.core.has("setup-panel")) {
+        await expect(
+            page.getByRole("button", { name: "Run a first job" })
+        ).toBeDisabled();
+        await expect(page.getByText(`${ONLY}.`).first()).toBeVisible();
+    }
     if (F.core.has("workflow-path")) {
-        // The Workflow header: Run now and Test disabled, saying why.
+        // The Workflow header: Run now (and Test) disabled, saying why.
         const h = F.wfHeader(page);
         await expect(h.getByRole("button", { name: /Run now/ })).toBeDisabled();
-        await expect(h.getByRole("button", { name: /^Test$/ })).toBeDisabled();
+        if (!F.core.has("setup-panel"))
+            await expect(
+                h.getByRole("button", { name: /^Test$/ })
+            ).toBeDisabled();
         await expect(
             page.locator('[data-testid="workflow-run-status"]')
         ).toContainText(ONLY);
@@ -952,6 +958,10 @@ test("F3 Add it here adds a Bot activity widget", async ({ app: { page } }) => {
 test("G1 Try it for real: Run a first job starts a job (fake CLI)", async ({
     app,
 }) => {
+    F.core.before(
+        "setup-panel",
+        "Try it for real left the line: no test job; Dry run runs the steps you pick (DR3)"
+    );
     const { page } = app;
     await F.openWorkflow(page);
     const before = ((await F.api(page, "bots.listJobs", FX.cf)) || []).length;
@@ -967,6 +977,10 @@ test("G1 Try it for real: Run a first job starts a job (fake CLI)", async ({
 });
 
 test("G2 Setup N/5 opens the team setup", async ({ app: { page } }) => {
+    F.core.before(
+        "setup-panel",
+        "the Team setup sheet and Setup N/5 are gone; Setup opens the Setup panel (SP1)"
+    );
     await F.openWorkflow(page);
     await page
         .getByRole("button", {
@@ -1125,7 +1139,13 @@ test("W2 Resume (Workflow header) un-pauses the team and its lead", async ({
     await F.openWorkflow(page);
     await page.getByRole("button", { name: "Pause the workflow" }).click();
     await page.waitForTimeout(800);
-    await page.getByRole("button", { name: "Resume the workflow" }).click();
+    // DASH-337: Resume (it replaces Go live) is a worded button.
+    await page
+        .getByRole("button", {
+            name: F.core.has("setup-panel") ? "Resume" : "Resume the workflow",
+            exact: true,
+        })
+        .click();
     const team = (await F.api(page, "bots.list"))
         .filter((x) => String(x.workspaceId) === FX.cf)
         .map((x) => x.id);
@@ -1156,6 +1176,10 @@ test("W4 Test (Workflow header) starts a self-test job", async ({
     app: { page },
 }) => {
     F.core.need("workflow-path", "Test on the Workflow header (DASH-336)");
+    F.core.before(
+        "setup-panel",
+        "no Test on the Workflow: Setup is checked on its own (SP1), Dry run runs (DR3)"
+    );
     await F.openWorkflow(page);
     const before = ((await F.api(page, "bots.listJobs", FX.cf)) || []).length;
     await F.wfHeader(page)
@@ -1189,7 +1213,10 @@ test("SM-F2 An empty workflow: No steps yet; the run controls wait for a step", 
         "No steps yet"
     );
     const h = F.wfHeader(page);
-    for (const name of ["Run now", "Stop", "Test"]) {
+    const names = F.core.has("setup-panel")
+        ? ["Run now", "Stop", "Setup", "Dry run"]
+        : ["Run now", "Stop", "Test"];
+    for (const name of names) {
         const b = h.getByRole("button", { name, exact: true });
         await expect(b).toBeDisabled();
         await expect(b).toHaveAttribute("title", "Add a step first");
@@ -1228,6 +1255,358 @@ test("HR2 How it runs: Budget… opens the team budget", async ({
     await F.openWorkflow(page);
     await page.getByRole("button", { name: "Budget…" }).click();
     await expect(page.locator('[data-testid="team-budget"]')).toBeVisible();
+});
+
+// ---- How it runs, Setup and Dry run (DASH-337 marks 57, 81–85; DASH-349 mark 86) ----
+// The Setup panel: a card per step's bot, a row per thing it needs (✓/✗),
+// checked on its own; each ✗ row's button opens the app's own place.
+const setupPanel = (page) =>
+    page.locator('[data-testid="workflow-setup-panel"]');
+const setupState = (page) =>
+    page.locator('[data-testid="workflow-setup"]').first();
+const setupRow = (page, botId, key) =>
+    page.locator(`[data-testid="setup-row-${botId}-${key}"]`);
+// Setup is checked on its own when the Workflow opens: wait for its words.
+async function setupSettled(page) {
+    await expect(setupState(page)).toHaveText(/^Setup · (Ready|\d+ to fix)$/, {
+        timeout: 30000,
+    });
+}
+async function openSetup(page, from = "header") {
+    if (from === "banner")
+        await page
+            .locator('[data-testid="team-setup-banner"]')
+            .getByRole("button", { name: "Setup" })
+            .click();
+    else await setupState(page).click();
+    await expect(setupPanel(page)).toBeVisible();
+}
+// A setup that fails on purpose: Triage gets a required setting with no
+// value and a ticket source that isn't connected (the board's "Triage:
+// connect Jira"). Done before the Workflow opens: it's checked on opening.
+async function breakSetup(page) {
+    await F.api(page, "bots.save", {
+        id: FX.triage,
+        settings: [
+            {
+                name: "slackAccount",
+                label: "Slack account",
+                type: "text",
+                required: true,
+            },
+            {
+                name: "tickets",
+                label: "Where tickets come from",
+                type: "tracker",
+            },
+        ],
+        settingValues: { tickets: { source: "linear", team: "ENG" } },
+    });
+}
+
+test("HR3 How it runs: Stop and ask me before saves Starting the work and Merging", async ({
+    app: { page },
+}) => {
+    F.core.need(
+        "setup-panel",
+        "Stop and ask me before in How it runs (DASH-337)"
+    );
+    await F.openWorkflow(page);
+    const values = async () =>
+        ((await F.teamSettings(page, FX.cf)) || {}).values || {};
+    await sw(page, /^Starting the work$/).click();
+    await until(
+        async () => (await values()).approvePlans === false,
+        "approvePlans off"
+    );
+    await sw(page, /^Merging$/).click();
+    await until(
+        async () => (await values()).mergeWhenGreen === true,
+        "mergeWhenGreen on"
+    );
+    await page.reload();
+    await F.openWorkflow(page);
+    await expect(sw(page, /^Starting the work$/)).not.toBeChecked();
+    await expect(sw(page, /^Merging$/)).toBeChecked();
+});
+
+test("HR4 Clicking the picked block again shows How it runs", async ({
+    app: { page },
+}) => {
+    F.core.need("setup-panel", "picking nothing (DASH-337, mark 57)");
+    await F.openWorkflow(page);
+    await page.locator('[data-testid="workflow-start"]').click();
+    await expect(page.getByText("How it runs")).toBeHidden();
+    await page.locator('[data-testid="workflow-start"]').click();
+    await expect(page.getByText("How it runs")).toBeVisible();
+    const step = page.locator('[data-testid="workflow-step"]').first();
+    await step.click();
+    await expect(page.getByText("How it runs")).toBeHidden();
+    await step.click();
+    await expect(page.getByText("How it runs")).toBeVisible();
+});
+
+test("SP1 Setup (header) says how the setup stands and opens the Setup panel; ✕ and Escape close it", async ({
+    app: { page },
+}) => {
+    F.core.need("setup-panel", "the Setup panel (DASH-337, marks 81–82)");
+    await F.openWorkflow(page);
+    const before = ((await F.api(page, "bots.listJobs", FX.cf)) || []).length;
+    // No Test: nothing on the Workflow runs a test job.
+    await expect(
+        F.wfHeader(page).getByRole("button", { name: "Test", exact: true })
+    ).toHaveCount(0);
+    await setupSettled(page);
+    await openSetup(page);
+    await expect(
+        setupPanel(page).locator('[data-testid="setup-summary"]')
+    ).toContainText("Checked on its own");
+    await page.getByRole("button", { name: "Close setup" }).click();
+    await expect(setupPanel(page)).toBeHidden();
+    await openSetup(page);
+    await page.keyboard.press("Escape");
+    await expect(setupPanel(page)).toBeHidden();
+    // Opening it starts no job.
+    expect(((await F.api(page, "bots.listJobs", FX.cf)) || []).length).toBe(
+        before
+    );
+});
+
+test("SP2 Setup: a card per step's bot in workflow order, no test item, test job or Check again", async ({
+    app: { page },
+}) => {
+    F.core.need("setup-panel", "the Setup panel's cards (DASH-337, mark 82)");
+    await F.openWorkflow(page);
+    await setupSettled(page);
+    await openSetup(page);
+    const cards = setupPanel(page).locator('[data-testid^="setup-group-"]');
+    await expect(cards.first()).toBeVisible();
+    const ids = await cards.evaluateAll((els) =>
+        els.map((e) =>
+            e.getAttribute("data-testid").replace("setup-group-", "")
+        )
+    );
+    // The line's bots, in order; the lead isn't a step.
+    const steps = await page
+        .locator('[data-testid="workflow-step"]')
+        .evaluateAll((els) => els.length);
+    expect(ids.length).toBe(steps);
+    expect(ids).not.toContain(FX.planner);
+    expect(ids[0]).toBe(FX.triage);
+    for (const gone of ["Check again", "Run a test job", "Start the job"])
+        await expect(
+            setupPanel(page).getByRole("button", { name: gone })
+        ).toHaveCount(0);
+    await expect(
+        setupPanel(page).locator('select[aria-label="Item to run"]')
+    ).toHaveCount(0);
+});
+
+test("SP3 A ticket source that isn't connected: its row fails; Connect opens Settings at that service", async ({
+    app: { page },
+}) => {
+    F.core.need("setup-panel", "Connect (DASH-337, mark 83)");
+    await F.home(page);
+    await breakSetup(page);
+    await F.openWorkflow(page);
+    await expect(setupState(page)).toHaveText(/^Setup · \d+ to fix$/, {
+        timeout: 30000,
+    });
+    await openSetup(page);
+    const row = setupRow(page, FX.triage, "tracker:tickets");
+    await expect(row).toContainText("Linear isn't connected");
+    await expect(
+        setupPanel(page).locator(`[data-testid="setup-group-${FX.triage}"]`)
+    ).toContainText(/\d+ to fix/);
+    await row.getByRole("button", { name: "Connect" }).click();
+    await expect(setupPanel(page)).toBeHidden();
+    await expect(page.getByText("Configure Linear")).toBeVisible();
+});
+
+test("SP4 A bot's own empty setting: Fill in opens its bot's window", async ({
+    app: { page },
+}) => {
+    F.core.need("setup-panel", "Fill in (DASH-337, mark 83)");
+    await F.home(page);
+    await breakSetup(page);
+    await F.openWorkflow(page);
+    await openSetup(page);
+    const row = setupRow(page, FX.triage, "setting:slackAccount");
+    await expect(row).toBeVisible({ timeout: 30000 });
+    await expect(row).toContainText("Slack account");
+    await row.getByRole("button", { name: "Fill in" }).click();
+    await expect(setupPanel(page)).toBeHidden();
+    await expect(page.locator('[data-testid="bot-page"]')).toBeVisible();
+});
+
+test("SP5 The banner names the first problem; Resume is off with Fix setup first; the banner's Setup opens the panel", async ({
+    app: { page },
+}) => {
+    F.core.need("setup-panel", "the banner and Resume (marks 84–85)");
+    await F.home(page);
+    await breakSetup(page);
+    await F.openWorkflow(page);
+    await page.getByRole("button", { name: "Pause the workflow" }).click();
+    await page.reload();
+    await F.openWorkflow(page);
+    const banner = page.locator('[data-testid="team-setup-banner"]');
+    await expect(banner).toContainText("This team can't take work yet", {
+        timeout: 30000,
+    });
+    await expect(banner).toContainText(/^.*Triage: /);
+    const resume = page.getByRole("button", { name: "Resume", exact: true });
+    await expect(resume).toBeDisabled();
+    await expect(resume).toHaveAttribute("title", "Fix setup first");
+    await expect(page.getByText("Test must pass first")).toHaveCount(0);
+    await openSetup(page, "banner");
+});
+
+test("SP6 A work folder that isn't there: Choose… opens Dashboard settings › Team; closing it checks again on its own", async ({
+    app: { page },
+}) => {
+    F.core.need("setup-panel", "the Work folder row (DASH-337, mark 83)");
+    await F.home(page);
+    const was = ((await F.teamSettings(page, FX.cf)) || {}).values || {};
+    await F.api(page, "bots.setTeamValues", FX.cf, {
+        values: { workRoot: "/no/such/work-folder" },
+    });
+    await F.openWorkflow(page);
+    await openSetup(page);
+    const row = setupPanel(page)
+        .locator('[data-testid^="setup-row-"]')
+        .filter({ hasText: "/no/such/work-folder isn't there" })
+        .first();
+    await expect(row).toBeVisible({ timeout: 30000 });
+    await row.getByRole("button", { name: "Choose…" }).click();
+    await expect(setupPanel(page)).toBeHidden();
+    await expect(
+        page.getByRole("dialog").getByText("Shared values").first()
+    ).toBeVisible();
+    // Fixed behind its back, then Dashboard settings closes: the Workflow
+    // checks again with no button (dash:settings-closed).
+    await F.api(page, "bots.setTeamValues", FX.cf, {
+        values: { workRoot: was.workRoot || "" },
+    });
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await openSetup(page);
+    await expect(
+        setupPanel(page).getByText("/no/such/work-folder isn't there")
+    ).toHaveCount(0, { timeout: 30000 });
+});
+
+// ---- Dry run (DASH-349, mark 86) ---------------------------------------------------
+const dryRun = (page) => page.locator('[data-testid="dry-run"]');
+async function openDryRun(page) {
+    await page.locator('[data-testid="workflow-dry-run"]').click();
+    await expect(dryRun(page)).toBeVisible();
+}
+const startDry = (page) =>
+    dryRun(page).getByRole("button", { name: "Start dry run" });
+
+test("DR1 Dry run opens its window: every step, each on; Cancel closes and starts nothing", async ({
+    app: { page },
+}) => {
+    F.core.need("dry-run", "the Dry run window (DASH-349)");
+    await F.openWorkflow(page);
+    const before = ((await F.api(page, "bots.listJobs", FX.cf)) || []).length;
+    await openDryRun(page);
+    await expect(dryRun(page)).toContainText(/^Dry run · /);
+    const steps = dryRun(page).locator('[data-testid^="dry-run-step-"]');
+    const n = await steps.count();
+    expect(n).toBeGreaterThan(1);
+    await expect(dryRun(page)).toContainText(/\d+ of \d+ steps/);
+    // Start waits for what the first step works on.
+    await expect(startDry(page)).toBeDisabled();
+    await dryRun(page).getByRole("button", { name: "Cancel" }).click();
+    await expect(dryRun(page)).toBeHidden();
+    expect(((await F.api(page, "bots.listJobs", FX.cf)) || []).length).toBe(
+        before
+    );
+});
+
+test("DR2 Unchecking a step skips it: muted, says skipped, the count drops", async ({
+    app: { page },
+}) => {
+    F.core.need("dry-run", "skipping a step in a dry run (DASH-349)");
+    await F.openWorkflow(page);
+    await openDryRun(page);
+    const step = dryRun(page)
+        .locator('[data-testid^="dry-run-step-"][data-included="true"]')
+        .last();
+    const id = await step.getAttribute("data-testid");
+    const count = async () =>
+        Number(
+            ((await dryRun(page).innerText()).match(/(\d+) of \d+ steps/) ||
+                [])[1]
+        );
+    const was = await count();
+    await step.getByRole("checkbox").click();
+    const same = dryRun(page).locator(`[data-testid="${id}"]`);
+    await expect(same).toHaveAttribute("data-included", "false");
+    await expect(same).toContainText("skipped");
+    expect(await count()).toBe(was - 1);
+});
+
+test("DR3 Start dry run starts a test job (fake CLI), opens it, and keeps the answers", async ({
+    app: { page },
+}) => {
+    F.core.need("dry-run", "Start dry run (DASH-349)");
+    await F.openWorkflow(page);
+    const before = ((await F.api(page, "bots.listJobs", FX.cf)) || []).length;
+    await openDryRun(page);
+    await dryRun(page)
+        .getByRole("textbox", { name: "What should it work on?" })
+        .fill("DASH-12");
+    // A run-only value the window asks for, if any: filled for this run.
+    const empty = dryRun(page).locator(
+        'input[placeholder="For this run only"]'
+    );
+    for (let i = 0; i < (await empty.count()); i++)
+        await empty.nth(i).fill("dry-run value");
+    await expect(startDry(page)).toBeEnabled();
+    await startDry(page).click();
+    await until(
+        async () =>
+            ((await F.api(page, "bots.listJobs", FX.cf)) || []).length > before,
+        "a dry-run job for Code Factory",
+        20000
+    );
+    await expect(dryRun(page)).toBeHidden();
+    await expect(page.locator('[data-testid="workflow-view"]')).toBeHidden();
+    // The answers are kept on the team and fill the window next time.
+    await until(
+        async () =>
+            JSON.stringify(
+                ((await F.teamSettings(page, FX.cf)) || {}).dryRun || {}
+            ).includes("DASH-12"),
+        "the dry run's answers kept on the team"
+    );
+    await F.openWorkflow(page);
+    await openDryRun(page);
+    await expect(
+        dryRun(page).getByRole("textbox", { name: "What should it work on?" })
+    ).toHaveValue("DASH-12");
+});
+
+test("DR4 A bot whose setup fails says Needs setup and can't be included", async ({
+    app: { page },
+}) => {
+    F.core.need("dry-run", "Needs setup in a dry run (DASH-349)");
+    await F.home(page);
+    await breakSetup(page);
+    await F.openWorkflow(page);
+    await expect(setupState(page)).toHaveText(/^Setup · \d+ to fix$/, {
+        timeout: 30000,
+    });
+    // A failing setup doesn't turn Dry run off.
+    await openDryRun(page);
+    const triage = dryRun(page).locator(
+        `[data-testid="dry-run-step-${FX.triage}"]`
+    );
+    await expect(triage).toContainText("Needs setup");
+    await expect(triage).toHaveAttribute("data-included", "false");
+    await expect(triage.getByRole("checkbox")).toBeDisabled();
 });
 
 test("SM-F9 When it ends › Show the result in wires the last bot to a widget", async ({
