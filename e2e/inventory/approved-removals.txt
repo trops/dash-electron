@@ -215,3 +215,10 @@ botsettings/* :: button · Stop :: DASH-338
 botsettings/* :: button · Turn on :: DASH-338
 # (John 2026-12-16 also removed the "Looks general…" note under SOUL.md:
 # text, not a control, so it has no inventory line.)
+# DASH-338 (John 2026-12-16, "Yes, approve"): accessible names changed to the
+# board's, visible text unchanged: Used in's Open is "Open <bot> on <team>";
+# the built-in rules row is the board's "Built-in rules every bot follows"
+# button.
+botsettings/Used in :: button · Open Fix DASH bugs :: DASH-338
+botsettings/SOUL.md :: button · Built-in rules every bot follows Rules about tool data and approvals. You can't  :: DASH-338
+botsettings/menu :: button · Built-in rules every bot follows Rules about tool data and approvals. You can't  :: DASH-338
