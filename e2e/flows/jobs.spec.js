@@ -143,3 +143,374 @@ test("J10 Settings › Jobs: search", async ({ app: { page } }) => {
         page.getByRole("button", { name: /^DASH-247 · / })
     ).toBeHidden();
 });
+
+// ---- The dashboard's Jobs screen (DASH-339, screen map story Jobs) ----
+const NEED = "the dashboard's Jobs screen (DASH-339)";
+const jobRows = (page) =>
+    page.locator('[role="list"][aria-label="Jobs"] [data-testid="job-row"]');
+const jobRow = (page, n) => jobRows(page).filter({ hasText: `#${n} ` });
+const detail = (page) => page.locator('[data-testid="job-detail"]');
+// ListRow puts aria-current on its button inside the row.
+const current = (rows) => rows.locator('[aria-current="true"]');
+async function jobsScreen(page) {
+    F.core.need("jobs-screen", NEED);
+    await F.home(page);
+    await page
+        .locator('[data-testid="team-strip"]')
+        .getByRole("button", { name: /^Jobs/ })
+        .click();
+    await expect(page.locator('section[aria-label="Jobs list"]')).toBeVisible();
+}
+async function pickJob(page, n) {
+    await jobRow(page, n).first().click();
+    await expect(detail(page)).toContainText(`Job #${n} `);
+}
+// A dry run through the app's API, stopped at Planner's "You approve" (as
+// the stories' busyJobs): a job waiting on you.
+async function jobWaitingOnYou(page) {
+    const t = FX.triage;
+    await F.api(page, "bots.dryRun", FX.cf, {
+        skip: [t, `${t}:step_c1`],
+        input: { kind: "text", text: "DASH-12" },
+    });
+    await until(
+        async () =>
+            ((await F.api(page, "bots.listJobs", FX.cf)) || []).some(
+                (j) => j.status === "needs-you"
+            ),
+        "a job waiting on you",
+        30000
+    );
+}
+
+test("JS1 Jobs opens with a job picked; ← Code Factory goes back", async ({
+    app: { page },
+}) => {
+    await jobsScreen(page);
+    await expect(
+        page
+            .locator('[data-testid="goals-view"]')
+            .getByText("Jobs", { exact: true })
+            .first()
+    ).toBeVisible();
+    await expect(jobRows(page).first()).toBeVisible();
+    await expect(detail(page)).toBeVisible();
+    await expect(current(jobRows(page))).toHaveCount(1);
+    await page.getByRole("button", { name: "Back to Code Factory" }).click();
+    await expect(page.locator('section[aria-label="Jobs list"]')).toBeHidden();
+    await expect(page.locator('[data-testid="team-strip"]')).toBeVisible();
+});
+
+test("JS2 Workflow opens the dashboard's Workflow", async ({
+    app: { page },
+}) => {
+    await jobsScreen(page);
+    await page
+        .getByRole("button", { name: "Workflow", exact: true })
+        .first()
+        .click();
+    await expect(page.locator('[data-testid="workflow-view"]')).toBeVisible();
+});
+
+test("JS3 Search jobs narrows the list", async ({ app: { page } }) => {
+    await jobsScreen(page);
+    await page
+        .getByRole("textbox", { name: "Search jobs" })
+        .or(page.getByRole("searchbox", { name: "Search jobs" }))
+        .first()
+        .fill("README");
+    await expect(jobRows(page)).toHaveCount(1);
+    await expect(jobRows(page).first()).toContainText("#9 ");
+});
+
+test("JS4 Show: Failed lists only failed jobs", async ({ app: { page } }) => {
+    await jobsScreen(page);
+    await page
+        .locator('[role="radiogroup"][aria-label="Show"]')
+        .getByText("Failed", { exact: true })
+        .click();
+    await expect(jobRows(page)).toHaveCount(1);
+    await expect(jobRows(page).first()).toContainText("#10 ");
+});
+
+test("JS5 Pick a job: its steps", async ({ app: { page } }) => {
+    await jobsScreen(page);
+    await pickJob(page, 10);
+    await expect(
+        detail(page).locator('[data-testid="job-step-line"]').first()
+    ).toBeVisible();
+    await expect(current(jobRow(page, 10))).toHaveCount(1);
+});
+
+test("JS6 Run again from here (fake CLI)", async ({ app: { page } }) => {
+    await jobsScreen(page);
+    await pickJob(page, 10);
+    const before = ((await F.api(page, "bots.listJobs", FX.cf)) || []).length;
+    // The shell's floating lead launcher (DASH-330) can sit over the
+    // foot's right end; the click goes to the button itself.
+    await detail(page)
+        .getByRole("button", { name: "Run again from here" })
+        .dispatchEvent("click");
+    await until(
+        async () => {
+            const l = (await F.api(page, "bots.listJobs", FX.cf)) || [];
+            return (
+                l.length > before ||
+                l.some((j) => j.number === 10 && j.status !== "failed")
+            );
+        },
+        "the job runs again",
+        20000
+    );
+});
+
+test("JS7 Retry on a failed job's row (fake CLI)", async ({
+    app: { page },
+}) => {
+    await jobsScreen(page);
+    const before = ((await F.api(page, "bots.listJobs", FX.cf)) || []).length;
+    await jobRow(page, 10).getByRole("button", { name: "Retry" }).click();
+    await until(
+        async () => {
+            const l = (await F.api(page, "bots.listJobs", FX.cf)) || [];
+            return (
+                l.length > before ||
+                l.some((j) => j.number === 10 && j.status !== "failed")
+            );
+        },
+        "the job runs again",
+        20000
+    );
+});
+
+test("JS8 ⋯ Delete job", async ({ app: { page } }) => {
+    await jobsScreen(page);
+    await pickJob(page, 9);
+    await detail(page).getByRole("button", { name: "Job actions" }).click();
+    await page.getByRole("menuitem", { name: "Delete job" }).click();
+    await page
+        .getByRole("dialog")
+        .last()
+        .getByRole("button", { name: "Delete", exact: true })
+        .click();
+    await until(
+        async () =>
+            !((await F.api(page, "bots.listJobs", FX.cf)) || []).some(
+                (j) => j.id === "job_fxcf9"
+            ),
+        "job #9 deleted"
+    );
+    await expect(jobRow(page, 9)).toHaveCount(0);
+});
+
+test("JS9 ⋯ Copy log", async ({ app: { page, electronApp } }) => {
+    await jobsScreen(page);
+    await pickJob(page, 10);
+    await detail(page).getByRole("button", { name: "Job actions" }).click();
+    await page.getByRole("menuitem", { name: "Copy log" }).click();
+    await expect(page.locator('[data-testid="job-note"]')).toHaveText(
+        "Log copied."
+    );
+    const text = await electronApp.evaluate(({ clipboard }) =>
+        clipboard.readText()
+    );
+    expect(text).toContain("Coder");
+});
+
+test("JS10 Approve on a job waiting on you (fake CLI)", async ({
+    app: { page },
+}) => {
+    F.core.need("jobs-screen", NEED);
+    // Holding a job at a stop takes bots.dryRun (DASH-349, not on this
+    // dash-core yet): a job waiting on you doesn't survive Dash starting.
+    F.core.need("dry-run", "bots.dryRun holds a job at Planner's stop");
+    await jobWaitingOnYou(page);
+    await jobsScreen(page);
+    // The job waiting on you is listed first and picked on open.
+    await expect(current(jobRows(page).first())).toHaveCount(1);
+    await expect(
+        detail(page).locator('[data-testid="job-needs-you-section"]')
+    ).toBeVisible();
+    await detail(page)
+        .getByRole("button", { name: /^Approve/ })
+        .first()
+        .click();
+    await until(
+        async () =>
+            !((await F.api(page, "bots.listJobs", FX.cf)) || []).some(
+                (j) => j.status === "needs-you"
+            ),
+        "the job goes on",
+        30000
+    );
+});
+
+test("JS11 Stop job on a running job", async ({ app: { page, ud } }) => {
+    F.core.need("jobs-screen", NEED);
+    const HOLD = "keep-this-job-running";
+    require("fs").writeFileSync(
+        require("path").join(ud, "fake-claude.hold"),
+        HOLD
+    );
+    // The self-test on a test item the fake CLI holds: a job held running.
+    await F.api(page, "bots.setTestItem", FX.cf, {
+        id: "DASH-13",
+        title: HOLD,
+        source: "fixture",
+    });
+    const started = await F.api(page, "bots.testTeam", FX.cf);
+    expect(started && started.error, "the self-test starts").toBeFalsy();
+    await until(
+        async () =>
+            ((await F.api(page, "bots.listJobs", FX.cf)) || []).some(
+                (j) => j.status === "running"
+            ),
+        "a running job",
+        30000
+    );
+    await jobsScreen(page);
+    await page
+        .locator('[role="radiogroup"][aria-label="Show"]')
+        .getByText("Running", { exact: true })
+        .click();
+    await jobRows(page).first().click();
+    const held = (await F.api(page, "bots.listJobs", FX.cf)).find(
+        (j) => j.status === "running"
+    );
+    await detail(page).getByRole("button", { name: "Stop job" }).click();
+    // Let the fake CLI answer: a stopped job stays stopped; one that
+    // wasn't stopped would go on.
+    require("fs").rmSync(require("path").join(ud, "fake-claude.hold"), {
+        force: true,
+    });
+    await until(
+        async () =>
+            ((await F.api(page, "bots.getJob", held.id)) || {}).status ===
+            "stopped",
+        "the job stopped",
+        30000
+    );
+});
+
+test("JS12 Message the team (through its lead)", async ({ app: { page } }) => {
+    await jobsScreen(page);
+    await pickJob(page, 10);
+    await detail(page)
+        .getByRole("textbox", { name: "Message the team" })
+        .fill("Why did the tests fail?");
+    await detail(page).getByRole("button", { name: "Send" }).click();
+    await expect(page.locator('[data-testid="job-note"]')).toContainText(
+        "Sent to"
+    );
+});
+
+test("SM-L3 A job picked in the lead's History opens on the Jobs screen", async ({
+    app: { page },
+}) => {
+    F.core.need("jobs-screen", NEED);
+    await F.home(page);
+    await page
+        .locator('[data-testid="planner-launcher"] button')
+        .first()
+        .click();
+    await page
+        .locator(
+            '[role="radiogroup"][aria-label="Planner views"] button.dr-segment'
+        )
+        .filter({ hasText: "History" })
+        .click();
+    await page
+        .locator('[data-testid="planner-job"][aria-label*="#10"]')
+        .first()
+        .click();
+    await expect(page.locator('section[aria-label="Jobs list"]')).toBeVisible();
+    await expect(current(jobRow(page, 10))).toHaveCount(1);
+});
+
+// ---- Each step opens to its bot's log (John's approved board, 2026-12-16) ----
+const stepLog = (page) => detail(page).locator('[data-testid="job-step-log"]');
+
+test("JS14 A step opens to its log: told, activity, checks, handoff, files", async ({
+    app: { page },
+}) => {
+    await jobsScreen(page);
+    await pickJob(page, 10);
+    // The failed step (Coder) is open on its own; no Log under the job.
+    await expect(stepLog(page)).toHaveCount(1);
+    await expect(
+        detail(page).locator('[data-testid="job-log-section"]')
+    ).toHaveCount(0);
+    const coder = stepLog(page).first();
+    await expect(coder.getByText("What it was told")).toBeVisible();
+    await expect(coder.getByText("Its activity")).toBeVisible();
+    await expect(coder.locator('[data-testid="job-check-list"]')).toContainText(
+        "Lint passes"
+    );
+    await expect(
+        coder.locator('[data-testid="job-step-handoff"]')
+    ).toContainText("Round 999999 to 1M in formatCount");
+    await expect(coder.locator('[data-testid="job-step-files"]')).toContainText(
+        "src/utils/format.js"
+    );
+    // Triage is done: its row opens it.
+    await detail(page).getByRole("button", { name: "Triage's log" }).click();
+    await expect(stepLog(page)).toHaveCount(2);
+});
+
+test("JS15 A failed check's output", async ({ app: { page } }) => {
+    await jobsScreen(page);
+    await pickJob(page, 10);
+    const checks = stepLog(page)
+        .first()
+        .locator('[data-testid="job-check-list"]');
+    await expect(checks).toContainText("Lint passes");
+    const show = checks.getByRole("button", {
+        name: /^Show (its )?(full )?output$/,
+    });
+    if (await show.count()) await show.first().click();
+    await expect(checks).toContainText("no-unused-vars");
+});
+
+test("JS16 Copy log in a step (fake CLI)", async ({
+    app: { page, ud, electronApp },
+}) => {
+    F.core.need("jobs-screen", NEED);
+    const HOLD = "keep-this-job-running";
+    require("fs").writeFileSync(
+        require("path").join(ud, "fake-claude.hold"),
+        HOLD
+    );
+    await F.api(page, "bots.setTestItem", FX.cf, {
+        id: "DASH-13",
+        title: HOLD,
+        source: "fixture",
+    });
+    await F.api(page, "bots.testTeam", FX.cf);
+    await until(
+        async () =>
+            ((await F.api(page, "bots.listJobs", FX.cf)) || []).some(
+                (j) => j.status === "running"
+            ),
+        "a running job",
+        30000
+    );
+    await jobsScreen(page);
+    // The running job is picked (newest); its working step is open.
+    const step = stepLog(page).first();
+    await expect(step.getByText(/was told/).first()).toBeVisible({
+        timeout: 20000,
+    });
+    await step.getByRole("button", { name: "Copy log" }).first().click();
+    await until(
+        async () =>
+            /was told/.test(
+                await electronApp.evaluate(({ clipboard }) =>
+                    clipboard.readText()
+                )
+            ),
+        "the step's log on the clipboard"
+    );
+    require("fs").rmSync(require("path").join(ud, "fake-claude.hold"), {
+        force: true,
+    });
+});

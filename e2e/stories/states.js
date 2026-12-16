@@ -65,6 +65,66 @@ const DATA = {
     },
 };
 
+// DASH-339: the dashboard's Jobs screen, from the team bar's Jobs; `pick`
+// clicks the job row with that text.
+async function jobsScreen(page, pick = null) {
+    await F.home(page, CF);
+    await S.click(
+        page
+            .locator('[data-testid="team-strip"]')
+            .getByRole("button", { name: /^Jobs/ })
+    );
+    await page
+        .locator('section[aria-label="Jobs list"]')
+        .waitFor({ timeout: 10000 });
+    if (pick)
+        await S.click(
+            page
+                .locator(
+                    '[role="list"][aria-label="Jobs"] [data-testid="job-row"]'
+                )
+                .filter({ hasText: pick })
+        );
+    await page.waitForTimeout(1500);
+}
+// A job held running (the board's "Coder · step 5 of 9"): the team's
+// self-test on an item whose text the fake CLI holds (FAKE_CLAUDE_HOLD);
+// undo lets it end.
+const HOLD = "keep-this-job-running";
+const heldJob = {
+    prep: async (page, { electronApp }) => {
+        const ud = await electronApp.evaluate(({ app }) =>
+            app.getPath("userData")
+        );
+        require("fs").writeFileSync(
+            require("path").join(ud, "fake-claude.hold"),
+            HOLD
+        );
+        await F.api(page, "bots.setTestItem", F.FX.cf, {
+            id: "DASH-13",
+            title: HOLD,
+            source: "fixture",
+        });
+        await F.api(page, "bots.testTeam", F.FX.cf);
+        await F.until(
+            async () =>
+                ((await F.api(page, "bots.listJobs", F.FX.cf)) || []).some(
+                    (j) => j.status === "running"
+                ),
+            "a running job",
+            20000
+        ).catch(() => {});
+    },
+    undo: async (page, { electronApp }) => {
+        const ud = await electronApp.evaluate(({ app }) =>
+            app.getPath("userData")
+        );
+        require("fs").rmSync(require("path").join(ud, "fake-claude.hold"), {
+            force: true,
+        });
+    },
+};
+
 const STATES = [
     // ---- 1. Dashboard
     { story: "Dashboard", ticket: "DASH-329", go: screen("dashboard") },
@@ -224,9 +284,17 @@ const STATES = [
     {
         story: "Jobs",
         ticket: "DASH-339",
-        go: screen("jobs/sheet"),
+        ...heldJob,
+        go: (p) => jobsScreen(p),
         dataRegions: [DATA.jobs, DATA.ai],
-        note: "Jobs is its own screen in the story (call 2); the app opens a job from the rail's History.",
+        note: "The dashboard's Jobs screen from the team bar's Jobs (call 2 A). heldJob starts the team's self-test on an item the fake CLI holds, so a job is running (the board's #13); a job waiting on you needs Dry run (DASH-349), not on master yet.",
+    },
+    {
+        story: "JobsCheckFailed",
+        ticket: "DASH-339",
+        go: (p) => jobsScreen(p, "#10 "),
+        dataRegions: [DATA.jobs, DATA.ai],
+        note: "Job #10 on the Jobs screen: Coder's step open on its own (failed), with the fixture's Lint passes checks job (seed-fixture FX10_GOAL).",
     },
     // ---- App Settings
     {
