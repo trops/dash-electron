@@ -101,7 +101,13 @@ function storyIds() {
 }
 
 async function renderStory(browser, base, id) {
-    const p = await browser.newPage({ viewport: VIEW });
+    // Storybook's preview pads every story by 20px and the screen map's
+    // frame (W × H, margin -20) takes at most the width left, so at 1440 it
+    // was drawn 1400 wide (a window centred 20px left of the app's). 40px
+    // more gives the frame its full 1440; the picture is cut back to VIEW.
+    const p = await browser.newPage({
+        viewport: { width: VIEW.width + 40, height: VIEW.height },
+    });
     // marks off: the screen as it would be in the app.
     await p.goto(
         `${base}/iframe.html?id=${id}&viewMode=story&args=marks:!false`
@@ -109,7 +115,9 @@ async function renderStory(browser, base, id) {
     await p.waitForSelector("#storybook-root > *", { timeout: 30000 });
     await p.waitForTimeout(1500);
     const inv = await p.evaluate(INVENTORY);
-    const png = await p.screenshot();
+    const png = await p.screenshot({
+        clip: { x: 0, y: 0, width: VIEW.width, height: VIEW.height },
+    });
     await p.close();
     return { inv, png };
 }
@@ -127,14 +135,30 @@ test.beforeAll(async () => {
         );
     ids = storyIds();
     ({ server, base } = await serve(STORIES_DIR));
-    browser = await chromium.launch();
+    // Headless Chromium hides scrollbars (--hide-scrollbars); the app's
+    // window shows them, and a page that scrolls is narrower by one. Show
+    // them in the stories too, so both lay out alike.
+    browser = await chromium.launch({
+        ignoreDefaultArgs: ["--hide-scrollbars"],
+    });
     fs.mkdirSync(OUT, { recursive: true });
 });
 
 test.afterAll(async () => {
     if (browser) await browser.close();
     if (server) server.close();
-    // One report for the whole run, in the states' order.
+    // One report for the whole run, in the states' order. Each ticket's
+    // results are also in results-<ticket>.json: a failed (blocking) ticket
+    // restarts the worker, and its rows would otherwise be lost.
+    for (const f of fs.readdirSync(OUT)) {
+        const m = f.match(/^results-(.+)\.json$/);
+        if (!m) continue;
+        const ticketRows = JSON.parse(
+            fs.readFileSync(path.join(OUT, f), "utf8")
+        );
+        for (const r of ticketRows)
+            if (!results.some((x) => x.story === r.story)) results.push(r);
+    }
     const order = STATES.map((s) => s.story);
     results.sort((a, b) => order.indexOf(a.story) - order.indexOf(b.story));
     fs.writeFileSync(
@@ -257,6 +281,14 @@ for (const ticket of tickets) {
                     }`
                 );
         }
+        fs.writeFileSync(
+            path.join(OUT, `results-${ticket}.json`),
+            JSON.stringify(
+                results.filter((r) => r.ticket === ticket),
+                null,
+                1
+            ) + "\n"
+        );
         expect(
             failures,
             `${ticket} is blocking: its stories must match (see e2e/stories/report/report.md)`

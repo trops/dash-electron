@@ -280,18 +280,18 @@ Opened from a step on the Workflow (Coder). Page edits wait for the footer **Sav
 
 ## Command bar (`commandbar.spec.js`)
 
-| ID   | Action                                     | Where on the screen        | What it saves                                               | Test | John's call |
-| ---- | ------------------------------------------ | -------------------------- | ----------------------------------------------------------- | ---- | ----------- |
-| CB1  | Open / close                               | ⌘K; Escape                 | `[data-testid=command-bar]`                                 | PASS |             |
-| CB2  | Add a bot to <dash>                        | type, Enter                | Add bot opens                                               | PASS |             |
-| CB3  | Dashboard settings › Listeners             | command                    | the Listeners page opens                                    | PASS |             |
-| CB4  | Settings › <page>                          | command                    | that Settings page opens                                    | PASS |             |
-| CB5  | Open another dashboard                     | type its name, Enter       | it is current                                               | PASS |             |
-| CB6  | Pause all / Resume all bots                | command                    | `getPauseState().global`                                    | PASS |             |
-| CB7  | Run <dash> team now                        | command                    | a run (fake-CLI log) (runs a bot: on the fake CLI in tests) | PASS |             |
-| CB8  | Test the <dash> team                       | command                    | a test job (runs a bot: on the fake CLI in tests)           | PASS |             |
-| CB9  | Open a recent job                          | ⌘K, type part of its title | the job sheet opens                                         | PASS |             |
-| CB10 | New Folder / Toggle Light/Dark / Use theme | command                    | folder saved / theme changes                                | todo |             |
+| ID   | Action                                     | Where on the screen                     | What it saves                                               | Test | John's call |
+| ---- | ------------------------------------------ | --------------------------------------- | ----------------------------------------------------------- | ---- | ----------- |
+| CB1  | Open / close                               | ⌘K; Escape                              | `[data-testid=command-bar]`                                 | PASS |             |
+| CB2  | Add a bot to <dash>                        | type, Enter                             | Add bot opens                                               | PASS |             |
+| CB3  | Dashboard settings › Wiring                | command (was "… › Listeners", DASH-333) | the Wiring (listeners) page opens                           | PASS |             |
+| CB4  | Settings › <page>                          | command                                 | that Settings page opens                                    | PASS |             |
+| CB5  | Open another dashboard                     | type its name, Enter                    | it is current                                               | PASS |             |
+| CB6  | Pause all / Resume all bots                | command                                 | `getPauseState().global`                                    | PASS |             |
+| CB7  | Run <dash> team now                        | command                                 | a run (fake-CLI log) (runs a bot: on the fake CLI in tests) | PASS |             |
+| CB8  | Test the <dash> team                       | command                                 | a test job (runs a bot: on the fake CLI in tests)           | PASS |             |
+| CB9  | Open a recent job                          | ⌘K, type part of its title              | the job sheet opens                                         | PASS |             |
+| CB10 | New Folder / Toggle Light/Dark / Use theme | command                                 | folder saved / theme changes                                | todo |             |
 
 ## Planner rail (`rail.spec.js`)
 
@@ -325,7 +325,7 @@ Opened from a step on the Workflow (Coder). Page edits wait for the footer **Sav
 
 ## Dashboard settings (`dashsettings.spec.js`)
 
-The modal's pages are Providers, Listeners, Notifications, Widgets, Permissions, Bots and Dependencies. With dash-core DASH-334 (`_flows.js` feature `team-page`) Bots is **Team**, the menu's last page: DS7, DS7-old, DS10, DS11 and DS13 then skip, and the DS-T rows below test Team. The **brief** is on the Workflow (F1), and **wiring** is the Listeners page.
+The modal's pages are Providers, Listeners, Notifications, Widgets, Permissions, Bots and Dependencies. With dash-core DASH-334 (`_flows.js` feature `team-page`) Bots is **Team**, the menu's last page: DS7, DS7-old, DS10, DS11 and DS13 then skip, and the DS-T rows below test Team. The **brief** is on the Workflow (F1), and **wiring** is the Listeners page. With dash-core DASH-333 (feature `general-page`) the menu is General, Widgets, Connections (was Providers), Wiring (was Listeners), Notifications, Permissions, Dependencies, Team, and the ⚙ opens on General; DS1 checks each, DS2/DS3 open Wiring.
 
 | ID      | Action                                   | Where on the screen                                                                                                      | What it saves                                                                      | Test                                                                                                                    | John's call                                                   |
 | ------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -525,17 +525,27 @@ Not drawn: DS4, DS5, DS6 as they are today (the stories draw these pages differe
 
 ### Dashboard settings › General (DASH-333)
 
-Kept from above: L18 (Name), L19 (Folder), L22 (Theme: also kept in the editor, PRD gap G1), L20 (Scrollable), L21 (Pinned sidebar). All five are now on General [13, 22] and saved with the window's footer Save; their tests move here from the editor's Dashboard tab, which goes.
-No new rows.
+Kept from above: L18 (Name), L19 (Folder), L22 (Theme: also kept in the editor, PRD gap G1), L20 (Scrollable), L21 (Pinned sidebar). All five are now on General [13, 22] and saved with the window's footer Save. With dash-core DASH-333 (`_flows.js` feature `general-page`) they also stay in the layout editor (its own ticket moves them), so L18–L22 still run there.
+
+| ID    | Action                         | Where on the screen                                                  | What it saves                                                                   | Test | John's call |
+| ----- | ------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---- | ----------- |
+| SM-G1 | The ⚙ opens on General         | header ⚙ "Dashboard settings"                                        | nothing; `[data-testid=dashboard-settings-general]`, Name shows the dashboard's | PASS |             |
+| SM-G2 | Rename                         | General › Name, footer Save                                          | the dashboard's `name`; the sidebar shows it                                    | PASS |             |
+| SM-G3 | Folder                         | General › Folder (a folder made with `menuItems.saveMenuItem`), Save | the dashboard's `menuId`                                                        | PASS |             |
+| SM-G4 | Theme                          | General › Theme "Default 2", Save                                    | `themeKey` = theme-2                                                            | PASS |             |
+| SM-G5 | Scrollable                     | General › Layout › Scrollable switch, Save                           | the shown page's root layout item `scrollable`                                  | PASS |             |
+| SM-G6 | Pinned sidebar                 | General › Layout › Pinned sidebar switch, Save                       | `sidebarEnabled`                                                                | PASS |             |
+| SM-G7 | Discard                        | change Name and Pinned sidebar, footer Discard                       | nothing; the fields show what's saved                                           | PASS |             |
+| SM-G8 | Close with a change asks first | change Name, ✕ (window close)                                        | nothing; "Discard unsaved changes?" (DS8, on a page the fixture can change)     | PASS |             |
 
 ### Dashboard settings › Wiring (DASH-333)
 
 Kept from above: DS2 (a "Tell these" tick wires a widget), DS3 (a workflow's "(starts a job)" tick). Was Listeners [15].
 
-| ID     | Action                          | Where on the screen                                                 | What it saves                                                                                   | Test                | John's call |
-| ------ | ------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------- | ----------- |
-| SM-WR1 | Pick an event                   | "When this happens", an event row                                   | "Tell these" shows that event's listeners, ticked as stored (UI)                                | not built: DASH-333 |             |
-| SM-WR2 | Send a bot's result to a widget | event "<bot> › Completed", tick the widget under "Tell these", Save | the widget item's `listeners` has the bot's completed event (the same wire as SM-WS1 and SM-F9) | not built: DASH-333 |             |
+| ID     | Action                          | Where on the screen                                                 | What it saves                                                                                   | Test | John's call |
+| ------ | ------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---- | ----------- |
+| SM-WR1 | Pick an event                   | "When this happens", an event row                                   | "Tell these" shows that event's listeners, ticked as stored (UI)                                | PASS |             |
+| SM-WR2 | Send a bot's result to a widget | event "<bot> › Completed", tick the widget under "Tell these", Save | the widget item's `listeners` has the bot's completed event (the same wire as SM-WS1 and SM-F9) | PASS |             |
 
 ### Dashboard settings › Team (DASH-334)
 
