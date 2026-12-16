@@ -11,6 +11,14 @@
  * The answer is FAKE_CLAUDE_ANSWER (env) or a fixed sentence. Every run
  * appends one JSON line (the prompt it got) to FAKE_CLAUDE_LOG when set,
  * so a test can assert that a button really started a run.
+ *
+ * FAKE_CLAUDE_SCRIPT (a file path): a JSON list of { match, answer }; the
+ * first whose regular expression `match` is in the prompt gives the answer
+ * (a flow test's bots answer differently on a second try).
+ *
+ * FAKE_CLAUDE_HOLD (a file path): while that file exists and its text is in
+ * the prompt, the run waits before answering, so a test can keep a job
+ * running (the story check's "1 running"). Removing the file lets it end.
  */
 const fs = require("fs");
 const readline = require("readline");
@@ -19,6 +27,20 @@ const args = process.argv.slice(2);
 if (args.includes("--version") || args.includes("-v")) {
     process.stdout.write("2.1.999 (Claude Code)\n");
     process.exit(0);
+}
+
+function scripted(prompt) {
+    const file = process.env.FAKE_CLAUDE_SCRIPT;
+    if (!file) return null;
+    try {
+        const rules = JSON.parse(fs.readFileSync(file, "utf8"));
+        const hit = (Array.isArray(rules) ? rules : []).find(
+            (r) => r && r.match && new RegExp(r.match).test(String(prompt))
+        );
+        return hit ? String(hit.answer) : null;
+    } catch (_e) {
+        return null;
+    }
 }
 
 const ANSWER =
@@ -50,8 +72,42 @@ function textOf(content) {
     return "";
 }
 
+// Every team bot ends with the standard handoff (always on since John
+// 2026-12-16): when Dash's hand-off rules are in the run, an answer
+// without a ```json block gets one, as a real bot's would.
+const HANDOFF_RULES = "Hand-off: end every answer with one ```json block";
+// The SDK sends the system prompt in its initialize request on stdin.
+let systemPrompt = "";
+function withHandoff(said, prompt) {
+    const asked = [String(prompt), systemPrompt, ...args].some((a) =>
+        String(a).includes(HANDOFF_RULES)
+    );
+    if (!asked || /```json/.test(said)) return said;
+    const summary = said.split("\n")[0].slice(0, 200);
+    return `${said}\n\n\`\`\`json\n${JSON.stringify({
+        status: "ok",
+        summary,
+    })}\n\`\`\``;
+}
+
+function held(prompt) {
+    const file = process.env.FAKE_CLAUDE_HOLD;
+    if (!file) return false;
+    try {
+        const key = fs.readFileSync(file, "utf8").trim();
+        return !!key && String(prompt).includes(key);
+    } catch (_e) {
+        return false;
+    }
+}
+
 function answer(prompt) {
+    if (held(prompt)) {
+        setTimeout(() => answer(prompt), 500);
+        return;
+    }
     log({ prompt: String(prompt).slice(0, 2000), args });
+    const said = withHandoff(scripted(prompt) || ANSWER, prompt);
     out({
         type: "system",
         subtype: "init",
@@ -72,7 +128,7 @@ function answer(prompt) {
             type: "message",
             role: "assistant",
             model: "fake-model",
-            content: [{ type: "text", text: ANSWER }],
+            content: [{ type: "text", text: said }],
             stop_reason: "end_turn",
             stop_sequence: null,
             usage: { input_tokens: 1, output_tokens: 1 },
@@ -83,7 +139,7 @@ function answer(prompt) {
         subtype: "success",
         is_error: false,
         session_id: SESSION,
-        result: ANSWER,
+        result: said,
         num_turns: 1,
         duration_ms: 1,
         duration_api_ms: 1,
@@ -109,9 +165,20 @@ if (!streamIn) {
         p >= 0 && args[p + 1] && !args[p + 1].startsWith("-")
             ? args[p + 1]
             : "";
-    if (args.includes("stream-json")) answer(prompt);
-    else process.stdout.write(ANSWER + "\n");
-    process.exit(0);
+    if (held(prompt)) {
+        // Wait until the hold is lifted, then answer and exit.
+        const wait = () => {
+            if (held(prompt)) return setTimeout(wait, 500);
+            if (args.includes("stream-json")) answer(prompt);
+            else process.stdout.write(withHandoff(ANSWER, prompt) + "\n");
+            process.exit(0);
+        };
+        wait();
+    } else {
+        if (args.includes("stream-json")) answer(prompt);
+        else process.stdout.write(withHandoff(ANSWER, prompt) + "\n");
+        process.exit(0);
+    }
 }
 
 const rl = readline.createInterface({ input: process.stdin });
@@ -124,6 +191,18 @@ rl.on("line", (line) => {
     }
     if (m.type === "control_request") {
         const sub = m.request && m.request.subtype;
+        if (sub === "initialize") {
+            const sp = m.request.systemPrompt;
+            const ap = m.request.appendSystemPrompt;
+            systemPrompt = [
+                ...(Array.isArray(sp) ? sp : [sp]),
+                ...(Array.isArray(ap) ? ap : [ap]),
+            ]
+                .map((x) =>
+                    typeof x === "string" ? x : JSON.stringify(x || "")
+                )
+                .join("\n");
+        }
         out({
             type: "control_response",
             response: {
