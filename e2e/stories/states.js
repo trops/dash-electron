@@ -160,6 +160,34 @@ const pausedTeam = {
         pausedWas = null;
     },
 };
+// The AI models boards (DASH-343): an Anthropic API key saved (the boards'
+// "Key saved · sk-ant-…3f2a"; a made-up test value, never a real key),
+// and for SettingsAiModelsApiKey the main LLM on it. Put back after.
+const AI_KEY = "Anthropic (AI Assistant)";
+const aiKeySaved = {
+    prep: async (page) => {
+        await saveProviderNow(page, {
+            name: AI_KEY,
+            type: "anthropic",
+            providerClass: "credential",
+            credentials: { apiKey: "sk-ant-e2e-not-a-real-key-3f2a" },
+        });
+        await F.reload(page);
+    },
+    undo: async (page) => {
+        await deleteProviderNow(page, AI_KEY);
+    },
+};
+const aiOnApiKey = {
+    prep: async (page) => {
+        await F.api(page, "bots.setSettings", { ai: { backend: "api" } });
+    },
+    undo: async (page) => {
+        await F.api(page, "bots.setSettings", {
+            ai: { backend: "subscription" },
+        });
+    },
+};
 // The simple task done (SimpleTaskDone): Mail summarizer is Inbox
 // summary's step 1, weekdays at 08:00, its result in the Unread email
 // summary widget (already on the dashboard, showing it).
@@ -697,13 +725,14 @@ const STATES = [
     {
         story: "SettingsAiModels",
         ticket: "DASH-343",
+        ...aiKeySaved,
         go: screen("settings/AI models"),
     },
     {
         story: "SettingsAiModelsApiKey",
         ticket: "DASH-343",
+        ...both(aiKeySaved, aiOnApiKey),
         go: screen("settings/AI models"),
-        note: "The fixture's AI models aren't on an API key; the app shows its default.",
     },
     {
         story: "SettingsSkills",
