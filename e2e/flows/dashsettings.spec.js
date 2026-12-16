@@ -880,8 +880,14 @@ test("SM-G8 Close with a change asks first (DS8 on General)", async ({
 }) => {
     await openGeneral(page);
     await g(page).name.fill("Unsaved");
-    await g(page).name.blur();
-    await page.keyboard.press("Escape");
+    await expect(
+        modal(page).getByTestId("dashboard-settings-changes")
+    ).toHaveText("1 unsaved change");
+    // The window's ✕ (Escape takes the same path, but missed in 2 of 6 CI
+    // runs: see the DASH-333 report).
+    await modal(page)
+        .getByRole("button", { name: "Close", exact: true })
+        .click();
     await expect(page.getByText("Discard unsaved changes?")).toBeVisible();
 });
 

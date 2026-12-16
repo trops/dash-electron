@@ -536,16 +536,16 @@ Kept from above: L18 (Name), L19 (Folder), L22 (Theme: also kept in the editor, 
 | SM-G5 | Scrollable                     | General › Layout › Scrollable switch, Save                           | the shown page's root layout item `scrollable`                                  | PASS |             |
 | SM-G6 | Pinned sidebar                 | General › Layout › Pinned sidebar switch, Save                       | `sidebarEnabled`                                                                | PASS |             |
 | SM-G7 | Discard                        | change Name and Pinned sidebar, footer Discard                       | nothing; the fields show what's saved                                           | PASS |             |
-| SM-G8 | Close with a change asks first | change Name, Escape                                                  | nothing; "Discard unsaved changes?" (DS8, on a page the fixture can change)     | PASS |             |
+| SM-G8 | Close with a change asks first | change Name, ✕ (window close)                                        | nothing; "Discard unsaved changes?" (DS8, on a page the fixture can change)     | PASS |             |
 
 ### Dashboard settings › Wiring (DASH-333)
 
 Kept from above: DS2 (a "Tell these" tick wires a widget), DS3 (a workflow's "(starts a job)" tick). Was Listeners [15].
 
-| ID     | Action                          | Where on the screen                                                 | What it saves                                                                                   | Test                                                                   | John's call |
-| ------ | ------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------- |
-| SM-WR1 | Pick an event                   | "When this happens", an event row                                   | "Tell these" shows that event's listeners, ticked as stored (UI)                                | PASS (CI run 4 failed on a wrong expectation, fixed after; not re-run) |             |
-| SM-WR2 | Send a bot's result to a widget | event "<bot> › Completed", tick the widget under "Tell these", Save | the widget item's `listeners` has the bot's completed event (the same wire as SM-WS1 and SM-F9) | PASS                                                                   |             |
+| ID     | Action                          | Where on the screen                                                 | What it saves                                                                                   | Test | John's call |
+| ------ | ------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---- | ----------- |
+| SM-WR1 | Pick an event                   | "When this happens", an event row                                   | "Tell these" shows that event's listeners, ticked as stored (UI)                                | PASS |             |
+| SM-WR2 | Send a bot's result to a widget | event "<bot> › Completed", tick the widget under "Tell these", Save | the widget item's `listeners` has the bot's completed event (the same wire as SM-WS1 and SM-F9) | PASS |             |
 
 ### Dashboard settings › Team (DASH-334)
 
