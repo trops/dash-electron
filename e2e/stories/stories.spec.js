@@ -257,6 +257,15 @@ for (const ticket of tickets) {
                     }`
                 );
         }
+        // Each worker writes report.md for its own tests only (afterAll), so
+        // the ticket's own report is kept too: report/<ticket>.md.
+        fs.writeFileSync(
+            path.join(OUT, `${ticket}.md`),
+            results
+                .filter((r) => r.ticket === ticket)
+                .map((r) => r.md)
+                .join("\n\n") + "\n"
+        );
         expect(
             failures,
             `${ticket} is blocking: its stories must match (see e2e/stories/report/report.md)`

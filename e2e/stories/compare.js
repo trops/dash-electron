@@ -216,8 +216,8 @@ const INVENTORY = () => {
         const kind = /^H\d$/.test(el.tagName)
             ? "heading"
             : ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)
-            ? "input"
-            : "control";
+              ? "input"
+              : "control";
         const cs = getComputedStyle(el);
         const own = ownBg(cs);
         const style = {
@@ -560,8 +560,8 @@ async function sideBySide(browser, storyPng, appPng, rows, file, title) {
                 r.type === "extra"
                     ? "#ff9f0a"
                     : r.type === "style"
-                    ? "#bf5af2"
-                    : "#ffd60a"
+                      ? "#bf5af2"
+                      : "#ffd60a"
             )
         )
         .join("");
@@ -586,13 +586,13 @@ const line = (r) =>
     r.type === "missing"
         ? `- MISSING in app: "${r.m.text}" (story at ${r.m.x},${r.m.y} ${r.m.w}×${r.m.h})`
         : r.type === "extra"
-        ? `- EXTRA in app (not in the story): "${r.a.text}" at ${r.a.x},${r.a.y}`
-        : r.type === "data-missing"
-        ? `- MISSING data region: ${r.name} (${r.mc} control(s) in the story, none in the app)`
-        : r.type === "style"
-        ? `- STYLE: "${r.m.text}": ${r.sd.join("; ")}`
-        : `- ${r.type.toUpperCase()}: "${r.m.text}" story ${r.m.x},${r.m.y} ${
-              r.m.w
-          }×${r.m.h} → app ${r.a.x},${r.a.y} ${r.a.w}×${r.a.h}`;
+          ? `- EXTRA in app (not in the story): "${r.a.text}" at ${r.a.x},${r.a.y}`
+          : r.type === "data-missing"
+            ? `- MISSING data region: ${r.name} (${r.mc} control(s) in the story, none in the app)`
+            : r.type === "style"
+              ? `- STYLE: "${r.m.text}": ${r.sd.join("; ")}`
+              : `- ${r.type.toUpperCase()}: "${r.m.text}" story ${r.m.x},${r.m.y} ${
+                    r.m.w
+                }×${r.m.h} → app ${r.a.x},${r.a.y} ${r.a.w}×${r.a.h}`;
 
 module.exports = { VIEW, INVENTORY, compare, sideBySide, line };
