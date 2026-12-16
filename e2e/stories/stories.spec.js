@@ -54,6 +54,46 @@ const BLOCKING = JSON.parse(
 const SCREEN_ONLY = JSON.parse(
     fs.readFileSync(path.join(DIR, "stories.screen-only.json"), "utf8")
 );
+// App Settings tickets compared on the Settings page's own area
+// (DASH-342): the window's frame and menu (Search in the menu, Spending and
+// Activity log, "Capabilities") are DASH-343's, not merged yet. For these
+// tickets each side is cut to the area right of the menu and below the
+// window's title, from its window's right edge to its bottom (the page
+// and the window's footer actions), and places are measured from that
+// area's corner, keeping a control's distance to either edge (compare.js
+// `align`). Drop a ticket once DASH-343 merges.
+const SETTINGS_PAGE = JSON.parse(
+    fs.readFileSync(path.join(DIR, "stories.settings-page.json"), "utf8")
+);
+// Runs in the page: the Settings page's area, or null when no Settings
+// window is open. The menu is the column holding its "AI models" item.
+const SETTINGS_AREA = () => {
+    const item = [...document.querySelectorAll("button, a, [role=button]")]
+        .filter((b) => b.offsetParent !== null)
+        .find((b) => /^AI models\b/.test((b.textContent || "").trim()));
+    if (!item) return null;
+    let col = item;
+    while (
+        col.parentElement &&
+        !(
+            col.getBoundingClientRect().width <= 320 &&
+            col.parentElement.getBoundingClientRect().width > 600
+        )
+    )
+        col = col.parentElement;
+    let win = col.parentElement;
+    while (win && win.getBoundingClientRect().height < 600)
+        win = win.parentElement;
+    if (!win) return null;
+    const c = col.getBoundingClientRect();
+    const w = win.getBoundingClientRect();
+    return [
+        Math.round(c.right),
+        Math.round(c.top),
+        Math.round(w.right - c.right),
+        Math.round(w.bottom - c.top),
+    ];
+};
 const APPROVED = fs
     .readFileSync(path.join(DIR, "stories.approved.txt"), "utf8")
     .split("\n")
@@ -150,6 +190,7 @@ async function renderStory(browser, base, id) {
     await p.waitForSelector("#storybook-root > *", { timeout: 30000 });
     await p.waitForTimeout(1500);
     const inv = await p.evaluate(INVENTORY);
+    const area = await p.evaluate(SETTINGS_AREA).catch(() => null);
     const png = await p.screenshot({
         clip: { x: 0, y: 0, width: VIEW.width, height: VIEW.height },
     });
@@ -159,7 +200,7 @@ async function renderStory(browser, base, id) {
         return d ? Math.round(d.getBoundingClientRect().left) : null;
     });
     await p.close();
-    return { inv, png, dockX };
+    return { inv, png, dockX, area };
 }
 
 const tickets = [...new Set(STATES.map((s) => s.ticket))].filter(
@@ -302,6 +343,9 @@ for (const ticket of tickets) {
             // Hidden once the state is open (its steps use the sidebar).
             if (shell) await hideShell(page);
             const appInv = await page.evaluate(INVENTORY);
+            const appArea = SETTINGS_PAGE.includes(ticket)
+                ? await page.evaluate(SETTINGS_AREA).catch(() => null)
+                : null;
             const appPng = await page.screenshot();
             // Put back what prep changed, for the next state.
             if (st.undo) await st.undo(page, { electronApp }).catch(() => {});
@@ -318,7 +362,10 @@ for (const ticket of tickets) {
                 appInv,
                 st.aliases || [],
                 st.dataRegions || [],
-                st.scope || {}
+                st.scope ||
+                    (SETTINGS_PAGE.includes(ticket) && story.area && appArea
+                        ? { mock: story.area, app: appArea, align: true }
+                        : {})
             );
             const lines = rows.map(line);
             const approved = (l) =>

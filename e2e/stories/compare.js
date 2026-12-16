@@ -216,8 +216,8 @@ const INVENTORY = () => {
         const kind = /^H\d$/.test(el.tagName)
             ? "heading"
             : ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)
-              ? "input"
-              : "control";
+            ? "input"
+            : "control";
         const cs = getComputedStyle(el);
         const own = ownBg(cs);
         const style = {
@@ -356,14 +356,53 @@ const inRect = (it, r) =>
         it.x + it.w / 2 <= r[0] + r[2] &&
         it.y + it.h / 2 >= r[1] &&
         it.y + it.h / 2 <= r[1] + r[3]);
+// With `scope.align` (a page inside a window whose frame another ticket
+// owns: App Settings, stories.settings-page.json), places are measured
+// from the scope's own corner on each side, and a control may keep its
+// distance to either edge: one pinned right (Save, Open) stays in place
+// when the frame is wider, and one that spans the page (a section's
+// title) is only RESIZED if it isn't pinned to both edges.
+const placed = (it, r) =>
+    r
+        ? {
+              ...it,
+              _x: it.x - r[0],
+              _y: it.y - r[1],
+              _rx: r[0] + r[2] - (it.x + it.w),
+              _W: r[2],
+          }
+        : { ...it, _x: it.x, _y: it.y, _rx: null, _W: null };
+// In a wider or narrower page, a control laid out in proportion (a field
+// in a two-column grid, the Show beside it) keeps its place in proportion.
+const scaled = (a, m, v) => (a._W && m._W ? (v * m._W) / a._W : null);
+const xOk = (a, m) =>
+    Math.abs(a._x - m._x) <= TOL_POS ||
+    (a._rx != null && m._rx != null && Math.abs(a._rx - m._rx) <= TOL_POS) ||
+    (a._W != null && Math.abs(scaled(a, m, a._x) - m._x) <= TOL_POS);
+const wOk = (a, m) =>
+    Math.abs(a.w - m.w) <= TOL_SIZE ||
+    (a._W != null && Math.abs(scaled(a, m, a.w) - m.w) <= TOL_SIZE) ||
+    (a._rx != null &&
+        m._rx != null &&
+        Math.abs(a._x - m._x) <= TOL_POS &&
+        Math.abs(a._rx - m._rx) <= TOL_POS);
 function compare(mockAll, appAll, aliases, dataRegions = [], scope = {}) {
+    const al = !!scope.align;
     mockAll = {
-        controls: mockAll.controls.filter((m) => inRect(m, scope.mock)),
-        texts: mockAll.texts.filter((m) => inRect(m, scope.mock)),
+        controls: mockAll.controls
+            .filter((m) => inRect(m, scope.mock))
+            .map((m) => placed(m, al && scope.mock)),
+        texts: mockAll.texts
+            .filter((m) => inRect(m, scope.mock))
+            .map((m) => placed(m, al && scope.mock)),
     };
     appAll = {
-        controls: appAll.controls.filter((a) => inRect(a, scope.app)),
-        texts: appAll.texts.filter((a) => inRect(a, scope.app)),
+        controls: appAll.controls
+            .filter((a) => inRect(a, scope.app))
+            .map((a) => placed(a, al && scope.app)),
+        texts: appAll.texts
+            .filter((a) => inRect(a, scope.app))
+            .map((a) => placed(a, al && scope.app)),
     };
     let mock = mockAll.controls,
         app = appAll.controls;
@@ -416,7 +455,7 @@ function compare(mockAll, appAll, aliases, dataRegions = [], scope = {}) {
             const words =
                 mk.has(norm(a.text, aliases)) || ak.has(norm(m.text, aliases));
             if (!words && ![...mk].some((k) => ak.has(k))) return;
-            const dist = Math.hypot(a.x - m.x, a.y - m.y);
+            const dist = Math.hypot(a._x - m._x, a._y - m._y);
             // Short common words ("Add", "Open") only pair nearby: far apart
             // they are different controls that happen to share a word.
             if (norm(m.text, aliases).length <= 4 && dist > 200) return;
@@ -447,7 +486,7 @@ function compare(mockAll, appAll, aliases, dataRegions = [], scope = {}) {
         if (!iconOnly(m)) return;
         app.forEach((a, j) => {
             if (!iconOnly(a)) return;
-            const d = Math.hypot(a.x - m.x, a.y - m.y);
+            const d = Math.hypot(a._x - m._x, a._y - m._y);
             if (d <= 40) pairs.push({ i, j, d: d + 9000 });
         });
     });
@@ -481,10 +520,13 @@ function compare(mockAll, appAll, aliases, dataRegions = [], scope = {}) {
             if (pairedOnThatSide.some((c) => inside(t, c))) continue;
             // The same limits as control pairs: short words only nearby, and
             // about the same width.
-            if (key.length <= 4 && Math.hypot(t.x - item.x, t.y - item.y) > 200)
+            if (
+                key.length <= 4 &&
+                Math.hypot(t._x - item._x, t._y - item._y) > 200
+            )
                 continue;
             if (Math.max(t.w, item.w) > 2 * Math.min(t.w, item.w)) continue;
-            const d = Math.hypot(t.x - item.x, t.y - item.y);
+            const d = Math.hypot(t._x - item._x, t._y - item._y);
             if (d < bd) {
                 bd = d;
                 best = t;
@@ -494,8 +536,7 @@ function compare(mockAll, appAll, aliases, dataRegions = [], scope = {}) {
         return best;
     };
     const posRow = (m, a) => {
-        const moved =
-            Math.abs(a.x - m.x) > TOL_POS || Math.abs(a.y - m.y) > TOL_POS;
+        const moved = !xOk(a, m) || Math.abs(a._y - m._y) > TOL_POS;
         return moved ? { type: "moved", m, a } : null;
     };
     mock.forEach((m, i) => {
@@ -514,10 +555,8 @@ function compare(mockAll, appAll, aliases, dataRegions = [], scope = {}) {
             return;
         }
         const a = app[mUsed.get(i)];
-        const moved =
-            Math.abs(a.x - m.x) > TOL_POS || Math.abs(a.y - m.y) > TOL_POS;
-        const resized =
-            Math.abs(a.w - m.w) > TOL_SIZE || Math.abs(a.h - m.h) > TOL_SIZE;
+        const moved = !xOk(a, m) || Math.abs(a._y - m._y) > TOL_POS;
+        const resized = !wOk(a, m) || Math.abs(a.h - m.h) > TOL_SIZE;
         if (moved || resized)
             rows.push({ type: moved ? "moved" : "resized", m, a });
         const sd = styleDiff(m.style, a.style);
@@ -560,8 +599,8 @@ async function sideBySide(browser, storyPng, appPng, rows, file, title) {
                 r.type === "extra"
                     ? "#ff9f0a"
                     : r.type === "style"
-                      ? "#bf5af2"
-                      : "#ffd60a"
+                    ? "#bf5af2"
+                    : "#ffd60a"
             )
         )
         .join("");
@@ -586,13 +625,13 @@ const line = (r) =>
     r.type === "missing"
         ? `- MISSING in app: "${r.m.text}" (story at ${r.m.x},${r.m.y} ${r.m.w}×${r.m.h})`
         : r.type === "extra"
-          ? `- EXTRA in app (not in the story): "${r.a.text}" at ${r.a.x},${r.a.y}`
-          : r.type === "data-missing"
-            ? `- MISSING data region: ${r.name} (${r.mc} control(s) in the story, none in the app)`
-            : r.type === "style"
-              ? `- STYLE: "${r.m.text}": ${r.sd.join("; ")}`
-              : `- ${r.type.toUpperCase()}: "${r.m.text}" story ${r.m.x},${r.m.y} ${
-                    r.m.w
-                }×${r.m.h} → app ${r.a.x},${r.a.y} ${r.a.w}×${r.a.h}`;
+        ? `- EXTRA in app (not in the story): "${r.a.text}" at ${r.a.x},${r.a.y}`
+        : r.type === "data-missing"
+        ? `- MISSING data region: ${r.name} (${r.mc} control(s) in the story, none in the app)`
+        : r.type === "style"
+        ? `- STYLE: "${r.m.text}": ${r.sd.join("; ")}`
+        : `- ${r.type.toUpperCase()}: "${r.m.text}" story ${r.m.x},${r.m.y} ${
+              r.m.w
+          }×${r.m.h} → app ${r.a.x},${r.a.y} ${r.a.w}×${r.a.h}`;
 
 module.exports = { VIEW, INVENTORY, compare, sideBySide, line };
