@@ -190,6 +190,7 @@ for (const ticket of tickets) {
             const skipped = [];
             let appErr = null;
             try {
+                if (st.prep) await st.prep(page);
                 await F.reload(page);
                 await st.go(page, skipped);
                 await page.waitForTimeout(600);
@@ -198,6 +199,7 @@ for (const ticket of tickets) {
             }
             const appInv = await page.evaluate(INVENTORY);
             const appPng = await page.screenshot();
+            if (st.undo) await st.undo(page).catch(() => {});
 
             const { rows, regions } = compare(
                 story.inv,
