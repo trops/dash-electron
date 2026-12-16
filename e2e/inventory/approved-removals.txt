@@ -212,3 +212,9 @@ botsettings/* :: select · Item to run :: DASH-337
 # shown behind the bot window too.
 workflow* :: button · Test :: DASH-337
 botsettings/* :: button · Test :: DASH-337
+# The same approved DASH-337 removals (the ticket: Setup & test, shown as
+# Setup N/5; Try it for real's Item to run and Run a first job), seen behind
+# the Create window opened from a new step.
+create/blank-bot :: button · ● Setup N/N :: DASH-337
+create/blank-bot :: button · Run a first job :: DASH-337
+create/blank-bot :: select · Item to run :: DASH-337

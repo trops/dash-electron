@@ -251,13 +251,12 @@ for (const ticket of tickets) {
             try {
                 if (st.prep) await st.prep(page);
                 await F.reload(page);
-                if (shell) await hideShell(page);
                 await st.go(page, skipped);
                 await page.waitForTimeout(600);
             } catch (e) {
                 appErr = String(e.message).split("\n")[0];
             }
-            // The launcher can mount after the first pass: hide it again.
+            // Hidden once the state is open (its steps use the sidebar).
             if (shell) await hideShell(page);
             const appInv = await page.evaluate(INVENTORY);
             const appPng = await page.screenshot();
