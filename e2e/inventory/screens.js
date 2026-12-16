@@ -315,7 +315,15 @@ const SCREENS = [
             await click(role(p, "button", "Make something"));
         },
     },
-    ...["Dashboard", "Bot", "Widget", "Theme", "Skill"].map((kind) => ({
+    ...[
+        "Dashboard",
+        "Bot",
+        "Widget",
+        "Theme",
+        "Skill",
+        // DASH-350: the sixth kind.
+        ...(F.core.has("checks-library") ? ["Check"] : []),
+    ].map((kind) => ({
         name: `create/${kind.toLowerCase()}`,
         go: async (p) => {
             await F.home(p);
@@ -431,6 +439,8 @@ const SCREENS = [
         "Bots & teams",
         "Widgets",
         "Themes",
+        // DASH-350: after Themes.
+        ...(F.core.has("checks-library") ? ["Workflow checks"] : []),
         "Permissions & approvals",
         "Notifications",
         "Account & app",
