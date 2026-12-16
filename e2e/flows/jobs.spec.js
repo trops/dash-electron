@@ -353,6 +353,9 @@ test("JS11 Stop job on a running job", async ({ app: { page, ud } }) => {
         HOLD
     );
     // The self-test on a test item the fake CLI holds: a job held running.
+    // The fixture's first bot is paused ("while paused: drop"): on, so the
+    // self-test runs it and the fake CLI holds it.
+    await F.api(page, "bots.resumeBot", FX.triage);
     await F.api(page, "bots.setTestItem", FX.cf, {
         id: "DASH-13",
         title: HOLD,
@@ -480,6 +483,9 @@ test("JS16 Copy log in a step (fake CLI)", async ({
         require("path").join(ud, "fake-claude.hold"),
         HOLD
     );
+    // The fixture's first bot is paused ("while paused: drop"): on, so the
+    // self-test runs it and the fake CLI holds it.
+    await F.api(page, "bots.resumeBot", FX.triage);
     await F.api(page, "bots.setTestItem", FX.cf, {
         id: "DASH-13",
         title: HOLD,

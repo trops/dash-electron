@@ -231,6 +231,9 @@ const FEATURES = {
     // Shows (its showResult listener, the link Wiring lists).
     "widget-shows": () =>
         coreFile("dist/index.js").includes('ariaLabel: "Shows"'),
+    // dash-core DASH-349 (mark 86): Dry run (bots.dryRun), which can hold
+    // a job at a stop.
+    "dry-run": () => coreFile("dist/index.js").includes('"workflow-dry-run"'),
     // dash-core DASH-339 (screen map story Jobs, call 2 A): the dashboard's
     // own Jobs screen (← <dashboard>, Workflow; Search jobs, Show, the list;
     // the picked job, each step opening to its bot's log, with Stop job /

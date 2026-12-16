@@ -100,6 +100,9 @@ const heldJob = {
             require("path").join(ud, "fake-claude.hold"),
             HOLD
         );
+        // The fixture's first bot is paused ("while paused: drop"): on,
+        // so the self-test runs it and the fake CLI holds it.
+        await F.api(page, "bots.resumeBot", F.FX.triage);
         await F.api(page, "bots.setTestItem", F.FX.cf, {
             id: "DASH-13",
             title: HOLD,
@@ -122,6 +125,7 @@ const heldJob = {
         require("fs").rmSync(require("path").join(ud, "fake-claude.hold"), {
             force: true,
         });
+        await F.api(page, "bots.pauseBot", F.FX.triage);
     },
 };
 
