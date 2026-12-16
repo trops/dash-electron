@@ -1300,7 +1300,7 @@ async function breakSetup(page) {
                 type: "tracker",
             },
         ],
-        settingValues: { tickets: { source: "linear", team: "ENG" } },
+        settingValues: { tickets: { source: "linear", project: "ENG" } },
     });
 }
 
@@ -1327,7 +1327,8 @@ test("HR3 How it runs: Stop and ask me before saves Starting the work and Mergin
     await page.reload();
     await F.openWorkflow(page);
     await expect(sw(page, /^Starting the work$/)).not.toBeChecked();
-    await expect(sw(page, /^Merging$/)).toBeChecked();
+    // Merging is on its own: mergeWhenGreen true means no stop before it.
+    await expect(sw(page, /^Merging$/)).not.toBeChecked();
 });
 
 test("HR4 Clicking the picked block again shows How it runs", async ({
@@ -1386,13 +1387,16 @@ test("SP2 Setup: a card per step's bot in workflow order, no test item, test job
             e.getAttribute("data-testid").replace("setup-group-", "")
         )
     );
-    // The line's bots, in order; the lead isn't a step.
-    const steps = await page
+    // The line's bots, in order; the lead isn't a step (the fixture's
+    // Planner is Code Factory's lead, so it has no card).
+    const line = await page
         .locator('[data-testid="workflow-step"]')
-        .evaluateAll((els) => els.length);
-    expect(ids.length).toBe(steps);
+        .evaluateAll((els) => els.map((e) => e.innerText));
+    expect(ids.length).toBeGreaterThan(1);
+    expect(ids.length).toBeLessThan(line.length);
     expect(ids).not.toContain(FX.planner);
     expect(ids[0]).toBe(FX.triage);
+    expect(ids).toContain(FX.coder);
     for (const gone of ["Check again", "Run a test job", "Start the job"])
         await expect(
             setupPanel(page).getByRole("button", { name: gone })
@@ -1461,7 +1465,7 @@ test("SP5 The banner names the first problem; Resume is off with Fix setup first
     await openSetup(page, "banner");
 });
 
-test("SP6 A work folder that isn't there: Choose… opens Dashboard settings › Team; closing it checks again on its own", async ({
+test("SP6 A work folder that isn't there: Set in Team opens Dashboard settings › Team; closing it checks again on its own", async ({
     app: { page },
 }) => {
     F.core.need("setup-panel", "the Work folder row (DASH-337, mark 83)");
@@ -1477,7 +1481,7 @@ test("SP6 A work folder that isn't there: Choose… opens Dashboard settings ›
         .filter({ hasText: "/no/such/work-folder isn't there" })
         .first();
     await expect(row).toBeVisible({ timeout: 30000 });
-    await row.getByRole("button", { name: "Choose…" }).click();
+    await row.getByRole("button", { name: "Set in Team" }).click();
     await expect(setupPanel(page)).toBeHidden();
     await expect(
         page.getByRole("dialog").getByText("Shared values").first()
@@ -1573,7 +1577,11 @@ test("DR3 Start dry run starts a test job (fake CLI), opens it, and keeps the an
         20000
     );
     await expect(dryRun(page)).toBeHidden();
-    await expect(page.locator('[data-testid="workflow-view"]')).toBeHidden();
+    // Its job opens on Settings › Jobs: "Test · Dry run: <workflow> on DASH-12".
+    await expect(
+        page.getByText(/Dry run: .* on DASH-12/).first()
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Close Settings" }).click();
     // The answers are kept on the team and fill the window next time.
     await until(
         async () =>

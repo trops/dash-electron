@@ -47,6 +47,11 @@ const clickText = (text) => (page) =>
     S.click(page.getByText(text, { exact: true }));
 const clickButton = (name) => (page) =>
     S.click(page.getByRole("button", { name }));
+// The boards open the Workflow with its start picked (What starts a job);
+// the app opens with nothing picked (How it runs).
+const pickStart = opt("the start (What starts a job)", (p) =>
+    S.click(p.locator('[data-testid="workflow-start"]'))
+);
 // The Workflow header's Setup, once it has checked on its own.
 const openSetup = async (page) => {
     const b = page.locator('[data-testid="workflow-setup"]').first();
@@ -181,13 +186,13 @@ const STATES = [
     {
         story: "SetupReady",
         ticket: "DASH-337",
-        go: seq(screen("workflow"), opt("Setup", openSetup)),
+        go: seq(screen("workflow"), pickStart, opt("Setup", openSetup)),
         note: "The fixture's Code Factory as it is: the story has every row ✓.",
     },
     {
         story: "SetupJustDownloaded",
         ticket: "DASH-337",
-        go: seq(screen("workflow"), opt("Setup", openSetup)),
+        go: seq(screen("workflow"), pickStart, opt("Setup", openSetup)),
         note: "The story's team was just downloaded (4 to fix); the fixture's setup is compared as it is (nothing is changed to break it).",
     },
     {
@@ -195,6 +200,7 @@ const STATES = [
         ticket: "DASH-337",
         go: seq(
             screen("workflow"),
+            pickStart,
             opt("Setup", openSetup),
             opt("a failing row's Connect", (p) =>
                 S.click(
@@ -212,6 +218,7 @@ const STATES = [
         ticket: "DASH-337",
         go: seq(
             screen("workflow"),
+            pickStart,
             opt("Dry run", (p) =>
                 S.click(p.locator('[data-testid="workflow-dry-run"]'))
             )
@@ -221,7 +228,7 @@ const STATES = [
     {
         story: "WorkflowCantTakeWork",
         ticket: "DASH-337",
-        go: screen("workflow"),
+        go: seq(screen("workflow"), pickStart),
         note: "The banner and Resume's Fix setup first show only while the setup fails; the fixture's setup is compared as it is.",
     },
     // ---- The simple task: a new dashboard's first workflow
