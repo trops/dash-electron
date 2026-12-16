@@ -26,7 +26,14 @@ async function openSettings(page, item) {
                 .getByRole("button", { name: new RegExp(`^${item}`) })
         );
 }
+// Dashboard settings' menu labels (DASH-333: Providers is shown as
+// Connections and Listeners as Wiring).
+const DASH_PAGE_LABEL = (item) =>
+    F.core.has("general-page")
+        ? { Providers: "Connections", Listeners: "Wiring" }[item] || item
+        : item;
 async function dashSettings(page, item, dash = WIDGETS) {
+    if (item) item = DASH_PAGE_LABEL(item);
     await F.home(page, dash);
     await click(role(page, "button", "Dashboard settings"));
     if (item)
@@ -362,11 +369,23 @@ const SCREENS = [
           ]
     ).map((item) => ({
         name: `dashsettings/${item}`,
+        // DASH-333: Providers and Listeners are shown as Connections and
+        // Wiring (dashSettings clicks the new label); the screen names stay,
+        // so their baseline still applies.
         go: (p) =>
             item === "Team"
                 ? dashSettings(p, item, "Code Factory")
                 : dashSettings(p, item),
     })),
+    // Dashboard settings › General (DASH-333, mark 13): the ⚙ opens on it.
+    ...(F.core.has("general-page")
+        ? [
+              {
+                  name: "dashsettings/General",
+                  go: (p) => dashSettings(p, "General", "Code Factory"),
+              },
+          ]
+        : []),
     // Dashboard settings › Team's + Add to team window (DASH-334, mark 30)
     ...(F.core.has("team-page")
         ? [

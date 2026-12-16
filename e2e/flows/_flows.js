@@ -220,6 +220,12 @@ const FEATURES = {
     // settings › Bots is Team (TeamPage: Bots tiles with + Add to team,
     // Shared values, Team skills, Budget with Each bot this period).
     "team-page": () => coreFile("dist/index.js").includes('"team-page"'),
+    // dash-core DASH-333 (screen map marks 13–15): Dashboard settings opens
+    // on General (Name, Folder, Theme, Scrollable, Pinned sidebar);
+    // Providers is shown as Connections and Listeners as Wiring (page keys
+    // and test ids stay providers / listeners).
+    "general-page": () =>
+        coreFile("dist/index.js").includes('"Dashboard settings › Wiring"'),
 };
 const core = {
     get version() {

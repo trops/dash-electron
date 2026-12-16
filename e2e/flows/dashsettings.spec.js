@@ -21,8 +21,24 @@ async function open(page, item, dash = WIDGETS) {
 const save = (page) =>
     modal(page).getByRole("button", { name: "Save", exact: true }).click();
 
-// DASH-334: the Bots page is Team, the menu's last page.
-const PAGES = F.core.has("team-page")
+// DASH-334: the Bots page is Team, the menu's last page. DASH-333: General
+// is first, Widgets second, Providers is shown as Connections and Listeners
+// as Wiring (their test ids keep the keys providers / listeners).
+const GENERAL = F.core.has("general-page");
+const WIRING = GENERAL ? "Wiring" : "Listeners";
+const KEYS = { Connections: "providers", Wiring: "listeners" };
+const PAGES = GENERAL
+    ? [
+          "General",
+          "Widgets",
+          "Connections",
+          "Wiring",
+          "Notifications",
+          "Permissions",
+          "Dependencies",
+          "Team",
+      ]
+    : F.core.has("team-page")
     ? [
           "Providers",
           "Listeners",
@@ -46,14 +62,16 @@ for (const [i, p] of PAGES.entries()) {
         await open(page, p);
         await expect(
             modal(page).locator(
-                `[data-testid="dashboard-settings-${p.toLowerCase()}"]`
+                `[data-testid="dashboard-settings-${
+                    KEYS[p] || p.toLowerCase()
+                }"]`
             )
         ).toBeVisible();
     });
 }
 
 test("DS2 Listeners: wire a widget to an event", async ({ app: { page } }) => {
-    await open(page, "Listeners");
+    await open(page, WIRING);
     const box = modal(page)
         .getByRole("checkbox", { name: / listens to / })
         .first();
@@ -80,7 +98,7 @@ test("DS2 Listeners: wire a widget to an event", async ({ app: { page } }) => {
 test("DS3 Listeners: the workflow starts on an event", async ({
     app: { page },
 }) => {
-    await open(page, "Listeners", "Code Factory");
+    await open(page, WIRING, "Code Factory");
     const box = modal(page)
         .getByRole("checkbox", { name: / starts on / })
         .first();
@@ -740,5 +758,195 @@ test("DS-T14 Export team", async () => {
     test.skip(
         true,
         "opens the OS save dialog (main process); needs a dialog stub (e2e/helpers/file-dialog-override.js), not wired yet"
+    );
+});
+
+// ---- Dashboard settings › General (DASH-333; screen map mark 13)
+// Name, Folder, Theme, and a Layout card with Scrollable and Pinned
+// sidebar. Every change waits for the window's footer Save (Discard drops
+// it). The ⚙ opens on General.
+const NEED_GENERAL = "Dashboard settings › General (dash-core DASH-333)";
+const generalPage = (page) =>
+    modal(page).locator('[data-testid="dashboard-settings-general"]');
+async function openGeneral(page, dash = "Code Factory") {
+    F.core.need("general-page", NEED_GENERAL);
+    await open(page, "General", dash);
+    await expect(generalPage(page)).toBeVisible();
+}
+const g = (page) => ({
+    name: generalPage(page).getByRole("textbox", { name: "Name" }),
+    folder: generalPage(page).getByRole("combobox", { name: "Folder" }),
+    theme: generalPage(page).getByRole("combobox", { name: "Theme" }),
+    scrollable: generalPage(page).getByRole("switch", { name: "Scrollable" }),
+    pinned: generalPage(page).getByRole("switch", { name: "Pinned sidebar" }),
+});
+const rootOf = (ws) =>
+    ((ws.pages && ws.pages[0] && ws.pages[0].layout) || ws.layout || []).find(
+        (i) => i && i.parent === 0
+    );
+
+test("SM-G1 The ⚙ opens Dashboard settings on General", async ({
+    app: { page },
+}) => {
+    F.core.need("general-page", NEED_GENERAL);
+    await open(page, null, "Code Factory");
+    await expect(generalPage(page)).toBeVisible();
+    await expect(g(page).name).toHaveValue("Code Factory");
+});
+
+test("SM-G2 Name: rename, Save", async ({ app: { page } }) => {
+    await openGeneral(page);
+    await g(page).name.fill("Code Factory 2");
+    await save(page);
+    await until(
+        async () => (await F.workspace(page, FX.cf)).name === "Code Factory 2",
+        "the dashboard renamed"
+    );
+    await expect(
+        page
+            .getByRole("button", { name: "Code Factory 2", exact: true })
+            .first(),
+        "the sidebar shows the new name"
+    ).toBeVisible();
+});
+
+test("SM-G3 Folder: move it to a folder, Save", async ({ app: { page } }) => {
+    F.core.need("general-page", NEED_GENERAL);
+    await F.api(page, "menuItems.saveMenuItem", F.APP_ID, {
+        id: 4242,
+        name: "Flow folder",
+        icon: "folder",
+    });
+    await F.reload(page);
+    await openGeneral(page);
+    await g(page).folder.selectOption({ label: "Flow folder" });
+    await save(page);
+    await until(
+        async () => String((await F.workspace(page, FX.cf)).menuId) === "4242",
+        "menuId is the folder's"
+    );
+});
+
+test("SM-G4 Theme: pick a theme, Save", async ({ app: { page } }) => {
+    await openGeneral(page);
+    await expect(g(page).theme).toHaveValue("theme-1");
+    await g(page).theme.selectOption({ label: "Default 2" });
+    await save(page);
+    await until(
+        async () => (await F.workspace(page, FX.cf)).themeKey === "theme-2",
+        "themeKey theme-2"
+    );
+});
+
+test("SM-G5 Layout › Scrollable, Save", async ({ app: { page } }) => {
+    await openGeneral(page);
+    await expect(g(page).scrollable).toHaveAttribute("aria-checked", "false");
+    await g(page).scrollable.click();
+    await save(page);
+    await until(
+        async () => rootOf(await F.workspace(page, FX.cf)).scrollable === true,
+        "the shown page's root layout is scrollable"
+    );
+});
+
+test("SM-G6 Layout › Pinned sidebar, Save", async ({ app: { page } }) => {
+    await openGeneral(page);
+    await g(page).pinned.click();
+    await save(page);
+    await until(
+        async () => (await F.workspace(page, FX.cf)).sidebarEnabled === true,
+        "sidebarEnabled"
+    );
+});
+
+test("SM-G7 Discard drops the change, nothing saved", async ({
+    app: { page },
+}) => {
+    await openGeneral(page);
+    await g(page).name.fill("Not saved");
+    await g(page).pinned.click();
+    await modal(page)
+        .getByRole("button", { name: "Discard", exact: true })
+        .click();
+    await expect(g(page).name, "the field is back").toHaveValue("Code Factory");
+    await page.waitForTimeout(800);
+    const ws = await F.workspace(page, FX.cf);
+    expect(ws.name).toBe("Code Factory");
+    expect(!!ws.sidebarEnabled).toBe(false);
+});
+
+test("SM-G8 Close with a change asks first (DS8 on General)", async ({
+    app: { page },
+}) => {
+    await openGeneral(page);
+    await g(page).name.fill("Unsaved");
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("Discard unsaved changes?")).toBeVisible();
+});
+
+// ---- Dashboard settings › Wiring (DASH-333; screen map mark 15)
+const wiring = (page) =>
+    modal(page).locator('[data-testid="dashboard-settings-listeners"]');
+const eventRows = (page) =>
+    wiring(page)
+        .locator('[data-testid="listeners-events"]')
+        .locator('[data-testid^="event-"]');
+
+test("SM-WR1 Wiring: pick an event, Tell these follows it", async ({
+    app: { page },
+}) => {
+    F.core.need("general-page", NEED_GENERAL);
+    let dash = WIDGETS;
+    await open(page, WIRING, dash);
+    if ((await eventRows(page).count()) < 2) {
+        dash = "Code Factory";
+        await F.reload(page);
+        await open(page, WIRING, dash);
+    }
+    test.skip(
+        (await eventRows(page).count()) < 2,
+        "the fixture's dashboards have fewer than two events to pick"
+    );
+    const second = eventRows(page).nth(1);
+    await second.click();
+    await expect(second).toHaveAttribute("aria-current", /true|page/);
+    await expect(
+        wiring(page).locator('[data-testid="listeners-detail"]')
+    ).toBeVisible();
+});
+
+test("SM-WR2 Wiring: send a bot's result to a widget", async ({
+    app: { page },
+}) => {
+    F.core.need("general-page", NEED_GENERAL);
+    await open(page, WIRING, "Code Factory");
+    const done = eventRows(page)
+        .filter({ hasText: /completed/i })
+        .first();
+    test.skip(
+        !(await done.isVisible().catch(() => false)),
+        "no bot's Completed event on Code Factory in the fixture"
+    );
+    await done.click();
+    const box = wiring(page)
+        .getByRole("checkbox", { name: / listens to / })
+        .first();
+    test.skip(
+        !(await box.isVisible().catch(() => false)),
+        "no widget on Code Factory listens to events"
+    );
+    const before = JSON.stringify(
+        F.allItems(await F.workspace(page, FX.cf)).map((i) => i.listeners)
+    );
+    await box.click();
+    await save(page);
+    await until(
+        async () =>
+            JSON.stringify(
+                F.allItems(await F.workspace(page, FX.cf)).map(
+                    (i) => i.listeners
+                )
+            ) !== before,
+        "the widget's listeners saved"
     );
 });
