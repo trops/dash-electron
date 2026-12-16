@@ -309,6 +309,14 @@ for (const ticket of tickets) {
         const failures = [];
         for (const st of STATES.filter((s) => s.ticket === ticket)) {
             const id = ids[st.story.toLowerCase()];
+            // A ticket that isn't blocking may have boards on an unmerged
+            // dash-react branch: say so and go on (a blocking one fails).
+            if (!id && !BLOCKING.includes(ticket)) {
+                console.log(
+                    `[stories] ${st.story} (${ticket}) isn't in the Storybook build; skipped`
+                );
+                continue;
+            }
             expect(id, `story ${st.story} isn't in the Storybook build`).toBe(
                 id || "a story id"
             );
