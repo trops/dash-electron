@@ -216,6 +216,10 @@ const FEATURES = {
     // (the rail's job sheet is gone).
     "settings-close-x": () =>
         coreFile("dist/index.js").includes('"Close Settings"'),
+    // dash-core DASH-334 (screen map marks 16, 30, 52–56): Dashboard
+    // settings › Bots is Team (TeamPage: Bots tiles with + Add to team,
+    // Shared values, Team skills, Budget with Each bot this period).
+    "team-page": () => coreFile("dist/index.js").includes('"team-page"'),
 };
 const core = {
     get version() {

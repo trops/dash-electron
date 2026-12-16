@@ -21,15 +21,26 @@ async function open(page, item, dash = WIDGETS) {
 const save = (page) =>
     modal(page).getByRole("button", { name: "Save", exact: true }).click();
 
-const PAGES = [
-    "Providers",
-    "Listeners",
-    "Notifications",
-    "Widgets",
-    "Permissions",
-    "Bots",
-    "Dependencies",
-];
+// DASH-334: the Bots page is Team, the menu's last page.
+const PAGES = F.core.has("team-page")
+    ? [
+          "Providers",
+          "Listeners",
+          "Notifications",
+          "Widgets",
+          "Permissions",
+          "Dependencies",
+          "Team",
+      ]
+    : [
+          "Providers",
+          "Listeners",
+          "Notifications",
+          "Widgets",
+          "Permissions",
+          "Bots",
+          "Dependencies",
+      ];
 for (const [i, p] of PAGES.entries()) {
     test(`DS1.${i + 1} Page opens: ${p}`, async ({ app: { page } }) => {
         await open(page, p);
@@ -162,6 +173,10 @@ const closeBotWin = (page) =>
 test("DS7 Bots › Open workflow shows the workflow, no stray bot window", async ({
     app: { page },
 }) => {
+    F.core.before(
+        "team-page",
+        "the Bots page is Dashboard settings › Team (DASH-334; see DS-T*)"
+    );
     F.core.need(
         "bots-tab-rows-open",
         '"Open workflow" and the stray-window fix (dash-core #1132)'
@@ -202,6 +217,10 @@ test("DS7-old Bots › Open in Bots view shows the team", async ({
     app: { page },
 }) => {
     F.core.before(
+        "team-page",
+        "the Bots page is Dashboard settings › Team (DASH-334; see DS-T*)"
+    );
+    F.core.before(
         "bots-tab-rows-open",
         '"Open in Bots view" is "Open workflow"'
     );
@@ -221,6 +240,10 @@ test("DS7-old Bots › Open in Bots view shows the team", async ({
 // DS10–DS12: the team's actions, moved here from the Workflow header's ⋯
 // (dash-core #1131, DASH-322).
 test("DS10 Bots › Team budget… sets a budget", async ({ app: { page } }) => {
+    F.core.before(
+        "team-page",
+        "the Bots page is Dashboard settings › Team (DASH-334; see DS-T*)"
+    );
     F.core.need(
         "team-actions-in-bots-tab",
         "team actions in Dashboard settings › Bots (dash-core #1131)"
@@ -244,6 +267,10 @@ test("DS10 Bots › Team budget… sets a budget", async ({ app: { page } }) => 
 test("DS11 Bots › Publish team… opens the publish window", async ({
     app: { page },
 }) => {
+    F.core.before(
+        "team-page",
+        "the Bots page is Dashboard settings › Team (DASH-334; see DS-T*)"
+    );
     F.core.need(
         "team-actions-in-bots-tab",
         "team actions in Dashboard settings › Bots (dash-core #1131)"
@@ -272,6 +299,10 @@ test("DS12 Bots › Export team", async () => {
 test("DS13 Bots › a row opens its bot window (click, Enter, the lead)", async ({
     app: { page },
 }) => {
+    F.core.before(
+        "team-page",
+        "the Bots page is Dashboard settings › Team (DASH-334; see DS-T*)"
+    );
     F.core.need(
         "bots-tab-rows-open",
         "Bots rows open the bot window (dash-core #1132)"
@@ -319,4 +350,395 @@ test("DS8 Close with changes asks first", async ({ app: { page } }) => {
 
 test("DS9 Providers: pick a provider", async () => {
     test.skip(true, "the fixture's widgets need no provider");
+});
+
+// ---- Dashboard settings › Team (DASH-334; screen map marks 16, 30, 52–56)
+// The Bots page is Team: Bots tiles (+ Add to team, Open workflow, a tile
+// opens its bot window, setup dots), Shared values (W1), Team skills (add,
+// tick on / off, remove), Budget (amount, Day / Week / Month, Each bot
+// this period), Export team and Publish team…. Shared values and the
+// budget wait for the window's Save; team skills apply right away.
+const NEED_TEAM = "Dashboard settings › Team (dash-core DASH-334)";
+const teamPage = (page) =>
+    modal(page).locator('[data-testid="dashboard-settings-team"]');
+const teamCard = (page, id) => teamPage(page).locator(`[data-testid="${id}"]`);
+async function openTeam(page) {
+    F.core.need("team-page", NEED_TEAM);
+    await open(page, "Team", "Code Factory");
+    await expect(teamPage(page)).toBeVisible();
+}
+const teamValues = (page, ws = FX.cf) => F.api(page, "bots.getTeamValues", ws);
+
+test("DS-T1 Shared values: Work folder is saved by Save", async ({
+    app: { page },
+}) => {
+    await openTeam(page);
+    const field = teamPage(page).getByRole("textbox", { name: "Work folder" });
+    const was = await field.inputValue();
+    await field.fill(`${was}-t1`);
+    await expect(modal(page)).toContainText("1 unsaved change");
+    await save(page);
+    await until(
+        async () => (await teamValues(page)).values.workRoot === `${was}-t1`,
+        "the new work folder saved"
+    );
+    await openTeam(page);
+    await expect(
+        teamPage(page).getByRole("textbox", { name: "Work folder" })
+    ).toHaveValue(`${was}-t1`);
+});
+
+test("DS-T2 Shared values: another team in the same folder warns, Save still saves (W1)", async ({
+    app: { page },
+}) => {
+    F.core.need("team-page", NEED_TEAM);
+    await F.home(page, "Code Factory");
+    const folder = (await teamValues(page)).values.workRoot;
+    await F.api(page, "bots.setTeamValues", FX.probe, {
+        declare: [{ name: "workRoot", label: "Work folder", type: "folder" }],
+        values: { workRoot: folder },
+    });
+    await openTeam(page);
+    await expect(
+        teamPage(page).getByText(
+            `Probe also works in ${folder}. If both teams run a job at the same time, they can overwrite each other's changes.`
+        )
+    ).toBeVisible();
+    // A warning, never a block.
+    await teamPage(page)
+        .getByRole("textbox", { name: "Work folder" })
+        .fill(folder + "/x");
+    await save(page);
+    await until(
+        async () => (await teamValues(page)).values.workRoot === folder + "/x",
+        "saved despite the warning"
+    );
+});
+
+test("DS-T3 Shared values: Repos chips, Add and remove", async ({
+    app: { page },
+}) => {
+    F.core.need("team-page", NEED_TEAM);
+    await F.home(page, "Code Factory");
+    await F.api(page, "bots.setTeamValues", FX.cf, {
+        declare: [
+            {
+                name: "repos",
+                label: "Repos",
+                type: "table",
+                columns: [{ name: "url", label: "URL", type: "text" }],
+            },
+        ],
+        values: { repos: [{ key: "dash-core", url: "u1" }] },
+    });
+    await openTeam(page);
+    await expect(
+        teamPage(page).locator('[data-testid="team-setting-repos-chip"]')
+    ).toHaveText(["dash-core"]);
+    await teamPage(page).getByRole("button", { name: "Add to Repos" }).click();
+    await teamPage(page)
+        .getByRole("textbox", { name: "Repos row 2 key" })
+        .fill("dash-react");
+    await teamPage(page)
+        .getByRole("button", { name: "Remove dash-core" })
+        .click();
+    await save(page);
+    await until(
+        async () =>
+            JSON.stringify(
+                ((await teamValues(page)).values.repos || []).map((r) => r.key)
+            ) === JSON.stringify(["dash-react"]),
+        "repos: dash-react only"
+    );
+});
+
+test("DS-T4 Team skills: tick, Always load, untick (the Skills list, mark 80)", async ({
+    app: { page },
+}) => {
+    await openTeam(page);
+    const card = teamCard(page, "team-skills");
+    const teamOf = async (name) => {
+        const s = ((await F.api(page, "skills.list")) || []).find(
+            (x) => x.name === name
+        );
+        return s
+            ? (s.teams || []).find((t) => String(t.workspaceId) === FX.cf)
+            : null;
+    };
+    await expect(card).toContainText("on this team");
+    await card.getByLabel("Find a skill").fill("summaries");
+    await card
+        .getByRole("checkbox", { name: "Give summaries to the team" })
+        .click();
+    await until(
+        async () => !!(await teamOf("summaries")),
+        "summaries on the team"
+    );
+    await card.getByTestId("team-skill-summaries").getByRole("switch").click();
+    await until(
+        async () => (await teamOf("summaries")).always === true,
+        "summaries Always load"
+    );
+    await card.getByTestId("team-skill-summaries").getByRole("switch").click();
+    await until(
+        async () => !(await teamOf("summaries")).always,
+        "summaries not Always load"
+    );
+    await card
+        .getByRole("checkbox", { name: "Give summaries to the team" })
+        .click();
+    await until(
+        async () => !(await teamOf("summaries")),
+        "summaries off the team"
+    );
+});
+
+test("DS-T4b Team skills: + New skill opens Create on Making a skill", async ({
+    app: { page },
+}) => {
+    await openTeam(page);
+    await teamCard(page, "team-skills")
+        .getByRole("button", { name: "+ New skill" })
+        .click();
+    await expect(F.createWindow(page)).toBeVisible();
+    await expect(F.createWindow(page)).toContainText("Making a skill");
+});
+
+test("DS-T15 Shared values: add a value, edit it, remove it (77, 78)", async ({
+    app: { page },
+}) => {
+    await openTeam(page);
+    const card = teamCard(page, "team-shared");
+    await card.getByRole("button", { name: "+ Add a shared value" }).click();
+    const form = card.locator('[data-testid="shared-value-form"]');
+    await form.getByRole("textbox", { name: "Name" }).fill("Email account");
+    await expect(form).toContainText("Bots use it as {emailAccount}.");
+    await form
+        .getByRole("textbox", { name: "What it's for" })
+        .fill("The inbox the bots read");
+    await form.getByRole("button", { name: "Add", exact: true }).click();
+    const declared = async () =>
+        ((await teamValues(page)).declared || []).find(
+            (s) => s.name === "emailAccount"
+        );
+    await until(async () => {
+        const d = await declared();
+        return d && d.type === "text" && d.required === true;
+    }, "{emailAccount} declared");
+    // Edit, in place: its kind; it keeps its name.
+    await card.getByRole("button", { name: "Edit Email account" }).click();
+    await form.getByRole("combobox", { name: "Kind" }).selectOption("folder");
+    await form.getByRole("button", { name: "Save", exact: true }).click();
+    await until(
+        async () => ((await declared()) || {}).type === "folder",
+        "{emailAccount} is a web address"
+    );
+    await card.getByRole("button", { name: "Remove Email account" }).click();
+    await until(async () => !(await declared()), "{emailAccount} removed");
+});
+
+test("DS-T16 Shared values: a List's items are just their text, as chips", async ({
+    app: { page },
+}) => {
+    await openTeam(page);
+    const card = teamCard(page, "team-shared");
+    await card.getByRole("button", { name: "+ Add a shared value" }).click();
+    const form = card.locator('[data-testid="shared-value-form"]');
+    await form.getByRole("textbox", { name: "Name" }).fill("Inboxes");
+    await form.getByRole("combobox", { name: "Kind" }).selectOption("table");
+    await form.getByRole("button", { name: "Add", exact: true }).click();
+    await until(
+        async () =>
+            JSON.stringify(
+                (
+                    ((await teamValues(page)).declared || []).find(
+                        (s) => s.name === "inboxes"
+                    ) || {}
+                ).columns
+            ) === "[]",
+        "{inboxes} declared with no columns"
+    );
+    for (const item of ["support@acme.com", "Billing team"]) {
+        await card.getByRole("button", { name: "Add to Inboxes" }).click();
+        const box = card.getByRole("textbox", { name: "New item in Inboxes" });
+        await box.fill(item);
+        await box.press("Enter");
+    }
+    // A chip opens nothing.
+    await expect(
+        card.getByRole("button", { name: "Change support@acme.com" })
+    ).toHaveCount(0);
+    await save(page);
+    await until(
+        async () =>
+            JSON.stringify((await teamValues(page)).values.inboxes || []) ===
+            JSON.stringify([
+                { key: "support@acme.com" },
+                { key: "Billing team" },
+            ]),
+        "inboxes: support@acme.com, Billing team"
+    );
+    await openTeam(page);
+    await expect(
+        teamCard(page, "team-shared").locator(
+            '[data-testid="team-setting-inboxes-chip"]'
+        )
+    ).toHaveText(["support@acme.com", "Billing team"]);
+});
+
+test("DS-T17 Shared values: a team with none says so (79)", async ({
+    app: { page },
+}) => {
+    F.core.need("team-page", NEED_TEAM);
+    await open(page, "Team", "Probe");
+    await expect(teamPage(page)).toContainText("No shared values yet.");
+    await expect(
+        teamPage(page).getByRole("button", { name: "Show how bots use it" })
+    ).toBeDisabled();
+});
+
+test("DS-T5 Budget: the amount and Day / Week / Month are saved by Save", async ({
+    app: { page },
+}) => {
+    await openTeam(page);
+    const card = teamCard(page, "team-budget");
+    await card.getByRole("textbox", { name: "Team budget" }).fill("12");
+    await card.getByRole("radio", { name: "Week" }).click();
+    await save(page);
+    await until(async () => {
+        const b = (await F.api(page, "bots.getBudgets")) || {};
+        const v = b[`workspace:${FX.cf}`];
+        return v && v.amount === 12 && v.period === "week";
+    }, "$12 a week for Code Factory");
+});
+
+test("DS-T6 Budget: Each bot this period lists every bot for the picked period", async ({
+    app: { page },
+}) => {
+    await openTeam(page);
+    const card = teamCard(page, "team-budget");
+    await card
+        .getByRole("button", { name: "Show each bot's spending" })
+        .click();
+    const list = card.locator('[data-testid="team-budget-bots"]');
+    for (const period of ["Day", "Week", "Month"]) {
+        await card.getByRole("radio", { name: period }).click();
+        await expect(list).toContainText("Triage");
+        await expect(list).toContainText("Coder");
+        // An amount for each bot, not "—" (bots.spendingForPeriod answers).
+        await expect(list).not.toContainText("—");
+        await expect(list).toContainText("$");
+    }
+});
+
+test("DS-T7 Bots: Open workflow shows the workflow", async ({
+    app: { page },
+}) => {
+    await openTeam(page);
+    await teamCard(page, "team-bots")
+        .getByRole("button", { name: "Open workflow", exact: true })
+        .click();
+    await expect(modal(page)).toBeHidden();
+    await expect(page.locator('[data-testid="workflow-view"]')).toBeVisible();
+    await expect(botWin(page)).toBeHidden();
+});
+
+test("DS-T8 Bots: a tile opens its bot window over Dashboard settings", async ({
+    app: { page },
+}) => {
+    await openTeam(page);
+    await teamCard(page, "team-bots")
+        .getByText("Coder", { exact: true })
+        .click();
+    await expect(botWin(page)).toBeVisible();
+    await expect(botWin(page)).toContainText("Coder");
+    await closeBotWin(page);
+    await expect(botWin(page)).toBeHidden();
+    await expect(modal(page)).toBeVisible();
+});
+
+test("DS-T9 Bots: each tile has a setup dot with its reason on hover", async ({
+    app: { page },
+}) => {
+    await openTeam(page);
+    const dots = teamCard(page, "team-bots").locator(
+        '[data-testid="bot-setup-dot"]'
+    );
+    await expect(dots.first()).toBeVisible();
+    for (const t of await dots.evaluateAll((els) =>
+        els.map((e) => e.getAttribute("title"))
+    ))
+        expect(t).toMatch(/^(Has what it needs|Needs something: .+)$/);
+});
+
+test("DS-T10 + Add to team: tick a bot, Add 1 to team", async ({
+    app: { page },
+}) => {
+    await openTeam(page);
+    await teamCard(page, "team-bots")
+        .getByRole("button", { name: "+ Add to team" })
+        .click();
+    const win = page.locator('[data-testid="add-bots-window"]');
+    await expect(win).toContainText("Add bots to Code Factory's team");
+    await win.getByRole("checkbox", { name: "Add Docs helper" }).click();
+    await expect(win).toContainText("1 ticked");
+    await win.getByRole("button", { name: "Add 1 to team" }).click();
+    await expect(win).toBeHidden();
+    await until(
+        async () => String((await F.bot(page, FX.docs)).workspaceId) === FX.cf,
+        "Docs helper is on Code Factory's team"
+    );
+    await expect(teamCard(page, "team-bots")).toContainText("Docs helper");
+});
+
+test("DS-T11 + Add to team › Cancel adds nothing", async ({
+    app: { page },
+}) => {
+    await openTeam(page);
+    await teamCard(page, "team-bots")
+        .getByRole("button", { name: "+ Add to team" })
+        .click();
+    const win = page.locator('[data-testid="add-bots-window"]');
+    await win.getByRole("checkbox", { name: "Add Docs helper" }).click();
+    await win.getByRole("button", { name: "Cancel" }).click();
+    await expect(win).toBeHidden();
+    expect((await F.bot(page, FX.docs)).workspaceId).toBeNull();
+});
+
+test("DS-T12 + Add to team › + Make a new bot opens Create on Making a bot", async ({
+    app: { page },
+}) => {
+    await openTeam(page);
+    await teamCard(page, "team-bots")
+        .getByRole("button", { name: "+ Add to team" })
+        .click();
+    await page
+        .locator('[data-testid="add-bots-window"]')
+        .getByRole("button", { name: "+ Make a new bot" })
+        .click();
+    await expect(F.createWindow(page)).toBeVisible();
+    await expect(F.createWindow(page)).toContainText("Making a bot");
+    await expect(F.createWindow(page)).toContainText("Code Factory");
+});
+
+test("DS-T13 Publish team… opens the publish window", async ({
+    app: { page },
+}) => {
+    await openTeam(page);
+    await teamPage(page)
+        .getByRole("button", { name: "Publish team…", exact: true })
+        .click();
+    await expect(
+        page
+            .getByText(/Sign in to the Dash registry to publish|Publish team/)
+            .first(),
+        "a publish or registry sign-in window"
+    ).toBeVisible();
+});
+
+test("DS-T14 Export team", async () => {
+    test.skip(
+        true,
+        "opens the OS save dialog (main process); needs a dialog stub (e2e/helpers/file-dialog-override.js), not wired yet"
+    );
 });

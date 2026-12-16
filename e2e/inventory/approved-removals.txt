@@ -175,3 +175,17 @@ jobs/sheet :: * :: DASH-334
 # Settings: "← Back to <dashboard>" named a dashboard Settings wasn't opened
 # from; a close X at the top right instead (John, 2026-12-15; dash-core #1140).
 settings* :: button · ← Back to Code Factory :: DASH-334
+
+# DASH-334 (screen map mark 16, approved): Dashboard settings › Bots is Team.
+# The Bots page goes (and its menu item on every Dashboard settings page);
+# its "Team budget…" button became the Budget card on Team (the amount and
+# Day / Week / Month in place, no window).
+dashsettings/Bots :: * :: DASH-334
+dashsettings/* :: button · Bots :: DASH-334
+dashsettings/* :: button · Team budget… :: DASH-334
+
+# The bot window's "+ New skill: describe it and the lead drafts it" is now
+# "+ New skill", which opens Create on Making a skill (screen map mark 80,
+# John 2026-12-15; dash-core #1142).
+botsettings/Skills :: button · + New skill: describe it and the lead drafts it :: DASH-334
+addbot/Skills :: button · + New skill: describe it and the lead drafts it :: DASH-334
