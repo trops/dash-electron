@@ -23,6 +23,9 @@ const F = require("../flows/_flows");
 const S = require("../inventory/screens");
 
 const INBOX = "Inbox summary";
+// The widget window (DASH-332 board): 720 × 600, centred, 48px down; a
+// little room around it.
+const WIDGET_WINDOW = [344, 44, 752, 620];
 const CF = "Code Factory";
 const screen = (name) => {
     const s = S.SCREENS.find((x) => x.name === name);
@@ -79,14 +82,20 @@ const STATES = [
     {
         story: "WidgetSettingsCall3A",
         ticket: "DASH-332",
-        go: screen("dashboard/widget-sheet"),
-        note: "Open call 3. The fixture's Inbox summary has no summary widget yet; compared with a built-in widget's settings sheet.",
+        go: (p) => S.widgetSettings(p, INBOX, "Unread email summary"),
+        // The board draws the window over a dimmed dashboard (DASH-329's
+        // screen): only the window, 720 × 600 from 48px down, is compared.
+        scope: { mock: WIDGET_WINDOW, app: WIDGET_WINDOW },
+        note: "Call 3 decided A (John 2026-12-16). Inbox summary's Unread email summary widget, ⋯ › Settings; Shows reads its showResult listener (the fixture's botId moved to it on launch). Only the window is compared.",
     },
     {
+        // Call 3 B wasn't chosen: reported only, never blocking (its own
+        // ticket key), on A's state.
         story: "WidgetSettingsCall3B",
-        ticket: "DASH-332",
-        go: screen("dashboard/widget-sheet"),
-        note: "Open call 3 (B). Same app state as 3 A.",
+        ticket: "DASH-332-call3B",
+        go: (p) => S.widgetSettings(p, INBOX, "Unread email summary"),
+        scope: { mock: WIDGET_WINDOW, app: WIDGET_WINDOW },
+        note: "Call 3 B, not chosen (John picked A): same app state as 3 A, report only.",
     },
     {
         story: "NewDashboard",

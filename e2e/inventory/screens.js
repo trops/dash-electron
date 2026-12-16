@@ -43,6 +43,26 @@ async function dashSettings(page, item, dash = WIDGETS) {
                 .getByRole("button", { name: new RegExp(`^${item}`) })
         );
 }
+// A widget's ⋯ › Settings (or Events) on a dashboard, by the widget's name
+// (its frame's title); the first widget when no name is given.
+async function widgetSettings(page, dash, name = null, item = /^Settings/) {
+    await F.home(page, dash);
+    const frames = page.locator('[data-testid="widget-frame"]');
+    // By its ⋯ menu's name ("<name> widget menu"): a widget may draw a
+    // title of its own (Bot results shows its bot's name).
+    const f = name
+        ? frames
+              .filter({
+                  has: page.getByRole("button", {
+                      name: `${name} widget menu`,
+                  }),
+              })
+              .first()
+        : frames.first();
+    await f.hover();
+    await click(f.getByRole("button", { name: /widget menu$/i }));
+    await click(page.getByRole("menuitem", { name: item }));
+}
 async function botPage(page, item) {
     await F.openWorkflow(page);
     await click(
@@ -100,6 +120,11 @@ const SCREENS = [
             await click(f.getByRole("button", { name: /widget menu$/i }));
             await click(p.getByRole("menuitem", { name: /^Settings/ }));
         },
+    },
+    {
+        // A Bot results widget's window (DASH-332): Title and Shows.
+        name: "dashboard/widget-sheet/results",
+        go: (p) => widgetSettings(p, "Inbox summary", "Unread email summary"),
     },
     {
         name: "dashboard/add-picker",
@@ -426,6 +451,7 @@ module.exports = {
     WIDGETS,
     openSettings,
     dashSettings,
+    widgetSettings,
     botPage,
     railTab,
     editMode,
