@@ -770,6 +770,33 @@ async function plainKeychainIfMissing(electronApp) {
     });
 }
 
+// A provider saved or removed through the running app (as seedProviders
+// does), for a story that needs one the global seed doesn't have.
+async function saveProviderNow(page, p) {
+    return page.evaluate(
+        async ({ appId, p }) =>
+            window.mainApi.providers.saveProvider(
+                appId,
+                p.name,
+                p.type,
+                p.credentials,
+                p.providerClass,
+                p.mcpConfig || null,
+                p.allowedTools || null,
+                null,
+                !!p.isDefaultForType
+            ),
+        { appId: APP_DIR.slice(1).join("/"), p }
+    );
+}
+async function deleteProviderNow(page, name) {
+    return page.evaluate(
+        async ({ appId, name }) =>
+            window.mainApi.providers.deleteProvider(appId, name),
+        { appId: APP_DIR.slice(1).join("/"), name }
+    );
+}
+
 async function seedProviders(page, { reload = true } = {}) {
     const out = await page.evaluate(
         async ({ appId, list }) => {
@@ -1555,6 +1582,8 @@ function seedFixture(ud, opts = {}) {
 module.exports = {
     seedFixture,
     seedProviders,
+    saveProviderNow,
+    deleteProviderNow,
     plainKeychainIfMissing,
     registerFixtureRegistry,
     FX,

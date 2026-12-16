@@ -246,7 +246,11 @@ for (const ticket of tickets) {
         });
         // The seeded providers' MCP servers answer without a process or a
         // network (Setup checks that each one a bot uses starts).
-        for (const cmd of ["mcp-atlassian", "server-github"])
+        for (const cmd of [
+            "mcp-atlassian",
+            "server-github",
+            "slack-mcp-server",
+        ])
             await stubMcpServer(electronApp, {
                 match: { commandIncludes: cmd },
                 tools: [
