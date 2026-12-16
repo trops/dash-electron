@@ -2,10 +2,10 @@
 
 **How to use (John):** this is your running document for each screen. Every row is one thing a user can do there.
 
-- Fill in **John's call** with _Keep_, _Remove_, or _Move to <screen / place>_ (for example "Remove; put + New workflow here instead").
-- Nothing changes in Dash until you've filled it in. A row with an empty call stays as it is.
-- **Test** is the result of the last `npm run test:flows` run: PASS, FAIL (with why) or SKIP (with why). `node e2e/flows/sync-actions.js` writes it from `e2e/flows/report.md`, and copies this file to your notes folder.
-- IDs match the test titles in `e2e/flows/<screen>.spec.js`. The Workflow screen uses your checklist IDs (A1…G5).
+-   Fill in **John's call** with _Keep_, _Remove_, or _Move to <screen / place>_ (for example "Remove; put + New workflow here instead").
+-   Nothing changes in Dash until you've filled it in. A row with an empty call stays as it is.
+-   **Test** is the result of the last `npm run test:flows` run: PASS, FAIL (with why) or SKIP (with why). `node e2e/flows/sync-actions.js` writes it from `e2e/flows/report.md`, and copies this file to your notes folder.
+-   IDs match the test titles in `e2e/flows/<screen>.spec.js`. The Workflow screen uses your checklist IDs (A1…G5).
 
 No test makes a real model call. Actions that run a bot, a test or the lead run on `e2e/helpers/fake-claude-cli.js`: a stand-in Claude Code CLI with canned answers. The seed points Dash at it.
 
@@ -21,20 +21,20 @@ npm run test:inventory                    # nothing-removed gate (see e2e/invent
 npm run test:inventory -- --update        # write the inventory baseline
 ```
 
-- Each test launches a fresh app: `launchApp({ hermetic: true, seedUserData: seedFixture })`, on a temp user-data dir seeded by `e2e/helpers/seed-fixture.js`. Nothing is shared between tests, so nothing needs putting back.
-- The flows start their own dev server on `DASH_DEV_URL`, default `http://localhost:3100`. The Electron main process loads that URL (`public/electron.js` reads `DASH_DEV_URL`, default `http://localhost:3000`).
-- Output:
-    - `e2e/flows/report.md`: PASS, FAIL, SKIP or FIXME plus the reason, per action.
-    - `e2e/flows/report/*.png`: a screenshot of every failure.
-    - Both are git-ignored. In CI they are the `flows-<shard>` artifacts, and the run's summary has the counts per screen.
+-   Each test launches a fresh app: `launchApp({ hermetic: true, seedUserData: seedFixture })`, on a temp user-data dir seeded by `e2e/helpers/seed-fixture.js`. Nothing is shared between tests, so nothing needs putting back.
+-   The flows start their own dev server on `DASH_DEV_URL`, default `http://localhost:3100`. The Electron main process loads that URL (`public/electron.js` reads `DASH_DEV_URL`, default `http://localhost:3000`).
+-   Output:
+    -   `e2e/flows/report.md`: PASS, FAIL, SKIP or FIXME plus the reason, per action.
+    -   `e2e/flows/report/*.png`: a screenshot of every failure.
+    -   Both are git-ignored. In CI they are the `flows-<shard>` artifacts, and the run's summary has the counts per screen.
 
 ### In CI (`.github/workflows/e2e-flows.yml`)
 
-- **Pull requests** (`pr-ci.yml`, job `flows`): split by screen into shards (`e2e/flows/screens.js`). A PR runs only the shards its files could touch (`e2e/flows/ci-plan.js`): a changed spec runs its screen; app code, the lockfile (dash-core), the harness or the fixture run every screen; docs and unrelated scripts run none.
-- **Releases** (`release-app.yml`, job `e2e-gate`): the full suite and the inventory, on the tag's commit (so the dash-core its lockfile ships), before the release is created or built. A failure blocks the release. The inventory must have a committed `e2e/inventory/baseline.json`.
-- **By hand / from a dash-core PR**: Actions → _E2E action flows_ → _Run workflow_, with `dash_core` set to a version (`0.1.1137`, `latest`) or a trops/dash-core git ref (`my-branch`, a sha, `pull/1130`). `e2e/flows/use-dash-core.sh` installs or builds it in place of the lockfile's.
-- **Old and new dash-core**: a test of an action dash-core changed asks `F.core.need(feature)` (`_flows.js`), which reads the installed dash-core's bundle, and skips with the version and the PR it waits for. Its `-old` twin (`F.core.before`) checks the old behaviour and skips once the new one is installed.
-- **Inventory baseline**: until `baseline.json` is committed, the PR inventory job passes with a warning and uploads its list as the `inventory-current` artifact (`current.json`). Review it and commit it as `e2e/inventory/baseline.json`.
+-   **Pull requests** (`pr-ci.yml`, job `flows`): split by screen into shards (`e2e/flows/screens.js`). A PR runs only the shards its files could touch (`e2e/flows/ci-plan.js`): a changed spec runs its screen; app code, the lockfile (dash-core), the harness or the fixture run every screen; docs and unrelated scripts run none.
+-   **Releases** (`release-app.yml`, job `e2e-gate`): the full suite and the inventory, on the tag's commit (so the dash-core its lockfile ships), before the release is created or built. A failure blocks the release. The inventory must have a committed `e2e/inventory/baseline.json`.
+-   **By hand / from a dash-core PR**: Actions → _E2E action flows_ → _Run workflow_, with `dash_core` set to a version (`0.1.1137`, `latest`) or a trops/dash-core git ref (`my-branch`, a sha, `pull/1130`). `e2e/flows/use-dash-core.sh` installs or builds it in place of the lockfile's.
+-   **Old and new dash-core**: a test of an action dash-core changed asks `F.core.need(feature)` (`_flows.js`), which reads the installed dash-core's bundle, and skips with the version and the PR it waits for. Its `-old` twin (`F.core.before`) checks the old behaviour and skips once the new one is installed.
+-   **Inventory baseline**: until `baseline.json` is committed, the PR inventory job passes with a warning and uploads its list as the `inventory-current` artifact (`current.json`). Review it and commit it as `e2e/inventory/baseline.json`.
 
 ### Fixture (`e2e/helpers/seed-fixture.js`)
 
@@ -42,31 +42,31 @@ npm run test:inventory -- --update        # write the inventory baseline
 
 **Code Factory's team:**
 
-- The six bots are Planner (the lead), Triage, Coder, Reviewer, Plan Reviewer and Tester.
-- The workflow is "Fix DASH bugs":
+-   The six bots are Planner (the lead), Triage, Coder, Reviewer, Plan Reviewer and Tester.
+-   The workflow is "Fix DASH bugs":
     1. Triage
     2. check "Ticket has a size and a label"
     3. Planner
     4. stop "You approve the plan"
     5. Coder
     6. check "Lint passes"
-- Triage holds the weekdays 09:00 schedule. Triage, Tester and Merchandiser are paused with "while paused: drop".
+-   Triage holds the weekdays 09:00 schedule. Triage, Tester and Merchandiser are paused with "while paused: drop".
 
 **Team settings:**
 
-- Work folder (inside the temp dir)
-- Approve plans (on)
-- Merge when green (off)
-- Test item DASH-234
-- A passed self-test
+-   Work folder (inside the temp dir)
+-   Approve plans (on)
+-   Merge when green (off)
+-   Test item DASH-234
+-   A passed self-test
 
 **Also seeded:**
 
-- Ten skills and two themes.
-- Four past jobs: #12 waiting on you (Dash marks it stopped at start), #11 done, #10 failed, #9 stopped.
-- One lead conversation.
-- No providers, no sign-ins.
-- The Dash MCP server is off, so no port is opened.
+-   Ten skills and two themes.
+-   Four past jobs: #12 waiting on you (Dash marks it stopped at start), #11 done, #10 failed, #9 stopped.
+-   One lead conversation.
+-   No providers, no sign-ins.
+-   The Dash MCP server is off, so no port is opened.
 
 ## Dashboard, view mode (`dashboard.spec.js`)
 
@@ -185,7 +185,7 @@ All edits are staged. Only header **Save** writes the dashboard (`workspace.save
 | D7        | Take a bot off the team                                          | Bot window ⋯ → Remove from team                                                                                                                  | the bot leaves the team and the line                                                                                                                                                      | PASS                                                                                                                                  |                                                                                                         |
 | D8a       | Show a bot's results on the dashboard                            | Bot window ⋯ → Show on dashboard                                                                                                                 | a Bot results widget on the dashboard                                                                                                                                                     | PASS                                                                                                                                  |                                                                                                         |
 | D8b       | Publish a bot                                                    | Bot window ⋯ → Publish bot…                                                                                                                      | nothing here; the publish (or registry sign-in) window opens                                                                                                                              | PASS                                                                                                                                  |                                                                                                         |
-| D8c       | Turn off the lead                                                | The lead's window ⋯ → Turn off lead                                                                                                              | the team has no lead; the workflow keeps its steps                                                                                                                                        | PASS                                                                                                                                  |                                                                                                         |
+| D8c       | Team › the lead's tile → Turn off lead (John 2026-12-16)         | Dashboard settings › Team, the lead's tile, **Turn off lead**                                                                                    | the team has no lead; the workflow keeps its steps                                                                                                                                        | PASS                                                                                                                                  |                                                                                                         |
 | E1        | Queue jobs on/off                                                | Click the start row → What starts a job → Queue jobs (only here; not in How it runs)                                                             | one job at a time on/off                                                                                                                                                                  | PASS                                                                                                                                  |                                                                                                         |
 | E2        | By hand / by asking the lead on/off                              | Right panel → By hand, or by asking the lead                                                                                                     | whether hand and lead starts are allowed                                                                                                                                                  | PASS                                                                                                                                  | Becomes a real schedule-only switch (dash-core PR #1130)                                                |
 | E3        | Run on a schedule: days and time                                 | Right panel → On a schedule → day letters M–S, 07:00 / 09:00 / 17:00 or own time                                                                 | the first bot's schedule; the start row shows it                                                                                                                                          | PASS                                                                                                                                  |                                                                                                         |
@@ -470,10 +470,10 @@ Rows above that this changes, on a dash-core with the Create window: **AB1** (ma
 
 These rows come from the DASH-326 screen map stories (dash-react, _Screens / Screen map_, `src/Screens/ScreenMap/`). They list every control the stories draw that no row above already covers. Numbers in brackets are the stories' red marks (README.md there).
 
-- **Test** says `not built: DASH-3xx` (the story's build ticket, from `e2e/stories/states.js`) until that ticket adds the flow test and moves the row into its screen's section above.
-- **Kept from above** lists, per area, the rows above whose action the stories keep (matched by what it does, even where the label or the place changes). Where the control moves, the note says where; its test moves with it in the build ticket.
-- **Not kept** lists rows whose control the stories take away (approved removals). **Not drawn** lists rows the stories don't show but don't remove either: they stay (nothing-removed rule) unless John says otherwise.
-- "What it saves" is read back through `window.mainApi` (the API named) or from the UI after a reload. Pickers and windows outside Dash (OS file and folder pickers, the browser) need a stub, as BS7 and DS12 say.
+-   **Test** says `not built: DASH-3xx` (the story's build ticket, from `e2e/stories/states.js`) until that ticket adds the flow test and moves the row into its screen's section above.
+-   **Kept from above** lists, per area, the rows above whose action the stories keep (matched by what it does, even where the label or the place changes). Where the control moves, the note says where; its test moves with it in the build ticket.
+-   **Not kept** lists rows whose control the stories take away (approved removals). **Not drawn** lists rows the stories don't show but don't remove either: they stay (nothing-removed rule) unless John says otherwise.
+-   "What it saves" is read back through `window.mainApi` (the API named) or from the UI after a reload. Pickers and windows outside Dash (OS file and folder pickers, the browser) need a stub, as BS7 and DS12 say.
 
 ### Dashboard (DASH-329)
 

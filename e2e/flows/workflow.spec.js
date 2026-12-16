@@ -322,9 +322,9 @@ test("B3-create make a new one → Test → Create bot: the new bot is a step th
     let made;
     await until(
         async () =>
-            (made = (await F.api(page, "bots.list")).find(
-                (b) => b.name === "Flow Suite Bot"
-            )),
+            (made = (
+                await F.api(page, "bots.list")
+            ).find((b) => b.name === "Flow Suite Bot")),
         "Create bot saved a bot"
     );
     expect(String(made.workspaceId), "on Code Factory's team").toBe(FX.cf);
@@ -982,25 +982,28 @@ test("D8b Bot window ⋯ → Publish bot… opens the publish window", async ({
     ).toBeVisible();
 });
 
-test("D8c Bot window ⋯ → Turn off lead keeps the workflow's steps", async ({
+test("D8c Team › the lead's tile → Turn off lead keeps the workflow's steps", async ({
     app: { page },
 }) => {
-    // Turn off lead is in the ⋯ of a bot window opened from the Workflow,
-    // and only for the lead. With the lead off the line (fix #33, the
-    // reseeded fixture) the Workflow has no door to the lead's window, so
-    // it can't be reached: an open question for the owner, not a pass.
-    test.fixme(
-        F.core.has("new-step-panel"),
-        "no door to the lead's window from the Workflow once the lead isn't a step (fix #33); Turn off lead needs a place (owner)"
+    // John 2026-12-16 (D8c): "Team page, lead's tile". The lead isn't a
+    // workflow step, so Dashboard settings › Team turns it off.
+    F.core.need(
+        "team-lead-tile",
+        "Turn off lead on the lead's tile (DASH-337)"
     );
-    await F.openWorkflow(page);
-    await botWindow(page, "Planner");
-    await botMenu(page, "Turn off lead");
+    await F.home(page, "Code Factory");
+    await page.getByRole("button", { name: "Dashboard settings" }).click();
+    const win = page.locator('[data-testid="dashboard-settings"]');
+    await win.getByRole("button", { name: /^Team/ }).first().click();
+    const tile = page.locator('[data-testid="team-lead-tile"]');
+    await expect(tile).toContainText("Code Factory lead");
+    await tile.getByRole("button", { name: "Turn off lead" }).click();
     await until(
         async () => (await F.teamSettings(page, FX.cf)).leadEnabled === false,
         "leadEnabled off"
     );
-    await reopen(page);
+    await page.keyboard.press("Escape");
+    await F.openWorkflow(page);
     expect(await rows(page), "the line keeps its steps").toEqual(
         expect.arrayContaining(["Triage", "Coder"])
     );

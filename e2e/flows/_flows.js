@@ -237,6 +237,10 @@ const FEATURES = {
     // here (was the "Which bot" picker and "make a new one").
     "new-step-panel": () =>
         coreFile("dist/index.js").includes('"workflow-new-step"'),
+    // dash-core DASH-337 D8c (John 2026-12-16): Turn off lead on the lead's
+    // tile in Dashboard settings › Team.
+    "team-lead-tile": () =>
+        coreFile("dist/index.js").includes('"team-lead-tile"'),
     // dash-core DASH-333 (screen map marks 13–15): Dashboard settings opens
     // on General (Name, Folder, Theme, Scrollable, Pinned sidebar);
     // Providers is shown as Connections and Listeners as Wiring (page keys
