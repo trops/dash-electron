@@ -139,6 +139,35 @@ const brokenTriage = {
         triageWas = null;
     },
 };
+// The boards' ready team: Triage's ticket source is Jira · DASH, through
+// its Jira provider (databake, seeded for the stories). Put back after.
+const readyTriage = {
+    prep: async (page) => {
+        const b = await F.api(page, "bots.get", F.FX.triage);
+        triageWas = {
+            settings: b.settings || [],
+            settingValues: b.settingValues || {},
+            mcpServers: b.mcpServers || [],
+        };
+        await F.api(page, "bots.save", {
+            id: F.FX.triage,
+            mcpServers: ["databake"],
+            settings: [
+                ...(b.settings || []).filter((x) => x.name !== "tickets"),
+                {
+                    name: "tickets",
+                    label: "Where tickets come from",
+                    type: "tracker",
+                },
+            ],
+            settingValues: {
+                ...(b.settingValues || {}),
+                tickets: { source: "jira", project: "DASH" },
+            },
+        });
+    },
+    undo: brokenTriage.undo,
+};
 // The Workflow header's Setup, once it has checked on its own.
 const openSetup = async (page) => {
     const b = page.locator('[data-testid="workflow-setup"]').first();
@@ -273,7 +302,7 @@ const STATES = [
     {
         story: "SetupReady",
         ticket: "DASH-337",
-        ...pausedTeam,
+        ...both(pausedTeam, readyTriage),
         go: seq(screen("workflow"), opt("Setup", openSetup)),
     },
     {
@@ -304,6 +333,7 @@ const STATES = [
     {
         story: "DryRunWindow",
         ticket: "DASH-337",
+        ...readyTriage,
         go: seq(
             screen("workflow"),
             opt("Dry run", (p) =>
