@@ -31,6 +31,7 @@ const {
     seedProviders,
     plainKeychainIfMissing,
 } = require("../helpers/seed-fixture");
+const { stubMcpServer } = require("../helpers/mock-mcp-transport");
 
 const { test, expect } = F;
 const DIR = __dirname;
@@ -193,6 +194,16 @@ for (const ticket of tickets) {
         // safeStorage, which a seed written before launch can't do).
         await plainKeychainIfMissing(electronApp);
         await seedProviders(page);
+        // The seeded providers' MCP servers answer without a process or a
+        // network (Setup checks that each one a bot uses starts).
+        for (const cmd of ["mcp-atlassian", "server-github"])
+            await stubMcpServer(electronApp, {
+                match: { commandIncludes: cmd },
+                tools: [
+                    { name: "fixture_tool", inputSchema: { type: "object" } },
+                ],
+                callResults: {},
+            });
         const failures = [];
         for (const st of STATES.filter((s) => s.ticket === ticket)) {
             const id = ids[st.story.toLowerCase()];
