@@ -8,6 +8,9 @@
  * - `screen`: the build ticket that redesigns it (DASH-329..345); its
  *   stories turn blocking when that ticket starts (BLOCKING in
  *   stories.spec.js).
+ * - `prep(page)` / `undo(page)` (optional): put the fixture's data in the
+ *   story's state before `go` (through the app's API, never running a bot),
+ *   and put it back after the picture.
  * - `go(page)`: opens the closest app state from a freshly reloaded window.
  *   It only opens things: never Run, Test, Start, Send, Save or a lead
  *   suggestion (a story that shows one maps to the screen it's on, and
@@ -52,6 +55,38 @@ const clickButton = (name) => (page) =>
 const pickStart = opt("the start (What starts a job)", (p) =>
     S.click(p.locator('[data-testid="workflow-start"]'))
 );
+// A just-downloaded team (the Setup boards' state A): Triage's ticket source
+// is Jira · DASH, and Jira isn't connected. Put back after the picture.
+let triageWas = null;
+const brokenTriage = {
+    prep: async (page) => {
+        const b = await F.api(page, "bots.get", F.FX.triage);
+        triageWas = {
+            settings: b.settings || [],
+            settingValues: b.settingValues || {},
+        };
+        await F.api(page, "bots.save", {
+            id: F.FX.triage,
+            settings: [
+                ...(b.settings || []).filter((x) => x.name !== "tickets"),
+                {
+                    name: "tickets",
+                    label: "Where tickets come from",
+                    type: "tracker",
+                },
+            ],
+            settingValues: {
+                ...(b.settingValues || {}),
+                tickets: { source: "jira", project: "DASH" },
+            },
+        });
+    },
+    undo: async (page) => {
+        if (!triageWas) return;
+        await F.api(page, "bots.save", { id: F.FX.triage, ...triageWas });
+        triageWas = null;
+    },
+};
 // The Workflow header's Setup, once it has checked on its own.
 const openSetup = async (page) => {
     const b = page.locator('[data-testid="workflow-setup"]').first();
@@ -192,12 +227,14 @@ const STATES = [
     {
         story: "SetupJustDownloaded",
         ticket: "DASH-337",
+        ...brokenTriage,
         go: seq(screen("workflow"), pickStart, opt("Setup", openSetup)),
         note: "The story's team was just downloaded (4 to fix); the fixture's setup is compared as it is (nothing is changed to break it).",
     },
     {
         story: "SetupConnectJira",
         ticket: "DASH-337",
+        ...brokenTriage,
         go: seq(
             screen("workflow"),
             pickStart,
@@ -228,6 +265,7 @@ const STATES = [
     {
         story: "WorkflowCantTakeWork",
         ticket: "DASH-337",
+        ...brokenTriage,
         go: seq(screen("workflow"), pickStart),
         note: "The banner and Resume's Fix setup first show only while the setup fails; the fixture's setup is compared as it is.",
     },
@@ -235,7 +273,7 @@ const STATES = [
     {
         story: "EmptyWorkflow",
         ticket: "DASH-337",
-        go: (p) => F.openWorkflow(p, INBOX),
+        go: seq((p) => F.openWorkflow(p, INBOX), pickStart),
     },
     {
         story: "NewBotStep",
