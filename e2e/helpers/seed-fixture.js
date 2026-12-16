@@ -792,6 +792,28 @@ async function seedProviders(page, { reload = true } = {}) {
     return out;
 }
 
+/**
+ * Algolia still needs its key after seedProviders (the boards' "Needs key",
+ * Finish setup). saveProvider drops `needsSetup` once any credential has a
+ * value, and the fixture's Algolia has its URL, so it's put back on disk
+ * (main process) and the window reloaded. Call after seedProviders.
+ */
+async function algoliaNeedsKey(electronApp, page) {
+    await electronApp.evaluate(({ app }, dir) => {
+        const req = globalThis.__e2eRequire || process.mainModule.require;
+        const fs = req("fs");
+        const path = req("path");
+        const f = path.join(app.getPath("userData"), ...dir, "providers.json");
+        const all = JSON.parse(fs.readFileSync(f, "utf8"));
+        if (all.Algolia && !all.Algolia.needsSetup) {
+            all.Algolia.needsSetup = true;
+            fs.writeFileSync(f, JSON.stringify(all, null, 2), { mode: 0o600 });
+        }
+    }, APP_DIR);
+    await page.reload();
+    await page.waitForSelector("#root > *", { timeout: 30000 });
+}
+
 // ---- Widgets (Settings › Widgets story, AppWidgets.js PACKAGES) -------------
 //
 // dash-core's widget registry (electron/widgetRegistry.js) keeps installed

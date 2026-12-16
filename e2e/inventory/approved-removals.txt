@@ -197,3 +197,11 @@ addbot/Skills :: button · + New skill: describe it and the lead drafts it :: DA
 dashsettings/* :: button · Providers :: DASH-333
 dashsettings/* :: button · Listeners :: DASH-333
 commandbar :: button · Dashboard settings › Listeners :: DASH-333
+
+# A provider's header plug icon (Edit connection, the old full MCP /
+# WebSocket form) went with screen map mark 41: How it connects › Edit…
+# reaches every field it had (env var → sign-in field, header value
+# templates, remote sign-in None / API key / OAuth 2.0). John approved the
+# removal 2026-12-16 ("Remove it (Recommended)", then "Approve, build it"
+# for Edit…'s fields).
+settings/Providers & tools* :: button · Edit connection :: DASH-342
