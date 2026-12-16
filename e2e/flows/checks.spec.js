@@ -257,7 +257,9 @@ test("CK9 Delete asks first, names the steps that lose it, and takes it off them
     await expect(
         page.getByText(/Those steps will have no check until you pick another/)
     ).toBeVisible();
-    await expect(page.getByText(/after Coder/)).toBeVisible();
+    await expect(
+        page.getByText(/^It's on 1 workflow step: .*after Coder/)
+    ).toBeVisible();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await until(async () => !(await byName(page, "Lint passes")), "gone");
     const coder = await F.bot(page, FX.coder);

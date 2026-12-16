@@ -71,6 +71,15 @@ async function openCheck(page, name) {
         `the checks editor for "${name}"`
     ).toBeVisible();
 }
+// dash-core DASH-350: a check row opens its step panel (Pick a check · Run a
+// command · A bot's verdict, If it fails, ↑ ↓ / Remove step), not the checks
+// editor. A stop row still opens the editor.
+const LIB = () => F.core.has("checks-library");
+const stepPanel = (page) => page.locator('[data-testid="workflow-check-step"]');
+async function openCheckStep(page, name) {
+    await (await row(page, name)).click();
+    await expect(stepPanel(page), `the step panel for "${name}"`).toBeVisible();
+}
 async function saveChecks(page) {
     await checksModal(page)
         .getByRole("button", { name: "Save checks" })
@@ -396,6 +405,25 @@ test("NS2 New step: ↑ ↓ move it, Remove step drops it", async ({
 test("B4 Check the work under a bot", async ({ app: { page } }) => {
     await F.openWorkflow(page);
     await plus(page, "Add a step before step 5", "Check the work");
+    if (LIB()) {
+        // DASH-350 (mark 86): a check step that starts on Pick a check.
+        await stepPanel(page)
+            .getByRole("button", { name: "Lint passes", exact: true })
+            .click();
+        await until(
+            async () =>
+                checkSteps(await F.bot(page, FX.planner))
+                    .map((s) => s.name)
+                    .join() === "You approve the plan,Lint passes",
+            "the check after Planner's stop"
+        );
+        await reopen(page);
+        const r = await rows(page);
+        expect(r.indexOf("Lint passes")).toBe(
+            r.indexOf("You approve the plan") + 1
+        );
+        return;
+    }
     await expect(checksModal(page)).toBeVisible();
     await expect(
         page.locator('[data-testid="add-check-screen"]')
@@ -536,6 +564,24 @@ test("C2 Click a check step: rename it and change its command", async ({
     app: { page },
 }) => {
     await F.openWorkflow(page);
+    if (LIB()) {
+        // DASH-350: a check's name and what it runs are the library's
+        // (Settings › Workflow checks, CK7); here, Run a command.
+        await openCheckStep(page, "Lint passes");
+        await stepPanel(page)
+            .getByRole("radio", { name: "Run a command" })
+            .click();
+        const cmd = stepPanel(page).getByRole("textbox", { name: "Command" });
+        await cmd.fill("npm run lint -- --quiet");
+        await cmd.blur();
+        await until(
+            async () =>
+                checkSteps(await F.bot(page, FX.coder))[0].check.command ===
+                "npm run lint -- --quiet",
+            "the step's command saved"
+        );
+        return;
+    }
     await openCheck(page, "Lint passes");
     const sel = page.locator('[data-testid="selected-check"]');
     await sel
@@ -554,15 +600,28 @@ test("C3 Check step: change what happens when it fails", async ({
     app: { page },
 }) => {
     await F.openWorkflow(page);
-    await openCheck(page, "Lint passes");
-    await checksModal(page)
-        .getByRole("radio", { name: "The job fails" })
-        .check();
-    await saveChecks(page);
-    expect(
-        (await F.bot(page, FX.coder)).checks.onFail,
-        "saved: the job fails"
-    ).toBe("stop");
+    if (LIB()) {
+        // DASH-350: the step panel's If it fails › Stop the job.
+        await openCheckStep(page, "Lint passes");
+        await stepPanel(page)
+            .getByRole("radio", { name: "Stop the job" })
+            .click();
+        await until(
+            async () =>
+                checkSteps(await F.bot(page, FX.coder))[0].onFail === "stop",
+            "saved: the job stops"
+        );
+    } else {
+        await openCheck(page, "Lint passes");
+        await checksModal(page)
+            .getByRole("radio", { name: "The job fails" })
+            .check();
+        await saveChecks(page);
+        expect(
+            (await F.bot(page, FX.coder)).checks.onFail,
+            "saved: the job fails"
+        ).toBe("stop");
+    }
     await reopen(page);
     const t = (
         await page.locator('[data-testid="workflow-step"]').allInnerTexts()
@@ -717,6 +776,20 @@ test("D4 Undo puts the step back exactly", async ({ app: { page } }) => {
 
 test("D5 Remove a check step", async ({ app: { page } }) => {
     await F.openWorkflow(page);
+    if (LIB()) {
+        // DASH-350: the step panel's Remove step, with Undo.
+        await openCheckStep(page, "Ticket has a size and a label");
+        await page
+            .locator("aside")
+            .getByRole("button", { name: "Remove step" })
+            .click();
+        await until(
+            async () => !(await F.bot(page, FX.triage)).checks,
+            "Triage's check removed"
+        );
+        await expect(page.getByText(/Removed step 2/)).toBeVisible();
+        return;
+    }
     await openCheck(page, "Ticket has a size and a label");
     await checksModal(page)
         .getByRole("button", { name: "Remove this check" })
