@@ -111,6 +111,21 @@ function storyIds() {
     return ids;
 }
 
+// A prep or undo step that hangs fails the state, saying which, instead
+// of holding the run until the job's time runs out.
+function within(promise, ms, what) {
+    let timer;
+    return Promise.race([
+        promise,
+        new Promise((_ok, bad) => {
+            timer = setTimeout(
+                () => bad(new Error(`${what} took over ${ms / 1000}s`)),
+                ms
+            );
+        }),
+    ]).finally(() => clearTimeout(timer));
+}
+
 // The app shell (DASH-330's): the left sidebar (the one holding the
 // dashboards' search) and the floating lead launcher, hidden.
 async function hideShell(page) {
@@ -280,7 +295,12 @@ for (const ticket of tickets) {
             const skipped = [];
             let appErr = null;
             try {
-                if (st.prep) await st.prep(page, { electronApp });
+                if (st.prep)
+                    await within(
+                        st.prep(page, { electronApp }),
+                        90000,
+                        `${st.story}: its prep`
+                    );
                 await F.reload(page);
                 await st.go(page, skipped);
                 await page.waitForTimeout(600);
@@ -292,7 +312,12 @@ for (const ticket of tickets) {
             const appInv = await page.evaluate(INVENTORY);
             const appPng = await page.screenshot();
             // Put back what prep changed, for the next state.
-            if (st.undo) await st.undo(page, { electronApp }).catch(() => {});
+            if (st.undo)
+                await within(
+                    st.undo(page, { electronApp }),
+                    90000,
+                    `${st.story}: its undo`
+                ).catch((e) => console.log(`[stories] ${e.message}`));
             if (shell) {
                 const inDock = (it) => it.x + it.w / 2 >= shell.width;
                 story.inv = {
@@ -359,6 +384,21 @@ for (const ticket of tickets) {
                     }`
                 );
         }
+        // A job a story held running (the fake CLI's hold) ends now, so the
+        // app can close.
+        await electronApp
+            .evaluate(({ app }) => {
+                const f = require("path").join(
+                    app.getPath("userData"),
+                    "fake-claude.hold"
+                );
+                try {
+                    require("fs").unlinkSync(f);
+                } catch (_e) {
+                    // none held
+                }
+            })
+            .catch(() => {});
         // Each worker writes report.md for its own tests only (afterAll), so
         // the ticket's own report is kept too: report/<ticket>.md.
         fs.writeFileSync(
