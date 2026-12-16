@@ -785,7 +785,7 @@ test("D8c Bot window ⋯ → Turn off lead keeps the workflow's steps", async ({
     const ds = page.locator('[data-testid="dashboard-settings"]');
     await ds.getByRole("button", { name: /^Team/ }).first().click();
     await ds
-        .getByRole("button", { name: /^Code Factory lead\b/ })
+        .getByRole("button", { name: /Code Factory lead/ })
         .first()
         .click();
     await expect(win(page), "the lead's window").toBeVisible();

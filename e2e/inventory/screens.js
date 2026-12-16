@@ -309,7 +309,7 @@ const SCREENS = [
             await F.openWorkflow(p);
             await click(role(p, "button", "Add a step at the end"));
             await click(role(p, "menuitem", "A bot does work"));
-            await click(role(p, "button", "make a new one"));
+            await F.makeNewBot(p);
             await click(
                 p
                     .locator('[data-testid="create-window"]')
