@@ -50,11 +50,63 @@ const clickText = (text) => (page) =>
     S.click(page.getByText(text, { exact: true }));
 const clickButton = (name) => (page) =>
     S.click(page.getByRole("button", { name }));
-// The boards open the Workflow with its start picked (What starts a job);
-// the app opens with nothing picked (How it runs).
-const pickStart = opt("the start (What starts a job)", (p) =>
-    S.click(p.locator('[data-testid="workflow-start"]'))
-);
+// With nothing picked in the line: How it runs (the app opens with its
+// start picked, as the boards do).
+const nothingPicked = (page) => F.nothingPicked(page);
+// prep/undo steps, run in order, undone in reverse.
+const both = (...ps) => ({
+    prep: async (page) => {
+        for (const p of ps) await p.prep(page);
+    },
+    undo: async (page) => {
+        for (const p of [...ps].reverse()) await p.undo(page).catch(() => {});
+    },
+});
+// The boards' paused team (Paused, Resume): every Code Factory bot, its
+// lead too, paused as the header's Pause does; put back after.
+let pausedWas = null;
+const pausedTeam = {
+    prep: async (page) => {
+        const state = (await F.api(page, "bots.getPauseState")) || {};
+        pausedWas = new Set(state.bots || []);
+        const team = ((await F.api(page, "bots.list")) || []).filter(
+            (b) => String(b.workspaceId) === F.FX.cf
+        );
+        for (const b of team)
+            if (!pausedWas.has(b.id)) await F.api(page, "bots.pauseBot", b.id);
+    },
+    undo: async (page) => {
+        if (!pausedWas) return;
+        const team = ((await F.api(page, "bots.list")) || []).filter(
+            (b) => String(b.workspaceId) === F.FX.cf
+        );
+        for (const b of team)
+            if (!pausedWas.has(b.id)) await F.api(page, "bots.resumeBot", b.id);
+        pausedWas = null;
+    },
+};
+// The simple task done (SimpleTaskDone): Mail summarizer is Inbox
+// summary's step 1, weekdays at 08:00, its result in the Unread email
+// summary widget (already on the dashboard, showing it).
+let mailWas = null;
+const mailOnInbox = {
+    prep: async (page) => {
+        const b = await F.api(page, "bots.get", F.FX.mail);
+        mailWas = { workspaceId: b.workspaceId, schedules: b.schedules || [] };
+        await F.api(page, "bots.save", {
+            id: F.FX.mail,
+            workspaceId: F.FX.inbox,
+            schedules: [
+                { cron: "0 8 * * 1-5", prompt: "Sum up my unread mail." },
+            ],
+        });
+    },
+    undo: async (page) => {
+        if (!mailWas) return;
+        await F.api(page, "bots.save", { id: F.FX.mail, ...mailWas });
+        mailWas = null;
+    },
+};
 // A just-downloaded team (the Setup boards' state A): Triage's ticket source
 // is Jira · DASH, and Jira isn't connected. Put back after the picture.
 let triageWas = null;
@@ -215,29 +267,28 @@ const STATES = [
     {
         story: "WorkflowHowItRuns",
         ticket: "DASH-337",
-        go: screen("workflow"),
+        go: seq(screen("workflow"), nothingPicked),
         note: "Nothing picked in the line: How it runs (mark 57).",
     },
     {
         story: "SetupReady",
         ticket: "DASH-337",
-        go: seq(screen("workflow"), pickStart, opt("Setup", openSetup)),
-        note: "The fixture's Code Factory as it is: the story has every row ✓.",
+        ...pausedTeam,
+        go: seq(screen("workflow"), opt("Setup", openSetup)),
     },
     {
         story: "SetupJustDownloaded",
         ticket: "DASH-337",
-        ...brokenTriage,
-        go: seq(screen("workflow"), pickStart, opt("Setup", openSetup)),
-        note: "The story's team was just downloaded (4 to fix); the fixture's setup is compared as it is (nothing is changed to break it).",
+        ...both(pausedTeam, brokenTriage),
+        go: seq(screen("workflow"), opt("Setup", openSetup)),
+        note: "A just-downloaded team: Triage's ticket source is Jira · DASH and Jira isn't connected (prep).",
     },
     {
         story: "SetupConnectJira",
         ticket: "DASH-337",
-        ...brokenTriage,
+        ...both(pausedTeam, brokenTriage),
         go: seq(
             screen("workflow"),
-            pickStart,
             opt("Setup", openSetup),
             opt("a failing row's Connect", (p) =>
                 S.click(
@@ -248,14 +299,13 @@ const STATES = [
                 )
             )
         ),
-        note: "Setup › Connect opens Settings › Providers & tools at that service; on the fixture only if a row fails.",
+        note: "Setup › Triage › Jira › Connect opens Settings › Providers & tools at Jira's setup.",
     },
     {
         story: "DryRunWindow",
         ticket: "DASH-337",
         go: seq(
             screen("workflow"),
-            pickStart,
             opt("Dry run", (p) =>
                 S.click(p.locator('[data-testid="workflow-dry-run"]'))
             )
@@ -265,22 +315,21 @@ const STATES = [
     {
         story: "WorkflowCantTakeWork",
         ticket: "DASH-337",
-        ...brokenTriage,
-        go: seq(screen("workflow"), pickStart),
-        note: "The banner and Resume's Fix setup first show only while the setup fails; the fixture's setup is compared as it is.",
+        ...both(pausedTeam, brokenTriage),
+        go: screen("workflow"),
     },
     // ---- The simple task: a new dashboard's first workflow
     {
         story: "EmptyWorkflow",
         ticket: "DASH-337",
-        go: seq((p) => F.openWorkflow(p, INBOX), pickStart),
+        go: (p) => F.openWorkflow(p, INBOX),
     },
     {
         story: "NewBotStep",
         ticket: "DASH-337",
         go: seq(
             (p) => F.openWorkflow(p, INBOX),
-            opt("Add a step at the end", clickButton("Add a step at the end")),
+            opt("Add the first step", clickButton("Add the first step")),
             opt("A bot does work", (p) =>
                 S.click(p.getByRole("menuitem", { name: "A bot does work" }))
             )
@@ -290,18 +339,19 @@ const STATES = [
         story: "NewBot",
         ticket: "DASH-337",
         go: screen("addbot/Name and SOUL.md"),
-        note: "The story makes the bot from the new step; the app's New bot window (team bar + Add bot) is compared.",
+        note: "The New bot window (the command bar's Add a bot to Code Factory): the story's comes from Inbox summary's new step, which opens Create (mark 66).",
     },
     {
         story: "SimpleTaskDone",
         ticket: "DASH-337",
+        ...mailOnInbox,
         go: seq(
             (p) => F.openWorkflow(p, INBOX),
             opt("the workflow's end", (p) =>
-                S.click(p.locator('[data-testid="workflow-end"]'))
+                F.pickRow(p.locator('[data-testid="workflow-end"]'))
             )
         ),
-        note: "The fixture's Inbox summary has no steps yet, so its workflow is empty.",
+        note: "Mail summarizer put on Inbox summary as step 1 at 08:00 (prep), as Create bot leaves it.",
     },
     // ---- 5. Jobs
     {

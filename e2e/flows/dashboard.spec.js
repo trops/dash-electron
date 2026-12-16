@@ -449,9 +449,9 @@ test("DV22 Gallery › Bots › Add <bot> puts it on this team", async ({
     await add.click();
     await until(
         async () =>
-            (
-                await F.api(page, "bots.list")
-            ).some((b) => b.name === label && String(b.workspaceId) === FX.cf),
+            (await F.api(page, "bots.list")).some(
+                (b) => b.name === label && String(b.workspaceId) === FX.cf
+            ),
         `${label} on Code Factory's team`
     );
 });

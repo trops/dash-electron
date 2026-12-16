@@ -43,6 +43,15 @@ const TITLE = "Screens/Screen map";
 const BLOCKING = JSON.parse(
     fs.readFileSync(path.join(DIR, "stories.blocking.json"), "utf8")
 );
+// Tickets compared on the screen's own region (DASH-337): the app shell
+// (the left sidebar, the floating lead launcher) and the boards' lead dock
+// (the right rail) are DASH-330's, which hasn't merged. For these tickets
+// the app runs as wide as the board's screen plus its sidebar, and only
+// what's right of the sidebar (moved left by its width) is compared with
+// what's left of the board's dock. Drop a ticket once DASH-330 merges.
+const SCREEN_ONLY = JSON.parse(
+    fs.readFileSync(path.join(DIR, "stories.screen-only.json"), "utf8")
+);
 const APPROVED = fs
     .readFileSync(path.join(DIR, "stories.approved.txt"), "utf8")
     .split("\n")
@@ -110,8 +119,13 @@ async function renderStory(browser, base, id) {
     await p.waitForTimeout(1500);
     const inv = await p.evaluate(INVENTORY);
     const png = await p.screenshot();
+    // The board's lead dock (Frame.js LeadDock): where its screen ends.
+    const dockX = await p.evaluate(() => {
+        const d = document.querySelector('[aria-label="Team lead"]');
+        return d ? Math.round(d.getBoundingClientRect().left) : null;
+    });
     await p.close();
-    return { inv, png };
+    return { inv, png, dockX };
 }
 
 const tickets = [...new Set(STATES.map((s) => s.ticket))].filter(
@@ -186,6 +200,25 @@ for (const ticket of tickets) {
                 id || "a story id"
             );
             const story = await renderStory(browser, base, id);
+            // DASH-330's shell isn't merged: compare the screen's own region.
+            let shell = null;
+            if (SCREEN_ONLY.includes(ticket)) {
+                const width = story.dockX || VIEW.width;
+                const left = await page.evaluate(() => {
+                    const s = document.querySelector(
+                        'input[type="search"], [role="searchbox"]'
+                    );
+                    const a = s && s.closest("aside, [role=complementary]");
+                    return a ? Math.round(a.getBoundingClientRect().right) : 0;
+                });
+                await page
+                    .setViewportSize({
+                        width: left + width,
+                        height: VIEW.height,
+                    })
+                    .catch(() => {});
+                shell = { left, width, skip: [] };
+            }
 
             const skipped = [];
             let appErr = null;
@@ -194,11 +227,58 @@ for (const ticket of tickets) {
                 await F.reload(page);
                 await st.go(page, skipped);
                 await page.waitForTimeout(600);
+                if (shell) {
+                    // The floating lead launcher is the shell's (DASH-330).
+                    shell.skip = await page.evaluate(() =>
+                        [
+                            ...document.querySelectorAll(
+                                '[data-testid="planner-launcher"]'
+                            ),
+                        ].map((e) => {
+                            const r = e.getBoundingClientRect();
+                            return { x: r.x, y: r.y, w: r.width, h: r.height };
+                        })
+                    );
+                }
             } catch (e) {
                 appErr = String(e.message).split("\n")[0];
             }
-            const appInv = await page.evaluate(INVENTORY);
-            const appPng = await page.screenshot();
+            let appInv = await page.evaluate(INVENTORY);
+            let appPng = await page.screenshot();
+            if (shell) {
+                // The screen's own region: the sidebar and the launcher
+                // left out, the rest moved left by the sidebar's width.
+                const left = shell.left;
+                const keep = (it) =>
+                    it.x + it.w / 2 >= left &&
+                    !shell.skip.some(
+                        (r) =>
+                            it.x + it.w / 2 >= r.x &&
+                            it.x + it.w / 2 <= r.x + r.w &&
+                            it.y + it.h / 2 >= r.y &&
+                            it.y + it.h / 2 <= r.y + r.h
+                    );
+                const shift = (it) => ({ ...it, x: it.x - left });
+                appInv = {
+                    ...appInv,
+                    controls: appInv.controls.filter(keep).map(shift),
+                    texts: appInv.texts.filter(keep).map(shift),
+                };
+                appPng = await page.screenshot({
+                    clip: {
+                        x: left,
+                        y: 0,
+                        width: shell.width,
+                        height: VIEW.height,
+                    },
+                });
+                const inDock = (it) => it.x + it.w / 2 >= shell.width;
+                story.inv = {
+                    ...story.inv,
+                    controls: story.inv.controls.filter((m) => !inDock(m)),
+                    texts: story.inv.texts.filter((m) => !inDock(m)),
+                };
+            }
             if (st.undo) await st.undo(page).catch(() => {});
 
             const { rows, regions } = compare(

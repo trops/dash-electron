@@ -19,7 +19,7 @@ async function open(page) {
         await page
             .getByRole("menuitem", { name: "A bot does work", exact: true })
             .click();
-        await page.getByRole("button", { name: "make a new one" }).click();
+        await F.makeNewBot(page);
         // DASH-337: it opens the Create window; its blank bot is the form.
         if (F.core.has("create-window"))
             await F.createWindow(page)
@@ -92,9 +92,9 @@ test("AB4 Test, then Create bot", async ({ app }) => {
     let b;
     await until(
         async () =>
-            (b = (
-                await F.api(page, "bots.list")
-            ).find((x) => x.name === "Flow Bot")),
+            (b = (await F.api(page, "bots.list")).find(
+                (x) => x.name === "Flow Bot"
+            )),
         "the bot is saved"
     );
     const full = await F.bot(page, b.id);
@@ -125,7 +125,9 @@ test("AB4 Test, then Create bot", async ({ app }) => {
 test("AB5 Show its results on the dashboard", async ({ app: { page } }) => {
     await open(page);
     await expect(
-        modal(page).getByRole("checkbox", { name: /^Show its results on/ })
+        modal(page).getByRole("checkbox", {
+            name: /^Show (its )?results on/,
+        })
     ).toBeChecked();
     await fillAndTest(page, "Flow Bot");
     await modal(page).getByRole("button", { name: "Create bot" }).click();

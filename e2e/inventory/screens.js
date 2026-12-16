@@ -148,7 +148,15 @@ const SCREENS = [
         name: "workflow/start",
         go: async (p) => {
             await F.openWorkflow(p);
-            await click(p.locator('[data-testid="workflow-start"]'));
+            await F.pickRow(p.locator('[data-testid="workflow-start"]'));
+        },
+    },
+    // Nothing picked: How it runs (DASH-337 opens on the start).
+    {
+        name: "workflow/how-it-runs",
+        go: async (p) => {
+            await F.openWorkflow(p);
+            await F.nothingPicked(p);
         },
     },
     {

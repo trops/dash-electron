@@ -13,11 +13,14 @@
  *   Factory has one empty cell; the fourth holds the five built-in Dash
  *   widgets; Inbox summary holds one Bot results widget, "Unread email
  *   summary", showing Mail summarizer.
- * - Code Factory's team, 6 bots: Planner (the lead), Triage, Coder,
- *   Reviewer, Plan Reviewer, Tester. The workflow "Fix DASH bugs":
+ * - Code Factory's team, 7 bots, as the DASH-326 boards draw it (DASH-337,
+ *   fix #33: you talk only to the team lead, and Planner is a step bot):
+ *   Code Factory lead (the lead, not a step), Triage, Planner, Coder,
+ *   Reviewer, Plan Reviewer, Tester. The workflow "Fix DASH bugs", 9 steps:
  *     Triage · check "Ticket has a size and a label" · Planner ·
- *     stop "You approve the plan" · Coder · check "Lint passes"
- *   Reviewer, Plan Reviewer and Tester are on the team, off the line.
+ *     stop "You approve the plan" · Coder · check "Lint passes" ·
+ *     Reviewer · check "Review approved" · stop "You approve opening the PR"
+ *   Plan Reviewer and Tester are on the team, off the line.
  * - The schedule "weekdays 09:00" on Triage, which is paused with
  *   "while paused: drop" (Tester too), so nothing ever runs on its own.
  * - Team settings: a work folder inside the user-data dir, approve plans,
@@ -32,8 +35,9 @@
  * stories have them:
  * - Bots, all paused ("while paused: drop"), no triggers, no schedules:
  *   Catalog checker (Algolia merchandising, skill catalog-rules, tools
- *   Algolia), Mail summarizer (Inbox summary, skill summaries, tools
- *   Gmail (Claude), read-only), Docs helper (on no dashboard, skill
+ *   Algolia), Mail summarizer (on no dashboard yet: Inbox summary's
+ *   workflow starts empty, as the boards' new dashboard; skill summaries,
+ *   tools Gmail (Claude), read-only), Docs helper (on no dashboard, skill
  *   release-notes, tools trops); Inbox summary's lead (made like the
  *   others), and its team's workflow name "Inbox summary".
  * - Skills catalog-rules and merch-playbook (12 in all).
@@ -82,6 +86,7 @@ const FX = {
     probe: String(DASH.probe.id),
     algolia: String(DASH.algolia.id),
     widgets: String(DASH.widgets.id),
+    cfLead: "bot_fx_cf_lead",
     planner: "bot_fx_cf_planner",
     triage: "bot_fx_cf_triage",
     coder: "bot_fx_cf_coder",
@@ -309,13 +314,24 @@ function bots(workRoot) {
         out[id] = { ...BASE_BOT, ...def, id };
     };
     const ws = (d) => String(d.id);
-    bot(FX.planner, {
-        name: "Planner",
+    // The lead you talk to (Frame.js CODE_TEAM "Code Factory lead"): not a
+    // step of the workflow.
+    bot(FX.cfLead, {
+        name: "Code Factory lead",
         role: "lead",
         namedFor: "Code Factory",
         ref: "local/code-factory-lead",
         workspaceId: ws(DASH.cf),
+        createdAt: T(61),
+    });
+    bot(FX.planner, {
+        name: "Planner",
+        ref: "local/planner",
+        workspaceId: ws(DASH.cf),
         createdAt: T(60),
+        instructions:
+            "Plan the change from Triage's handoff: which files, which tests. Never change any file." +
+            NOTE,
         subscriptions: [after(FX.triage, "Triage")],
         checks: checksOf({
             id: "step_c1",
@@ -352,9 +368,7 @@ function bots(workRoot) {
         instructions:
             "Make the planned change in the job's workspace, with tests." +
             NOTE,
-        subscriptions: [
-            after(FX.planner, "Planner", "local/code-factory-lead"),
-        ],
+        subscriptions: [after(FX.planner, "Planner", "local/planner")],
         checks: checksOf({
             id: "step_c1",
             kind: "check",
@@ -375,6 +389,25 @@ function bots(workRoot) {
         instructions:
             "Review the Coder's change: approve it or send it back with a fix list." +
             NOTE,
+        subscriptions: [after(FX.coder, "Coder")],
+        checks: checksOf(
+            {
+                id: "step_c1",
+                kind: "check",
+                name: "Review approved",
+                check: {
+                    kind: "rules",
+                    rules: [
+                        { type: "required", field: "input.answer", on: true },
+                    ],
+                },
+            },
+            {
+                id: "step_c2",
+                kind: "you",
+                name: "You approve opening the PR",
+            }
+        ),
     });
     bot(FX.planreviewer, {
         name: "Plan Reviewer",
@@ -416,7 +449,8 @@ function bots(workRoot) {
     bot(FX.mail, {
         name: "Mail summarizer",
         ref: "local/mail-summarizer",
-        workspaceId: ws(DASH.inbox),
+        // Not on a dashboard yet: Inbox summary's workflow is empty.
+        workspaceId: null,
         createdAt: T(47),
         instructions:
             "# Mail summarizer\n\nReads my unread email and writes a short summary:\none line per message that needs me, then a count of the rest." +
@@ -1222,8 +1256,8 @@ function jobs(workRoot) {
         id: `job_fxcf${n}`,
         number: n,
         workspaceId: CF,
-        leadId: FX.planner,
-        leadName: "Planner",
+        leadId: FX.cfLead,
+        leadName: "Code Factory lead",
         title,
         request: title,
         startedBy: { kind: "trigger", label: "Triage" },
@@ -1453,8 +1487,8 @@ function seedFixture(ud, opts = {}) {
         build: null,
         conversation: {
             recipient: {
-                botId: FX.planner,
-                leadName: "Planner",
+                botId: FX.cfLead,
+                leadName: "Code Factory lead",
                 dashboardId: FX.cf,
                 dashboardName: "Code Factory",
                 dashboardLabel: "Code Factory",
@@ -1465,14 +1499,14 @@ function seedFixture(ud, opts = {}) {
             messages: [
                 {
                     who: "lead",
-                    by: "Planner",
+                    by: "Code Factory lead",
                     text: "Morning. DASH-251 came in overnight.",
                     meta: "fixture · no model ran",
                 },
                 { who: "you", text: "What's left on DASH-264?" },
                 {
                     who: "lead",
-                    by: "Planner",
+                    by: "Code Factory lead",
                     text: "Nothing started yet.",
                     meta: "fixture · no model ran",
                 },
