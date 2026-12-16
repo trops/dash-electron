@@ -135,7 +135,12 @@ test.beforeAll(async () => {
         );
     ids = storyIds();
     ({ server, base } = await serve(STORIES_DIR));
-    browser = await chromium.launch();
+    // Headless Chromium hides scrollbars (--hide-scrollbars); the app's
+    // window shows them, and a page that scrolls is narrower by one. Show
+    // them in the stories too, so both lay out alike.
+    browser = await chromium.launch({
+        ignoreDefaultArgs: ["--hide-scrollbars"],
+    });
     fs.mkdirSync(OUT, { recursive: true });
 });
 
