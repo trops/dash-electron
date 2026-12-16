@@ -26,6 +26,7 @@ const F = require("../flows/_flows");
 const {
     saveProviderNow,
     deleteProviderNow,
+    PROVIDERS,
 } = require("../helpers/seed-fixture");
 const S = require("../inventory/screens");
 
@@ -87,6 +88,9 @@ const busyJobs = {
         );
         const t = F.FX.triage;
         const toPlanner = [t, `${t}:step_c1`];
+        // The handoff check would fail the fake CLI's plain answer before
+        // Planner's stop: off while this job reaches the stop, then back on.
+        await F.api(page, "bots.setUsesHandoffs", F.FX.cf, false);
         await F.api(page, "bots.dryRun", F.FX.cf, {
             skip: toPlanner,
             input: { kind: "text", text: "DASH-12" },
@@ -99,12 +103,20 @@ const busyJobs = {
             "a job waiting on you",
             20000
         ).catch(() => {});
+        await F.api(page, "bots.setUsesHandoffs", F.FX.cf, true);
         const p = F.FX.planner;
         await F.api(page, "bots.dryRun", F.FX.cf, {
             skip: [...toPlanner, p, `${p}:step_c1`],
             input: { kind: "text", text: `DASH-13 ${HOLD}` },
         });
         await page.waitForTimeout(1500);
+        // The dry runs keep their answers for the window's next time: put
+        // back the boards' (every step on, Ticket DASH-12). Its job stops at
+        // once (Triage is paused).
+        await F.api(page, "bots.dryRun", F.FX.cf, {
+            skip: [],
+            input: { kind: "ticket", text: "DASH-12" },
+        });
         // In the CI log: where the two jobs stand.
         const jobs = (await F.api(page, "bots.listJobs", F.FX.cf)) || [];
         console.log(
@@ -246,6 +258,17 @@ const slack = {
             mcpServers: (b.mcpServers || []).filter((n) => n !== "Slack"),
         });
         await deleteProviderNow(page, "Slack");
+    },
+};
+// Just downloaded: Jira isn't connected in this Dash (the seeded databake
+// provider removed; put back after), so Setup's Jira rows say Connect.
+const noJira = {
+    prep: async (page) => {
+        await deleteProviderNow(page, "databake");
+    },
+    undo: async (page) => {
+        const p = PROVIDERS.find((x) => x.name === "databake");
+        if (p) await saveProviderNow(page, p);
     },
 };
 // The boards' ready team: Triage's ticket source is Jira · DASH, through
@@ -472,14 +495,14 @@ const STATES = [
     {
         story: "SetupJustDownloaded",
         ticket: "DASH-337",
-        ...both(pausedTeam, brokenTriage, slack, githubSteps),
+        ...both(pausedTeam, brokenTriage, slack, githubSteps, noJira),
         go: seq(screen("workflow"), opt("Setup", openSetup)),
         note: "A just-downloaded team: Triage's ticket source is Jira · DASH and Jira isn't connected (prep).",
     },
     {
         story: "SetupConnectJira",
         ticket: "DASH-337",
-        ...both(pausedTeam, brokenTriage, slack, githubSteps),
+        ...both(pausedTeam, brokenTriage, slack, githubSteps, noJira),
         go: seq(
             screen("workflow"),
             opt("Setup", openSetup),
@@ -509,7 +532,7 @@ const STATES = [
     {
         story: "WorkflowCantTakeWork",
         ticket: "DASH-337",
-        ...both(pausedTeam, brokenTriage),
+        ...both(pausedTeam, brokenTriage, noJira),
         go: screen("workflow"),
     },
     // ---- The simple task: a new dashboard's first workflow

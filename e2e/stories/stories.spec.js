@@ -267,7 +267,8 @@ for (const ticket of tickets) {
             const story = await renderStory(browser, base, id);
             // DASH-330's shell isn't merged: compare the screen's own region.
             const shell = SCREEN_ONLY.includes(ticket)
-                ? { width: story.dockX || VIEW.width }
+                ? // The boards' dock is 48 px; under an overlay it may not be found.
+                  { width: story.dockX || VIEW.width - 48 }
                 : null;
             if (shell)
                 await page
