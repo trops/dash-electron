@@ -12,6 +12,10 @@
  * appends one JSON line (the prompt it got) to FAKE_CLAUDE_LOG when set,
  * so a test can assert that a button really started a run.
  *
+ * FAKE_CLAUDE_SCRIPT (a file path): a JSON list of { match, answer }; the
+ * first whose regular expression `match` is in the prompt gives the answer
+ * (a flow test's bots answer differently on a second try).
+ *
  * FAKE_CLAUDE_HOLD (a file path): while that file exists and its text is in
  * the prompt, the run waits before answering, so a test can keep a job
  * running (the story check's "1 running"). Removing the file lets it end.
@@ -23,6 +27,20 @@ const args = process.argv.slice(2);
 if (args.includes("--version") || args.includes("-v")) {
     process.stdout.write("2.1.999 (Claude Code)\n");
     process.exit(0);
+}
+
+function scripted(prompt) {
+    const file = process.env.FAKE_CLAUDE_SCRIPT;
+    if (!file) return null;
+    try {
+        const rules = JSON.parse(fs.readFileSync(file, "utf8"));
+        const hit = (Array.isArray(rules) ? rules : []).find(
+            (r) => r && r.match && new RegExp(r.match).test(String(prompt))
+        );
+        return hit ? String(hit.answer) : null;
+    } catch (_e) {
+        return null;
+    }
 }
 
 const ANSWER =
@@ -71,6 +89,7 @@ function answer(prompt) {
         return;
     }
     log({ prompt: String(prompt).slice(0, 2000), args });
+    const said = scripted(prompt) || ANSWER;
     out({
         type: "system",
         subtype: "init",
@@ -91,7 +110,7 @@ function answer(prompt) {
             type: "message",
             role: "assistant",
             model: "fake-model",
-            content: [{ type: "text", text: ANSWER }],
+            content: [{ type: "text", text: said }],
             stop_reason: "end_turn",
             stop_sequence: null,
             usage: { input_tokens: 1, output_tokens: 1 },
@@ -102,7 +121,7 @@ function answer(prompt) {
         subtype: "success",
         is_error: false,
         session_id: SESSION,
-        result: ANSWER,
+        result: said,
         num_turns: 1,
         duration_ms: 1,
         duration_api_ms: 1,

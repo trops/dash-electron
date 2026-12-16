@@ -124,7 +124,15 @@ const busyJobs = {
             JSON.stringify(
                 jobs
                     .filter((j) => j.test || /Dry run/.test(j.title || ""))
-                    .map((j) => [j.number, j.status, j.queued || false])
+                    .map((j) => [
+                        j.number,
+                        j.status,
+                        j.queued || false,
+                        (j.steps || []).map(
+                            (st) =>
+                                `${st.botName}:${st.status}:${st.summary || ""}`
+                        ),
+                    ])
             )
         );
     },

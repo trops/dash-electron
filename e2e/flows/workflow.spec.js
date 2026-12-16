@@ -597,6 +597,170 @@ test("C3b Check step: Send back to another bot (DASH-337)", async ({
     expect(t2, "the row sends back to Planner").toMatch(/\u21ba Planner/);
 });
 
+// ---- A check's Send back, end to end (DASH-337, CHK-006) -----------------------------
+// On Probe (just its lead): Writer, then Checker (hands on from Writer).
+// Checker's check "No FAIL" sends its failures back to Writer. The fake CLI
+// answers by script: Writer "draft", Checker "FAIL" on a draft; Writer,
+// given the failure, "FIXED"; Checker on FIXED "ok" (or FAIL every time).
+async function sendBackTeam(app, rules) {
+    const { page } = app;
+    require("fs").writeFileSync(
+        require("path").join(app.ud, "fake-claude.script.json"),
+        JSON.stringify(rules)
+    );
+    await F.api(page, "bots.setUsesHandoffs", FX.probe, false);
+    const writer = await F.api(page, "bots.save", {
+        name: "SB Writer",
+        instructions: "Write the note you are asked for.",
+        workspaceId: FX.probe,
+    });
+    const ref = writer.ref || "local/sb-writer";
+    const checker = await F.api(page, "bots.save", {
+        name: "SB Checker",
+        instructions: "Read the note and say what you think.",
+        workspaceId: FX.probe,
+        subscriptions: [
+            {
+                eventType: `bot:${ref}[${writer.id}].completed`,
+                source: {
+                    kind: "bot",
+                    ref,
+                    instanceId: writer.id,
+                    event: "completed",
+                },
+                label: "SB Writer › Completed",
+            },
+        ],
+        checks: {
+            steps: [
+                {
+                    id: "step_c1",
+                    kind: "check",
+                    name: "No FAIL",
+                    backTo: writer.id,
+                    check: {
+                        kind: "rules",
+                        rules: [
+                            {
+                                type: "banned",
+                                field: "input.answer",
+                                words: ["FAIL"],
+                            },
+                        ],
+                    },
+                },
+            ],
+            onFail: "retry",
+            maxTries: 3,
+            handsOn: "answer",
+        },
+    });
+    return { writer, checker };
+}
+// The job Writer's first run made, with its steps in order.
+async function jobOf(page, writer) {
+    const jobs = (await F.api(page, "bots.listJobs", FX.probe)) || [];
+    return (
+        jobs.find((j) =>
+            (j.steps || []).some((st) => st.botId === writer.id)
+        ) || null
+    );
+}
+const botSteps = (job, ids) =>
+    (job.steps || []).filter((st) => ids.includes(st.botId));
+
+test("SB1 Send back: a failed check sends the work back to its bot in the same job; it passes the second time", async ({
+    app,
+}) => {
+    F.core.need("new-step-panel", "a check's Send back (DASH-337, CHK-006)");
+    const { page } = app;
+    const { writer, checker } = await sendBackTeam(app, [
+        { match: "Didn't pass", answer: "FIXED" },
+        { match: "FIXED", answer: "ok" },
+        { match: "draft", answer: "FAIL" },
+        { match: ".", answer: "draft" },
+    ]);
+    await F.api(page, "bots.run", writer.id, "Write a short note.");
+    let job = null;
+    await until(
+        async () => {
+            job = await jobOf(page, writer);
+            const steps = job ? botSteps(job, [writer.id, checker.id]) : [];
+            return steps.length >= 4;
+        },
+        "the job: Writer, Checker, Writer again, Checker again",
+        60000
+    );
+    const ids = [writer.id, checker.id];
+    const order = botSteps(job, ids).map((st) => st.botId);
+    expect(order.slice(0, 4), "the step order").toEqual([
+        writer.id,
+        checker.id,
+        writer.id,
+        checker.id,
+    ]);
+    // One job throughout: every step is on it, and it didn't end at the fail.
+    const jobs = (await F.api(page, "bots.listJobs", FX.probe)) || [];
+    const withWriter = jobs.filter((j) =>
+        (j.steps || []).some((st) => ids.includes(st.botId))
+    );
+    expect(
+        withWriter.map((j) => j.id),
+        "the same job id"
+    ).toEqual([job.id]);
+    // Writer's second run was given the failure.
+    const writerPrompts = app
+        .runs()
+        .map((r) => r.prompt)
+        .filter((p) => /Didn't pass/.test(p));
+    expect(writerPrompts.length, "the failure as its input").toBe(1);
+    // It passed the second time: the job ends done.
+    await until(
+        async () => ((await jobOf(page, writer)) || {}).status === "done",
+        "the job done",
+        30000
+    );
+    // One send back.
+    expect(
+        order.filter((id, i) => id === writer.id && i > 0).length,
+        "sent back once"
+    ).toBe(1);
+});
+
+test("SB2 Send back stops after 3: then the failure stays a failure", async ({
+    app,
+}) => {
+    F.core.need("new-step-panel", "a check's Send back (DASH-337, CHK-006)");
+    const { page } = app;
+    const { writer, checker } = await sendBackTeam(app, [
+        { match: "Read the note|SB Checker|note", answer: "FAIL" },
+        { match: ".", answer: "draft" },
+    ]);
+    // Checker's prompt always gets FAIL; Writer's (with or without the
+    // failure) gets "draft" only when nothing else matches, so script the
+    // two by who is asked: Writer's prompt is the request or a failure.
+    require("fs").writeFileSync(
+        require("path").join(app.ud, "fake-claude.script.json"),
+        JSON.stringify([
+            { match: "Write a short note|Didn't pass", answer: "draft" },
+            { match: ".", answer: "FAIL" },
+        ])
+    );
+    await F.api(page, "bots.run", writer.id, "Write a short note.");
+    const ids = [writer.id, checker.id];
+    let job = null;
+    await until(
+        async () => {
+            job = await jobOf(page, writer);
+            return !!job && ["failed", "stopped"].includes(job.status);
+        },
+        "the job fails in the end",
+        120000
+    );
+    const writes = botSteps(job, ids).filter((st) => st.botId === writer.id);
+    expect(writes.length, "Writer ran once, then 3 sends back").toBe(4);
+});
+
 test("C4 Click a stop step: it opens and can be renamed", async ({
     app: { page },
 }) => {
