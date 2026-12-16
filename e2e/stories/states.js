@@ -217,6 +217,124 @@ const storyChecks = {
         adoptedWas = [];
     },
 };
+// The boards' registry check package (came with Release notes), stubbed
+// as an installed package: its files in <userData>/check-packages, and the
+// library's "came" note. Removed after.
+let regDir = null;
+const REG_ID = "@registry/changelog-has-an-entry";
+const userDataOf = (electronApp) =>
+    electronApp.evaluate(({ app }) => app.getPath("userData"));
+const registryPackage = {
+    prep: async (page, { electronApp }) => {
+        const fs = require("fs");
+        const path = require("path");
+        const ud = await userDataOf(electronApp);
+        regDir = path.join(
+            ud,
+            "check-packages",
+            "registry",
+            "changelog-has-an-entry"
+        );
+        fs.mkdirSync(regDir, { recursive: true });
+        fs.writeFileSync(
+            path.join(regDir, "check.json"),
+            JSON.stringify({
+                name: "changelog-has-an-entry",
+                description:
+                    "CHANGELOG.md has a section for the version being released.",
+                version: "1.2.0",
+                author: "trops",
+                kind: "file",
+                run: "check.sh",
+                inputs: [
+                    {
+                        name: "version",
+                        label: "Which version",
+                        type: "text",
+                        default: "the handoff's version",
+                    },
+                ],
+            })
+        );
+        fs.writeFileSync(
+            path.join(regDir, "check.sh"),
+            "#!/usr/bin/env bash\nexit 0\n"
+        );
+        fs.writeFileSync(
+            path.join(regDir, "source.json"),
+            JSON.stringify({
+                from: "registry",
+                version: "1.2.0",
+                installedAt: "2026-12-14T12:00:00.000Z",
+            })
+        );
+        const lib = path.join(ud, "check-library.json");
+        let data = { checks: [], adopted: false, came: {} };
+        try {
+            data = JSON.parse(fs.readFileSync(lib, "utf8"));
+        } catch (_e) {
+            // The library opens with its first list.
+        }
+        data.came = {
+            ...(data.came || {}),
+            [REG_ID]: {
+                workflow: "Release notes",
+                from: "registry",
+                at: "2026-12-14T12:00:00.000Z",
+            },
+        };
+        fs.writeFileSync(lib, JSON.stringify(data, null, 2));
+    },
+    undo: async (page, { electronApp }) => {
+        const fs = require("fs");
+        const path = require("path");
+        if (regDir) fs.rmSync(regDir, { recursive: true, force: true });
+        regDir = null;
+        const lib = path.join(
+            await userDataOf(electronApp),
+            "check-library.json"
+        );
+        try {
+            const data = JSON.parse(fs.readFileSync(lib, "utf8"));
+            if (data.came) delete data.came[REG_ID];
+            fs.writeFileSync(lib, JSON.stringify(data, null, 2));
+        } catch (_e) {
+            // Nothing to put back.
+        }
+    },
+};
+// Describe it, sent (the fake CLI's Dash Lead answers with a canned
+// check), as Here's what it will run shows it; then saved.
+const inCreate = (page) => page.locator('[data-testid="create-window"]');
+const describeSent = async (page) => {
+    await S.click(
+        inCreate(page).getByRole("button", {
+            name: "The plan lists the files it will change, each with a test",
+        })
+    );
+    await page
+        .locator('[data-testid="check-will-run"]')
+        .waitFor({ timeout: 60000 });
+};
+const describeSaved = async (page) => {
+    await describeSent(page);
+    await S.click(inCreate(page).getByRole("button", { name: "Save check" }));
+    await page
+        .getByText("Plan lists files and their tests is saved")
+        .waitFor({ timeout: 15000 });
+};
+// The check Save check made, removed after.
+const forgetMade = {
+    undo: async (page) => {
+        const all = (await F.api(page, "checkLibrary.list")) || [];
+        for (const c of all)
+            if (
+                c.source === "yours" &&
+                c.name === "Plan lists files and their tests"
+            )
+                await F.api(page, "checkLibrary.remove", c.id).catch(() => {});
+    },
+};
 // No checks of yours (the empty board): the adopted ones are set aside
 // (their steps keep the checks they run) and put back after.
 let setAside = [];
@@ -461,7 +579,7 @@ const STATES = [
     {
         story: "SettingsWorkflowChecks",
         ticket: "DASH-350",
-        ...storyChecks,
+        ...both(storyChecks, registryPackage),
         go: seq(
             screen("settings/Workflow checks"),
             opt(
@@ -481,20 +599,18 @@ const STATES = [
     {
         story: "SettingsWorkflowCheckPackage",
         ticket: "DASH-350",
-        ...storyChecks,
+        ...both(storyChecks, registryPackage),
         go: seq(
             screen("settings/Workflow checks"),
-            opt(
-                "Only the planned files changed",
-                clickText("Only the planned files changed")
-            )
+            opt("Changelog has an entry", clickText("Changelog has an entry"))
         ),
-        note: "The board's @registry/release-checks isn't installed on the fixture (no registry): a @trops/dash-check check is compared.",
+        note: "The board's registry package is stubbed by prep as installed, came with Release notes.",
     },
+
     {
         story: "SettingsWorkflowChecksFromRegistry",
         ticket: "DASH-350",
-        ...storyChecks,
+        ...both(storyChecks, registryPackage),
         go: seq(
             screen("settings/Workflow checks"),
             opt(
@@ -502,8 +618,9 @@ const STATES = [
                 clickText("Release notes mention every PR")
             )
         ),
-        note: "Release notes mention every PR is saved by prep as having come with Release notes.",
+        note: "Release notes mention every PR is saved by prep as having come with Release notes; its registry package is stubbed as installed.",
     },
+
     { story: "CreateCheck", ticket: "DASH-350", go: makeCheck(null) },
     {
         story: "CreateCheckDescribe",
@@ -528,15 +645,24 @@ const STATES = [
     {
         story: "CreateCheckReview",
         ticket: "DASH-350",
-        go: makeCheck("Describe it"),
-        note: "Here's what it will run follows a description sent to the Dash Lead; nothing is sent here, so Describe it is compared.",
+        go: seq(
+            makeCheck("Describe it"),
+            opt("an example, sent", describeSent)
+        ),
+        note: "The example is sent to the Dash Lead, which runs on the fake CLI (a canned check).",
     },
+
     {
         story: "CreateCheckSaved",
         ticket: "DASH-350",
-        go: makeCheck("Describe it"),
-        note: "The saved screen follows Save check; nothing is saved here, so Describe it is compared.",
+        ...forgetMade,
+        go: seq(
+            makeCheck("Describe it"),
+            opt("sent, then Save check", describeSaved)
+        ),
+        note: "Sent to the Dash Lead (fake CLI), then Save check; the saved check is removed after.",
     },
+
     {
         story: "WorkflowNewCheck",
         ticket: "DASH-350",

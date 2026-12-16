@@ -403,3 +403,44 @@ test("CK13 A check from the registry: the way lists check packages with Install"
         win(page).getByText(/No check packages match|Looking…/)
     ).toBeVisible();
 });
+
+// ---- Keep going and Is one of (the boards' If it fails and Matches) --------
+test("CK14 If it fails › Keep going: saved on the step, the line says so", async ({
+    app: { page },
+}) => {
+    await F.openWorkflow(page);
+    await page
+        .locator('[data-testid="workflow-step"]')
+        .filter({ hasText: "Lint passes" })
+        .first()
+        .click();
+    const panel = page.locator('[data-testid="workflow-check-step"]');
+    await expect(panel).toBeVisible();
+    await panel.getByRole("radio", { name: "Keep going" }).click();
+    await until(
+        async () =>
+            F.checkSteps(await F.bot(page, FX.coder))[0].onFail === "keep",
+        "Keep going saved on Coder's check"
+    );
+    await expect(
+        page
+            .locator('[data-testid="workflow-step"]')
+            .filter({ hasText: "Lint passes" })
+            .first()
+    ).toContainText("keep going");
+});
+
+test("CK15 Write it yourself starts with the board's rules: Matches is one of S, M, L", async ({
+    app: { page },
+}) => {
+    await newFromSettings(page);
+    await way(page, "Write it yourself");
+    await expect(
+        win(page).getByText("input.answer equals one of S, M, L")
+    ).toBeVisible();
+    await saveCheck(page);
+    await done(page, "Ticket has a size");
+    const c = await got(() => byName(page, "Ticket has a size"), "the check");
+    const one = c.check.rules.find((r) => r.type === "equals");
+    expect(one.values).toEqual(["S", "M", "L"]);
+});
