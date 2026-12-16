@@ -918,9 +918,11 @@ test("SM-WR1 Wiring: pick an event, Tell these follows it", async ({
         "Pull requests, ticked as stored"
     ).toBeChecked();
     await pr.click();
+    // A widget isn't offered its own event: Pull requests isn't listed for
+    // prSelected; Runs this week is, not ticked.
     await expect(
         tell(page).getByRole("checkbox", {
-            name: "Pull requests showTicket listens to prSelected",
+            name: /^Runs this week showTicket listens to prSelected$/i,
         }),
         "the other event's listeners, not ticked"
     ).not.toBeChecked();

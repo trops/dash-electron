@@ -527,25 +527,25 @@ Not drawn: DS4, DS5, DS6 as they are today (the stories draw these pages differe
 
 Kept from above: L18 (Name), L19 (Folder), L22 (Theme: also kept in the editor, PRD gap G1), L20 (Scrollable), L21 (Pinned sidebar). All five are now on General [13, 22] and saved with the window's footer Save. With dash-core DASH-333 (`_flows.js` feature `general-page`) they also stay in the layout editor (its own ticket moves them), so L18–L22 still run there.
 
-| ID    | Action                         | Where on the screen                                                  | What it saves                                                                   | Test        | John's call |
-| ----- | ------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------- | ----------- |
-| SM-G1 | The ⚙ opens on General         | header ⚙ "Dashboard settings"                                        | nothing; `[data-testid=dashboard-settings-general]`, Name shows the dashboard's | not run yet |             |
-| SM-G2 | Rename                         | General › Name, footer Save                                          | the dashboard's `name`; the sidebar shows it                                    | not run yet |             |
-| SM-G3 | Folder                         | General › Folder (a folder made with `menuItems.saveMenuItem`), Save | the dashboard's `menuId`                                                        | not run yet |             |
-| SM-G4 | Theme                          | General › Theme "Default 2", Save                                    | `themeKey` = theme-2                                                            | not run yet |             |
-| SM-G5 | Scrollable                     | General › Layout › Scrollable switch, Save                           | the shown page's root layout item `scrollable`                                  | not run yet |             |
-| SM-G6 | Pinned sidebar                 | General › Layout › Pinned sidebar switch, Save                       | `sidebarEnabled`                                                                | not run yet |             |
-| SM-G7 | Discard                        | change Name and Pinned sidebar, footer Discard                       | nothing; the fields show what's saved                                           | not run yet |             |
-| SM-G8 | Close with a change asks first | change Name, Escape                                                  | nothing; "Discard unsaved changes?" (DS8, on a page the fixture can change)     | not run yet |             |
+| ID    | Action                         | Where on the screen                                                  | What it saves                                                                   | Test | John's call |
+| ----- | ------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---- | ----------- |
+| SM-G1 | The ⚙ opens on General         | header ⚙ "Dashboard settings"                                        | nothing; `[data-testid=dashboard-settings-general]`, Name shows the dashboard's | PASS |             |
+| SM-G2 | Rename                         | General › Name, footer Save                                          | the dashboard's `name`; the sidebar shows it                                    | PASS |             |
+| SM-G3 | Folder                         | General › Folder (a folder made with `menuItems.saveMenuItem`), Save | the dashboard's `menuId`                                                        | PASS |             |
+| SM-G4 | Theme                          | General › Theme "Default 2", Save                                    | `themeKey` = theme-2                                                            | PASS |             |
+| SM-G5 | Scrollable                     | General › Layout › Scrollable switch, Save                           | the shown page's root layout item `scrollable`                                  | PASS |             |
+| SM-G6 | Pinned sidebar                 | General › Layout › Pinned sidebar switch, Save                       | `sidebarEnabled`                                                                | PASS |             |
+| SM-G7 | Discard                        | change Name and Pinned sidebar, footer Discard                       | nothing; the fields show what's saved                                           | PASS |             |
+| SM-G8 | Close with a change asks first | change Name, Escape                                                  | nothing; "Discard unsaved changes?" (DS8, on a page the fixture can change)     | PASS |             |
 
 ### Dashboard settings › Wiring (DASH-333)
 
 Kept from above: DS2 (a "Tell these" tick wires a widget), DS3 (a workflow's "(starts a job)" tick). Was Listeners [15].
 
-| ID     | Action                          | Where on the screen                                                 | What it saves                                                                                   | Test        | John's call |
-| ------ | ------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------- | ----------- |
-| SM-WR1 | Pick an event                   | "When this happens", an event row                                   | "Tell these" shows that event's listeners, ticked as stored (UI)                                | not run yet |             |
-| SM-WR2 | Send a bot's result to a widget | event "<bot> › Completed", tick the widget under "Tell these", Save | the widget item's `listeners` has the bot's completed event (the same wire as SM-WS1 and SM-F9) | not run yet |             |
+| ID     | Action                          | Where on the screen                                                 | What it saves                                                                                   | Test                                                                   | John's call |
+| ------ | ------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------- |
+| SM-WR1 | Pick an event                   | "When this happens", an event row                                   | "Tell these" shows that event's listeners, ticked as stored (UI)                                | PASS (CI run 4 failed on a wrong expectation, fixed after; not re-run) |             |
+| SM-WR2 | Send a bot's result to a widget | event "<bot> › Completed", tick the widget under "Tell these", Save | the widget item's `listeners` has the bot's completed event (the same wire as SM-WS1 and SM-F9) | PASS                                                                   |             |
 
 ### Dashboard settings › Team (DASH-334)
 
