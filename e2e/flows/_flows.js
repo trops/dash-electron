@@ -342,15 +342,16 @@ async function fillNameAndSoul(modal, name, soul) {
 // fixture's Code Factory is one empty cell (other flows rely on that). So
 // the states that show its wiring put those widgets on it first, through
 // the app's own save. Each item carries its events and handlers inline, so
-// the widgets don't need building.
+// the widgets don't need building. Their keys aren't the installed
+// packages' (the app re-reads those and drops the seeded names).
 async function seedCodeFactoryWidgets(page) {
     const ws = await workspace(page, FX.cf);
     const grid = ws.layout.find((i) => i.parent === 0);
     const base = grid;
     const items = [
-        ["@trops/jira.OpenTickets", "Open tickets", ["ticketSelected"], []],
+        ["fixture.jira.OpenTickets", "Open tickets", ["ticketSelected"], []],
         [
-            "@trops/github.PullRequests",
+            "fixture.github.PullRequests",
             "Pull requests",
             ["prSelected"],
             ["showTicket"],
