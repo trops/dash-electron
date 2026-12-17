@@ -223,16 +223,20 @@ const repoRows = (names) =>
     names.map((r) => ({ key: r, url: `https://github.com/trops/${r}` }));
 const usedInValues = {
     prep: async (page, { electronApp } = {}) => {
+        // The folder itself, under the hermetic home (best effort: the
+        // rows only show its name; a reload can race the evaluate).
         if (electronApp) {
-            const home = await electronApp.evaluate(({ app }) =>
-                app.getPath("home")
-            );
-            require("fs").mkdirSync(
-                require("path").join(home, "Code", "dash"),
-                {
-                    recursive: true,
-                }
-            );
+            try {
+                const home = await electronApp.evaluate(({ app }) =>
+                    app.getPath("home")
+                );
+                require("fs").mkdirSync(
+                    require("path").join(home, "Code", "dash"),
+                    { recursive: true }
+                );
+            } catch (_e) {
+                // the value is still set below
+            }
         }
         usedInWas = {};
         for (const [ws, repos] of [
