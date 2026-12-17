@@ -1221,42 +1221,36 @@ const STATES = [
         story: "CreateCheck",
         ticket: "DASH-350",
         fullFrame: true,
-        boardViewport: true,
         go: makeCheck(null),
     },
     {
         story: "CreateCheckDescribe",
         ticket: "DASH-350",
         fullFrame: true,
-        boardViewport: true,
         go: makeCheck("Describe it"),
     },
     {
         story: "CreateCheckCommand",
         ticket: "DASH-350",
         fullFrame: true,
-        boardViewport: true,
         go: makeCheck("Run a command"),
     },
     {
         story: "CreateCheckWrite",
         ticket: "DASH-350",
         fullFrame: true,
-        boardViewport: true,
         go: makeCheck("Write it yourself"),
     },
     {
         story: "CreateCheckBot",
         ticket: "DASH-350",
         fullFrame: true,
-        boardViewport: true,
         go: makeCheck("A bot's verdict"),
     },
     {
         story: "CreateCheckReview",
         ticket: "DASH-350",
         fullFrame: true,
-        boardViewport: true,
         go: seq(
             makeCheck("Describe it"),
             opt("an example, sent", describeSent)
@@ -1268,7 +1262,6 @@ const STATES = [
         story: "CreateCheckSaved",
         ticket: "DASH-350",
         fullFrame: true,
-        boardViewport: true,
         ...forgetMade,
         go: seq(
             makeCheck("Describe it"),
@@ -1280,15 +1273,14 @@ const STATES = [
     {
         story: "WorkflowNewCheck",
         ticket: "DASH-350",
-        ...storyChecks,
+        ...both(busyJobs, resultWidget, storyChecks),
         go: newCheckStep,
     },
     {
         story: "WorkflowNewCheckMake",
         ticket: "DASH-350",
         fullFrame: true,
-        boardViewport: true,
-        ...storyChecks,
+        ...both(busyJobs, resultWidget, storyChecks),
         go: seq(
             newCheckStep,
             opt("+ New check", (p) =>
@@ -1303,7 +1295,7 @@ const STATES = [
     {
         story: "WorkflowNewCheckLanded",
         ticket: "DASH-350",
-        ...both(storyChecks, checkLanded),
+        ...both(busyJobs, resultWidget, storyChecks, checkLanded),
         go: seq(
             screen("workflow"),
             opt("Plan lists files and their tests", (p) =>
