@@ -46,9 +46,16 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
         summary,
         goalId: null,
         conversationId: null,
+        given: {
+            prompt: `${botName}'s instructions, and what the bot before it handed on.`,
+        },
         ...(more || {}),
     });
     const saved = {};
+    // Fresh step ids each time: an earlier prep's log lines stay with
+    // its own ids.
+    const k = Date.now().toString(36);
+    const sid = (x) => `step_b${x}${k}`;
     const put = (id, change) => {
         const job = tracker.get(id);
         if (!job) return;
@@ -68,17 +75,9 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
         endedAt: null,
         try: 1,
         steps: [
+            step(sid("12a"), "setup", "Setup", "done", 0, 4, "workspace ready"),
             step(
-                "step_b12a",
-                "setup",
-                "Setup",
-                "done",
-                0,
-                4,
-                "workspace ready"
-            ),
-            step(
-                "step_b12b",
+                sid("12b"),
                 triage,
                 "Triage",
                 "done",
@@ -87,7 +86,7 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
                 "picked up DASH-251"
             ),
             step(
-                "step_b12c",
+                sid("12c"),
                 planner,
                 "Planner",
                 "needs-you",
@@ -108,9 +107,9 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
                     },
                 }
             ),
-            step("step_b12d", coder, "Coder", "queued", 25, null, ""),
-            step("step_b12e", "reviewer", "Reviewer", "queued", 25, null, ""),
-            step("step_b12f", "teardown", "Teardown", "queued", 25, null, ""),
+            step(sid("12d"), coder, "Coder", "queued", 25, null, ""),
+            step(sid("12e"), "reviewer", "Reviewer", "queued", 25, null, ""),
+            step(sid("12f"), "teardown", "Teardown", "queued", 25, null, ""),
         ],
     });
     // Job #10: failed at Coder (its checks job is the fixture's).
@@ -121,26 +120,10 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
         status: "failed",
         try: 1,
         steps: [
+            step(sid("10a"), "setup", "Setup", "done", 0, 4, "workspace ready"),
+            step(sid("10b"), triage, "Triage", "done", 4, 20, "sized DASH-247"),
             step(
-                "step_b10a",
-                "setup",
-                "Setup",
-                "done",
-                0,
-                4,
-                "workspace ready"
-            ),
-            step(
-                "step_b10b",
-                triage,
-                "Triage",
-                "done",
-                4,
-                20,
-                "sized DASH-247"
-            ),
-            step(
-                "step_b10c",
+                sid("10c"),
                 planner,
                 "Planner",
                 "done",
@@ -149,7 +132,7 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
                 "plan approved"
             ),
             step(
-                "step_b10d",
+                sid("10d"),
                 coder,
                 "Coder",
                 "failed",
@@ -161,8 +144,8 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
                     handoff: coderGoal ? coderGoal.handoff : null,
                 }
             ),
-            step("step_b10e", "reviewer", "Reviewer", "skipped", 224, 0, ""),
-            step("step_b10f", "teardown", "Teardown", "done", 224, 3, ""),
+            step(sid("10e"), "reviewer", "Reviewer", "skipped", 224, 0, ""),
+            step(sid("10f"), "teardown", "Teardown", "done", 224, 3, ""),
         ],
     });
     // Activity lines, through the app's job log.
@@ -188,7 +171,7 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
     };
     lines(
         "job_fxcf12",
-        "step_b12c",
+        sid("12c"),
         "Planner",
         planner,
         "Plan DASH-251 from Triage's handoff.",
@@ -199,7 +182,7 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
     );
     lines(
         "job_fxcf12",
-        "step_b12b",
+        sid("12b"),
         "Triage",
         triage,
         "Size DASH-251 and label it.",
@@ -207,7 +190,7 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
     );
     lines(
         "job_fxcf10",
-        "step_b10d",
+        sid("10d"),
         "Coder",
         coder,
         "Do the approved plan for DASH-247.",
@@ -279,6 +262,20 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
                     round: 1,
                     at: T + 60000,
                     output: { answer: "Fix negative numbers in formatCount" },
+                },
+                {
+                    stepId: "step_c0",
+                    status: "passed",
+                    by: "dash",
+                    said: "dash",
+                    round: 1,
+                    at: T + 62000,
+                    summary:
+                        "3 steps, each testable; tests named for -999, -1200 and -1,500,000",
+                    evidence: [
+                        { label: "exit code", value: "0" },
+                        { label: "output", value: "plan: 3 steps, 3 tests" },
+                    ],
                 },
             ],
         })

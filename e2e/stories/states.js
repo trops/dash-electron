@@ -68,7 +68,7 @@ const DATA = {
 
 // DASH-339: the dashboard's Jobs screen, from the team bar's Jobs; `pick`
 // clicks the job row with that text.
-async function jobsScreen(page, pick = null) {
+async function jobsScreen(page, pick = null, skipped = null) {
     // The sidebar row says what needs you on it ("Code Factory 1"), so it
     // isn't found by its exact name while a job waits on you.
     await page
@@ -93,9 +93,40 @@ async function jobsScreen(page, pick = null) {
                 )
                 .filter({ hasText: pick })
         );
-    // Nothing hovered (a row's quiet actions show on hover).
+    // Nothing hovered or focused (a row's quiet actions show on hover and
+    // focus).
     await page.mouse.move(1, 1);
+    await page.evaluate(
+        () => document.activeElement && document.activeElement.blur()
+    );
     await page.waitForTimeout(1500);
+    // DASH-339 diagnostic: anything wider than the window (a page-level
+    // horizontal scrollbar), named in the report.
+    if (skipped) {
+        const wide = await page.evaluate(() => {
+            const out = [];
+            if (document.documentElement.scrollWidth <= innerWidth) return out;
+            for (const el of document.querySelectorAll("body *")) {
+                const r = el.getBoundingClientRect();
+                if (r.right > innerWidth + 1 && r.width > 0) {
+                    const kids = [...el.children].some(
+                        (c) => c.getBoundingClientRect().right > innerWidth + 1
+                    );
+                    if (!kids)
+                        out.push(
+                            `${el.tagName.toLowerCase()}.${String(
+                                el.className
+                            ).slice(0, 60)} right ${Math.round(
+                                r.right
+                            )}: ${String(el.textContent).slice(0, 60)}`
+                        );
+                }
+                if (out.length >= 4) break;
+            }
+            return out;
+        });
+        for (const w of wide) skipped.push(`wider than the window: ${w}`);
+    }
 }
 // A job held running (the board's "Coder · step 5 of 9"): the team's
 // self-test on an item whose text the fake CLI holds (FAKE_CLAUDE_HOLD);
@@ -311,7 +342,7 @@ const STATES = [
         story: "Jobs",
         ticket: "DASH-339",
         ...jobsData,
-        go: (p) => jobsScreen(p),
+        go: (p, skipped) => jobsScreen(p, null, skipped),
         dataRegions: [DATA.jobs, DATA.ai],
         note: "The dashboard's Jobs screen from the team bar's Jobs (call 2 A). jobsData: a job held running (the board's #13) and the boards' job #12 waiting at Planner's plan (boardJobs, until Dry run, DASH-349, is on master).",
     },
@@ -319,7 +350,7 @@ const STATES = [
         story: "JobsCheckFailed",
         ticket: "DASH-339",
         ...boardJobs,
-        go: (p) => jobsScreen(p, "#10 "),
+        go: (p, skipped) => jobsScreen(p, "#10 ", skipped),
         dataRegions: [DATA.jobs, DATA.ai],
         note: "Job #10 on the Jobs screen: Coder's step open on its own (failed), with the boards' steps (boardJobs) and the fixture's Lint passes checks job (seed-fixture FX10_GOAL).",
     },
