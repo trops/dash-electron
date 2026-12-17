@@ -103,6 +103,16 @@ const DATA = {
     },
 };
 
+// prep/undo steps, run in order, undone in reverse.
+const both = (...ps) => ({
+    prep: async (page, ctx) => {
+        for (const p of ps) if (p.prep) await p.prep(page, ctx);
+    },
+    undo: async (page, ctx) => {
+        for (const p of [...ps].reverse())
+            if (p.undo) await p.undo(page, ctx).catch(() => {});
+    },
+});
 // ---- The checks library (DASH-350, marks 81–89) -----------------------------
 // The boards' Your checks: the fixture's bots' own checks (Ticket has a
 // size and a label, Lint passes, Review approved), adopted the first time
