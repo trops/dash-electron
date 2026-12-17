@@ -632,7 +632,15 @@ const STORY_CHECKS = [
         kind: "script",
         check: {
             kind: "script",
-            script: 'function check({ input }) {\n  return { pass: true, reason: "Every PR is in the notes" };\n}',
+            script: [
+                "function check({ input }) {",
+                '  const notes = String((input && input.notes) || "");',
+                "  const missing = (input.prs || []).filter((n) => !notes.includes(`#${n}`));",
+                "  return missing.length",
+                '    ? { pass: false, reason: `No line for ${missing.map((n) => `#${n}`).join(", ")}` }',
+                '    : { pass: true, reason: "Every PR is in the notes" };',
+                "}",
+            ].join("\n"),
             timeoutSec: 10,
         },
         came: {
@@ -672,6 +680,24 @@ const BOARD_WORDS = {
     "Ticket has a size and a label": (c) => ({
         ...c,
         what: "The ticket Triage hands on has a size (S, M or L) and exactly one of the labels you allow.",
+        // The board's two rules (Settings shows each as one line).
+        check: {
+            ...(c.check || {}),
+            rules: [
+                {
+                    type: "equals",
+                    field: "input.size",
+                    values: ["S", "M", "L"],
+                    on: true,
+                },
+                {
+                    type: "equals",
+                    field: "input.labels",
+                    values: ["bug", "feature", "chore"],
+                    on: true,
+                },
+            ],
+        },
         inputs: [
             {
                 key: "labels",
