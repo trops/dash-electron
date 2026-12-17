@@ -259,6 +259,13 @@ const FEATURES = {
     // Shows (its showResult listener, the link Wiring lists).
     "widget-shows": () =>
         coreFile("dist/index.js").includes('ariaLabel: "Shows"'),
+    // dash-core DASH-347 (#1151): a bot can be on more than one team
+    // (bot.teams, workspaceId its first), a member, not a copy; a team's
+    // Run now runs it for that team.
+    "multi-team": () =>
+        coreFile("dist/electron/index.js").includes(
+            "leads one team, so it can't join another"
+        ),
     // dash-core DASH-342 (screen map marks 38–41): Settings › Providers &
     // tools to the boards: a provider's page has Sign-in, Tools it may use
     // (Change…), Used by (Open, the default switch) and How it connects
@@ -505,6 +512,45 @@ async function seedCodeFactoryWidgets(page, { trigger = false } = {}) {
     await reload(page);
 }
 
+// DASH-347: Coder on Probe too (the boards' "On 2 teams: Code Factory,
+// Probe"), through the app's save (the renderer's add is
+// bots.save({ id, teams })). Probe gets Code Factory's Work folder, so the
+// two teams share a folder (DASH-338's Used in warning, W2) and Coder's
+// {workRoot} is filled on both. Returns what to put back with
+// coderOffProbe.
+async function coderOnProbe(page) {
+    const coder = await bot(page, FX.coder);
+    const cf = await api(page, "bots.getTeamValues", FX.cf);
+    const probe = await api(page, "bots.getTeamValues", FX.probe);
+    const was = {
+        teams: (coder && coder.teams) || [FX.cf],
+        probeDeclared: ((probe && probe.declared) || []).map((d) => d.name),
+        probeValues: (probe && probe.values) || {},
+    };
+    const folder = (cf && cf.values && cf.values.workRoot) || null;
+    const decl = ((cf && cf.declared) || []).find((d) => d.name === "workRoot");
+    if (folder && decl)
+        await api(page, "bots.setTeamValues", FX.probe, {
+            declare: [decl],
+            values: { workRoot: folder },
+        });
+    const r = await api(page, "bots.save", {
+        id: FX.coder,
+        teams: [FX.cf, FX.probe],
+    });
+    if (r && r.errors && r.errors.length)
+        throw new Error(`Coder couldn't join Probe: ${r.errors.join("; ")}`);
+    return was;
+}
+async function coderOffProbe(page, was) {
+    if (!was) return;
+    await api(page, "bots.save", { id: FX.coder, teams: was.teams });
+    if (!was.probeDeclared.includes("workRoot"))
+        await api(page, "bots.setTeamValues", FX.probe, {
+            remove: ["workRoot"],
+        });
+}
+
 // The Create window (DASH-337): a door opened it.
 const createWindow = (page) => page.locator('[data-testid="create-window"]');
 
@@ -537,4 +583,6 @@ module.exports = {
     openWorkflow,
     openStepBot,
     wfHeader,
+    coderOnProbe,
+    coderOffProbe,
 };
