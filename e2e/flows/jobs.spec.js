@@ -169,6 +169,9 @@ async function pickJob(page, n) {
 // the stories' busyJobs): a job waiting on you.
 async function jobWaitingOnYou(page) {
     const t = FX.triage;
+    // The fixture's bots are paused: Planner on, so the dry run reaches
+    // its stop.
+    await F.api(page, "bots.resumeBot", FX.planner);
     await F.api(page, "bots.dryRun", FX.cf, {
         skip: [t, `${t}:step_c1`],
         input: { kind: "text", text: "DASH-12" },

@@ -808,6 +808,9 @@ const heldJob = {
 const waitingJob = {
     prep: async (page) => {
         const t = F.FX.triage;
+        // The fixture's bots are paused ("while paused: drop"): Planner on,
+        // so the dry run reaches its stop (paused again in undo).
+        await F.api(page, "bots.resumeBot", F.FX.planner);
         await F.api(page, "bots.dryRun", F.FX.cf, {
             skip: [t, `${t}:step_c1`],
             input: { kind: "text", text: "DASH-251" },
@@ -830,6 +833,7 @@ const jobsData = {
     },
     undo: async (page, ctx) => {
         await heldJob.undo(page, ctx);
+        await F.api(page, "bots.pauseBot", F.FX.planner).catch(() => {});
     },
 };
 
