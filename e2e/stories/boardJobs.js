@@ -178,6 +178,7 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
         [
             ["Read", { file_path: "src/utils/format.js" }],
             ["Read", { file_path: "test/format.test.js" }],
+            ["Write", { file_path: "PLAN.md" }],
         ]
     );
     lines(
