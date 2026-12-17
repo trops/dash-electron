@@ -173,14 +173,28 @@ const SCREENS = [
         },
     },
     // workflow
-    { name: "workflow", go: (p) => F.openWorkflow(p) },
+    // Its controls include How it runs' (nothing picked): Budget… is one
+    // click deeper since the Workflow opens with the start picked.
+    {
+        name: "workflow",
+        go: (p) => F.openWorkflow(p),
+        also: [(p) => F.nothingPicked(p)],
+    },
     // workflow/menu (the Workflows switcher) is gone: one workflow per
     // dashboard (DASH-336).
     {
         name: "workflow/start",
         go: async (p) => {
             await F.openWorkflow(p);
-            await click(p.locator('[data-testid="workflow-start"]'));
+            await F.pickRow(p.locator('[data-testid="workflow-start"]'));
+        },
+    },
+    // Nothing picked: How it runs (DASH-337 opens on the start).
+    {
+        name: "workflow/how-it-runs",
+        go: async (p) => {
+            await F.openWorkflow(p);
+            await F.nothingPicked(p);
         },
     },
     {
@@ -197,13 +211,15 @@ const SCREENS = [
     {
         name: "workflow/empty",
         go: (p) => F.openWorkflow(p, "Probe"),
+        also: [(p) => F.nothingPicked(p)],
     },
     {
         name: "workflow/plus",
         go: async (p) => {
             await F.openWorkflow(p);
             await click(role(p, "button", "Add a step before step 3"));
-        },
+        }, // How it runs (Budget…), as the Workflow showed it before DASH-337.
+        also: [(p) => F.nothingPicked(p)],
     },
     {
         name: "workflow/new-step",
@@ -231,7 +247,15 @@ const SCREENS = [
                     .locator('[data-testid="workflow-step"]')
                     .filter({ hasText: "Lint passes" })
             );
-        },
+        }, // How it runs (Budget…), as the Workflow showed it before DASH-337:
+        // the check's window closes first (Escape), then nothing is picked.
+        also: [
+            async (p) => {
+                await p.keyboard.press("Escape");
+                await p.waitForTimeout(300);
+                await F.nothingPicked(p);
+            },
+        ],
     },
     {
         name: "workflow/brief",
@@ -333,7 +357,7 @@ const SCREENS = [
             await F.openWorkflow(p);
             await click(role(p, "button", "Add a step at the end"));
             await click(role(p, "menuitem", "A bot does work"));
-            await click(role(p, "button", "make a new one"));
+            await F.makeNewBot(p);
             await click(
                 p
                     .locator('[data-testid="create-window"]')
@@ -342,14 +366,53 @@ const SCREENS = [
         },
     },
     // team setup (from the Workflow header's Setup N/5, DASH-336; was
-    // "teamsetup", from the team strip), command bar
-    {
-        name: "workflow/setup",
-        go: async (p) => {
-            await F.openWorkflow(p);
-            await click(p.getByRole("button", { name: /^Setup \d\/\d$/ }));
-        },
-    },
+    // "teamsetup", from the team strip). DASH-337 retires it: the Workflow
+    // header's Setup opens the Setup panel (workflow/setup-panel), and Dry
+    // run (DASH-349) its window (workflow/dry-run).
+    ...(F.core.has("setup-panel")
+        ? [
+              {
+                  name: "workflow/setup-panel",
+                  go: async (p) => {
+                      await F.openWorkflow(p);
+                      const b = p
+                          .locator('[data-testid="workflow-setup"]')
+                          .first();
+                      await b
+                          .filter({ hasText: /^Setup · (Ready|\d+ to fix)$/ })
+                          .waitFor({ timeout: 30000 })
+                          .catch(() => {});
+                      await click(b);
+                      await p
+                          .locator('[data-testid="workflow-setup-panel"]')
+                          .waitFor({ timeout: 20000 });
+                  },
+              },
+              {
+                  name: "workflow/dry-run",
+                  go: async (p) => {
+                      await F.openWorkflow(p);
+                      await click(
+                          p.locator('[data-testid="workflow-dry-run"]')
+                      );
+                      await p
+                          .locator('[data-testid="dry-run"]')
+                          .waitFor({ timeout: 20000 });
+                  },
+              },
+          ]
+        : [
+              {
+                  name: "workflow/setup",
+                  go: async (p) => {
+                      await F.openWorkflow(p);
+                      await click(
+                          p.getByRole("button", { name: /^Setup \d\/\d$/ })
+                      );
+                  },
+              },
+          ]),
+    // command bar
     {
         name: "commandbar",
         go: async (p) => {
