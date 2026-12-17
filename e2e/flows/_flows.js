@@ -220,6 +220,27 @@ const FEATURES = {
     // settings › Bots is Team (TeamPage: Bots tiles with + Add to team,
     // Shared values, Team skills, Budget with Each bot this period).
     "team-page": () => coreFile("dist/index.js").includes('"team-page"'),
+    // dash-core DASH-337 (screen map marks 81–85, the owner's call
+    // 2026-12-15): no Test. The Workflow header's Setup · Ready / Setup · N
+    // to fix opens the Setup panel (each step's bot and what it needs,
+    // checked on its own, each failing row's fix opens the app's own
+    // place); no Team setup sheet, Setup N/5, Try it for real, Item to run,
+    // Run a test job or Check again. Resume replaces Go live ("Fix setup
+    // first"); How it runs has Stop and ask me before.
+    "setup-panel": () =>
+        coreFile("dist/index.js").includes('"workflow-setup-panel"'),
+    // dash-core DASH-349 (mark 86): Dry run next to Setup opens the Dry
+    // run window (pick steps, what the first works on, Start dry run).
+    "dry-run": () => coreFile("dist/index.js").includes('"workflow-dry-run"'),
+    // dash-core DASH-337 (marks 31, 66): a new bot step's panel: Find a
+    // bot: yours or the registry, + Make a new bot, On this team with Use
+    // here (was the "Which bot" picker and "make a new one").
+    "new-step-panel": () =>
+        coreFile("dist/index.js").includes('"workflow-new-step"'),
+    // dash-core DASH-337 D8c (John 2026-12-16): Turn off lead on the lead's
+    // tile in Dashboard settings › Team.
+    "team-lead-tile": () =>
+        coreFile("dist/index.js").includes('"team-lead-tile"'),
     // dash-core DASH-333 (screen map marks 13–15): Dashboard settings opens
     // on General (Name, Folder, Theme, Scrollable, Pinned sidebar);
     // Providers is shown as Connections and Listeners as Wiring (page keys
@@ -238,9 +259,6 @@ const FEATURES = {
     // Shows (its showResult listener, the link Wiring lists).
     "widget-shows": () =>
         coreFile("dist/index.js").includes('ariaLabel: "Shows"'),
-    // dash-core DASH-349 (mark 86): Dry run (bots.dryRun), which can hold
-    // a job at a stop.
-    "dry-run": () => coreFile("dist/index.js").includes('"workflow-dry-run"'),
     // dash-core DASH-339 (screen map story Jobs, call 2 A): the dashboard's
     // own Jobs screen (← <dashboard>, Workflow; Search jobs, Show, the list;
     // the picked job, each step opening to its bot's log, with Stop job /
@@ -336,6 +354,32 @@ async function openStepBot(page, stepLocator) {
             .getByRole("button", { name: "Edit bot", exact: true })
             .click();
     await expect(page.locator('[data-testid="bot-page"]')).toBeVisible();
+}
+// A block on the line (the start, a step, the end) picked, or not: a click
+// on the picked one picks nothing (How it runs). DASH-337: the Workflow
+// opens with its start picked (What starts a job), as the boards draw it.
+async function pickRow(loc) {
+    const on = async () =>
+        (await loc.getAttribute("data-selected")) === "true" ||
+        (await loc.getAttribute("aria-current")) === "true";
+    if (!(await on())) await loc.click();
+}
+async function nothingPicked(page) {
+    const picked = page.locator(
+        '[data-testid="workflow-view"] [data-selected="true"], [data-testid="workflow-view"] button[data-testid][aria-current="true"]'
+    );
+    if (await picked.count()) await picked.first().click();
+}
+// A new bot step's "make a new one" (DASH-337: "+ Make a new bot").
+async function makeNewBot(page) {
+    await page
+        .getByRole("button", {
+            name: core.has("new-step-panel")
+                ? "+ Make a new bot"
+                : "make a new one",
+            exact: true,
+        })
+        .click();
 }
 // The Workflow header's run controls.
 const wfHeader = (page) =>
@@ -458,6 +502,9 @@ module.exports = {
     core,
     expect,
     FX,
+    pickRow,
+    nothingPicked,
+    makeNewBot,
     APP_ID,
     api,
     bot,

@@ -190,6 +190,35 @@ dashsettings/* :: button · Team budget… :: DASH-334
 botsettings/Skills :: button · + New skill: describe it and the lead drafts it :: DASH-334
 addbot/Skills :: button · + New skill: describe it and the lead drafts it :: DASH-334
 
+# DASH-337 (the ticket's approved removals, and the owner's call
+# 2026-12-15: no Test, no test item, no test job; Setup is checked on its
+# own, Dry run is DASH-349): the Team setup sheet retires (its Start the job
+# and Go live with it); the header's Setup & test (shown as Setup N/5,
+# DASH-336) becomes Setup · Ready / Setup · N to fix, opening the Setup
+# panel; the line's Try it for real (Item to run, Run a first job) goes.
+workflow/setup :: * :: DASH-337
+teamsetup :: * :: DASH-337
+workflow* :: button · Setup & test :: DASH-337
+workflow* :: button · ● Setup N/N :: DASH-337
+workflow* :: button · Setup N/N :: DASH-337
+workflow* :: button · Run a first job :: DASH-337
+workflow* :: select · Item to run :: DASH-337
+botsettings/* :: button · Setup & test :: DASH-337
+botsettings/* :: button · ● Setup N/N :: DASH-337
+botsettings/* :: button · Run a first job :: DASH-337
+botsettings/* :: select · Item to run :: DASH-337
+
+# DASH-337: the Test header button (approved by the owner, 2026-12-15),
+# shown behind the bot window too.
+workflow* :: button · Test :: DASH-337
+botsettings/* :: button · Test :: DASH-337
+# The same approved DASH-337 removals (the ticket: Setup & test, shown as
+# Setup N/5; Try it for real's Item to run and Run a first job), seen behind
+# the Create window opened from a new step.
+create/blank-bot :: button · ● Setup N/N :: DASH-337
+create/blank-bot :: button · Run a first job :: DASH-337
+create/blank-bot :: select · Item to run :: DASH-337
+
 # DASH-333 (screen map marks 14 and 15, approved by name in the ticket):
 # Dashboard settings' Providers is shown as Connections and Listeners as
 # Wiring, on every Dashboard settings page; the command bar's "Dashboard
@@ -197,3 +226,30 @@ addbot/Skills :: button · + New skill: describe it and the lead drafts it :: DA
 dashsettings/* :: button · Providers :: DASH-333
 dashsettings/* :: button · Listeners :: DASH-333
 commandbar :: button · Dashboard settings › Listeners :: DASH-333
+
+# John 2026-12-16 (DASH-337 decision picture 1): "the reload mark on checks
+# is fine": a check row reads its ↺ send-back target in the new form.
+workflow* :: button · N Lint passes ↺ Coder :: DASH-337
+workflow* :: button · N Review approved ↺ Reviewer :: DASH-337
+workflow* :: button · N Ticket has a size and a label ↺ Triage :: DASH-337
+botsettings/* :: button · N Lint passes ↺ Coder :: DASH-337
+botsettings/* :: button · N Review approved ↺ Reviewer :: DASH-337
+botsettings/* :: button · N Ticket has a size and a label ↺ Triage :: DASH-337
+create/blank-bot :: button · N Lint passes ↺ Coder :: DASH-337
+create/blank-bot :: button · N Review approved ↺ Reviewer :: DASH-337
+create/blank-bot :: button · N Ticket has a size and a label ↺ Triage :: DASH-337
+
+# John 2026-12-16 (DASH-337 decision picture 2): handoff format is always
+# standard: "Bots pass work in a standard format" is gone (row, switch and
+# words); every team's bots always use the standard handoff.
+workflow* :: switch · Bots pass work in a standard format (recommended) :: DASH-337
+
+# John 2026-12-16 (DASH-337 decision pictures 3 and 4): an empty workflow's
+# start row reads "Only when you ask. Click to add a schedule.", and the
+# new step's panel (Find a bot, + Make a new bot, On this team) replaces
+# "Which bot" / "make a new one".
+workflow/empty :: button · Only when you ask. Click to add a schedule or trigger. :: DASH-337
+workflow/new-step :: select · Which bot :: DASH-337
+workflow/new-step :: button · make a new one :: DASH-337
+create/blank-bot :: select · Which bot :: DASH-337
+create/blank-bot :: button · make a new one :: DASH-337
