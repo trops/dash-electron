@@ -602,7 +602,7 @@ const DATA = {
     },
 };
 
-// ---- The checks library (DASH-350, marks 81–89) -----------------------------
+// ---- The checks library (DASH-350, marks 90–98) -----------------------------
 // The boards' Your checks: the fixture's bots' own checks (Ticket has a
 // size and a label, Lint passes, Review approved), adopted the first time
 // the library loads, and three made for the stories (made and removed by
@@ -849,50 +849,52 @@ const noChecksOfYours = {
         for (const b of was) await F.api(page, "bots.save", b);
     },
     undo: async (page) => {
+        // Saved back they get new ids: point the bots' steps at them again,
+        // or later stories show them as Not used.
+        const ids = {};
         for (const c of setAside) {
-            const { id: _id, used: _u, runs: _r, cost: _c, ...rest } = c;
-            await F.api(page, "checkLibrary.save", rest).catch(() => {});
+            const { id, used: _u, runs: _r, cost: _c, ...rest } = c;
+            const r = await F.api(page, "checkLibrary.save", rest).catch(
+                () => null
+            );
+            if (r && r.check) ids[id] = r.check.id;
+        }
+        const bots = (await F.api(page, "bots.list")) || [];
+        for (const b of bots) {
+            const steps = (b.checks && b.checks.steps) || [];
+            if (!steps.some((x) => x && ids[x.libraryId])) continue;
+            await F.api(page, "bots.save", {
+                id: b.id,
+                checks: {
+                    ...b.checks,
+                    steps: steps.map((x) =>
+                        x && ids[x.libraryId]
+                            ? { ...x, libraryId: ids[x.libraryId] }
+                            : x
+                    ),
+                },
+            });
         }
         setAside = [];
     },
 };
-// The check made on step 4 (WorkflowNewCheckLanded): saved and put on
-// Planner's checks first, as Save check and Done leave it.
-let landed = null;
-const MADE = {
-    ...STORY_CHECKS[0],
-    name: "Plan lists files and their tests",
-    what: "The plan the Planner hands on lists the files it will change, and a test for each one.",
-    inputs: [
-        {
-            key: "ignore",
-            label: "Files that need no test",
-            default: "docs/**, *.md",
-        },
-    ],
-};
+// The check made on step 4 (WorkflowNewCheckLanded) is made in the story
+// itself (+ New check › Describe it › Save check › Done), so the panel
+// shows it first as Just made. Planner's checks and the made check are put
+// back after.
+let plannerWas = null;
 const checkLanded = {
     prep: async (page) => {
         const p = await F.api(page, "bots.get", F.FX.planner);
-        const r = await F.api(page, "checkLibrary.save", MADE);
-        landed = { planner: p.checks || null, id: r && r.check && r.check.id };
-        if (landed.id)
-            await F.api(page, "checkLibrary.putOnStep", {
-                botId: F.FX.planner,
-                index: 0,
-                insert: true,
-                libraryId: landed.id,
-            });
+        plannerWas = (p && p.checks) || null;
     },
     undo: async (page) => {
-        if (!landed) return;
         await F.api(page, "bots.save", {
             id: F.FX.planner,
-            checks: landed.planner,
+            checks: plannerWas,
         });
-        if (landed.id)
-            await F.api(page, "checkLibrary.remove", landed.id).catch(() => {});
-        landed = null;
+        plannerWas = null;
+        await forgetMade.undo(page);
     },
 };
 const makeCheck = (way) => async (page) => {
@@ -909,6 +911,8 @@ const makeCheck = (way) => async (page) => {
                 .locator('[data-testid="create-window"]')
                 .getByRole("button", { name: new RegExp(`^${way}`) })
         );
+    // The board has no pointer on it: move off so no row shows its hover.
+    await page.mouse.move(0, 0);
 };
 // + › Check the work after Planner (the boards' step 4).
 const newCheckStep = seq(
@@ -1171,7 +1175,7 @@ const STATES = [
         ),
         note: "Mail summarizer put on Inbox summary as step 1 at 08:00 (prep), as Create bot leaves it.",
     },
-    // ---- The checks library (DASH-350, marks 81–89)
+    // ---- The checks library (DASH-350, marks 90–98)
     {
         story: "SettingsWorkflowChecks",
         ticket: "DASH-350",
@@ -1297,16 +1301,30 @@ const STATES = [
         ticket: "DASH-350",
         ...both(busyJobs, resultWidget, storyChecks, checkLanded),
         go: seq(
-            screen("workflow"),
-            opt("Plan lists files and their tests", (p) =>
+            newCheckStep,
+            opt("+ New check", (p) =>
                 S.click(
                     p
-                        .locator('[data-testid="workflow-step"]')
-                        .filter({ hasText: "Plan lists files and their tests" })
+                        .locator("aside")
+                        .getByRole("button", { name: "New check" })
                 )
-            )
+            ),
+            opt("Describe it", (p) =>
+                S.click(
+                    p
+                        .locator('[data-testid="create-window"]')
+                        .getByRole("button", { name: /^Describe it/ })
+                )
+            ),
+            opt("sent, then Save check", describeSaved),
+            opt("Done", async (p) => {
+                await S.click(
+                    inCreate(p).getByRole("button", { name: "Done" })
+                );
+                await p.mouse.move(0, 0);
+            })
         ),
-        note: "The check is saved and put on Planner's checks by prep, as Save check and Done leave it; Just made is the window's own note, so it isn't there after a reload.",
+        note: "Made in the story: + New check › Describe it (the Dash Lead runs on the fake CLI) › Save check › Done. Planner's checks and the check are put back after.",
     },
     // ---- 5. Jobs
     {
