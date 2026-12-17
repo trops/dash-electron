@@ -39,24 +39,24 @@ const PAGES = GENERAL
           "Team",
       ]
     : F.core.has("team-page")
-      ? [
-            "Providers",
-            "Listeners",
-            "Notifications",
-            "Widgets",
-            "Permissions",
-            "Dependencies",
-            "Team",
-        ]
-      : [
-            "Providers",
-            "Listeners",
-            "Notifications",
-            "Widgets",
-            "Permissions",
-            "Bots",
-            "Dependencies",
-        ];
+    ? [
+          "Providers",
+          "Listeners",
+          "Notifications",
+          "Widgets",
+          "Permissions",
+          "Dependencies",
+          "Team",
+      ]
+    : [
+          "Providers",
+          "Listeners",
+          "Notifications",
+          "Widgets",
+          "Permissions",
+          "Bots",
+          "Dependencies",
+      ];
 for (const [i, p] of PAGES.entries()) {
     test(`DS1.${i + 1} Page opens: ${p}`, async ({ app: { page } }) => {
         await open(page, p);

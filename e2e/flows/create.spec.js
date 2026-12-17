@@ -209,9 +209,9 @@ test("CR7 A blank bot from a Workflow step: Create bot with no test, the made sc
     let b;
     await until(
         async () =>
-            (b = (await F.api(page, "bots.list")).find(
-                (x) => x.name === "Create Flow Bot"
-            )),
+            (b = (
+                await F.api(page, "bots.list")
+            ).find((x) => x.name === "Create Flow Bot")),
         "the bot is saved"
     );
     expect(String(b.workspaceId)).toBe(FX.cf);
@@ -257,9 +257,9 @@ test("CR8 Copy a dashboard brings its bots, their roles, its workflow and its na
     let copy;
     await until(
         async () =>
-            (copy = (await F.workspaces(page)).find(
-                (w) => w.name === "Code Factory (Copy)"
-            )),
+            (copy = (
+                await F.workspaces(page)
+            ).find((w) => w.name === "Code Factory (Copy)")),
         "the copy is saved"
     );
     const team = (await F.api(page, "bots.list")).filter(

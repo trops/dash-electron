@@ -92,9 +92,9 @@ test("AB4 Test, then Create bot", async ({ app }) => {
     let b;
     await until(
         async () =>
-            (b = (await F.api(page, "bots.list")).find(
-                (x) => x.name === "Flow Bot"
-            )),
+            (b = (
+                await F.api(page, "bots.list")
+            ).find((x) => x.name === "Flow Bot")),
         "the bot is saved"
     );
     const full = await F.bot(page, b.id);
