@@ -75,13 +75,15 @@ test("MT1 Add a bot to a second team: the same bot, on both teams", async ({
 
 test("MT2 A lead can't join a second team", async ({ app: { page } }) => {
     F.core.need("multi-team", NEED);
-    const r = await F.api(page, "bots.save", {
+    // The save is refused, saying why.
+    const why = await F.api(page, "bots.save", {
         id: FX.cfLead,
         teams: [FX.cf, FX.probe],
-    });
-    expect(r && r.errors ? r.errors.join(" ") : "").toContain(
-        "leads one team, so it can't join another"
+    }).then(
+        (r) => (r && r.errors ? r.errors.join(" ") : ""),
+        (e) => String((e && e.message) || e)
     );
+    expect(why).toContain("leads one team, so it can't join another");
     expect((await F.bot(page, FX.cfLead)).teams).toEqual([FX.cf]);
 });
 
