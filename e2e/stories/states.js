@@ -210,12 +210,14 @@ async function jobsScreen(page, pick = null, skipped = null) {
                         e.getAttribute("data-testid")
                             ? `[${e.getAttribute("data-testid")}]`
                             : ""
-                    }.${String(e.className).slice(0, 70)} h${Math.round(
+                    }.${String(e.className).slice(0, 40)} h${Math.round(
                         e.getBoundingClientRect().height
-                    )}`
+                    )} sh${e.scrollHeight} top${Math.round(
+                        e.getBoundingClientRect().top
+                    )} ${getComputedStyle(e).overflowY}`
                 );
             return [
-                `page ${se.scrollHeight} > ${se.clientHeight}`,
+                `page ${se.scrollHeight} > ${se.clientHeight} (scrolled ${se.scrollTop}; body sh${document.body.scrollHeight})`,
                 ...out,
                 `job-detail's parents: ${chain.join(" < ")}`,
             ];
