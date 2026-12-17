@@ -217,7 +217,7 @@ test("DV25 The team bar: labels, then Workflow and Jobs only", async ({
     await F.home(page);
     const bar = strip(page);
     await expect(bar.getByTestId("team-name")).toHaveText(
-        "Code Factory team · 6 bots"
+        "Code Factory team · 7 bots"
     );
     await expect(bar.getByTestId("team-state")).toHaveText("On");
     expect(
