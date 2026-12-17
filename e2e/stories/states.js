@@ -267,14 +267,32 @@ const heldJob = {
     },
 };
 
-// Jobs: the boards' job #12 and #10 (boardJobs) and a job held running.
+// A real job waiting on you (DASH-337's Dry run, dash-core #1144): a dry
+// run that skips Triage and stops at Planner's "You approve the plan".
+const waitingJob = {
+    prep: async (page) => {
+        const t = F.FX.triage;
+        await F.api(page, "bots.dryRun", F.FX.cf, {
+            skip: [t, `${t}:step_c1`],
+            input: { kind: "text", text: "DASH-251" },
+        });
+        await F.until(
+            async () =>
+                ((await F.api(page, "bots.listJobs", F.FX.cf)) || []).some(
+                    (j) => j.status === "needs-you"
+                ),
+            "a job waiting on you",
+            30000
+        ).catch(() => {});
+    },
+};
+// Jobs: a dry-run job waiting at Planner and a job held running.
 const jobsData = {
     prep: async (page, ctx) => {
         await heldJob.prep(page, ctx);
-        await boardJobs.prep(page, ctx);
+        await waitingJob.prep(page, ctx);
     },
     undo: async (page, ctx) => {
-        await boardJobs.undo(page, ctx).catch(() => {});
         await heldJob.undo(page, ctx);
     },
 };
@@ -441,7 +459,7 @@ const STATES = [
         ...jobsData,
         go: (p, skipped) => jobsScreen(p, null, skipped),
         dataRegions: [DATA.jobs, DATA.ai],
-        note: "The dashboard's Jobs screen from the team bar's Jobs (call 2 A). jobsData: a job held running (the board's #13) and the boards' job #12 waiting at Planner's plan (boardJobs, until Dry run, DASH-349, is on master).",
+        note: "The dashboard's Jobs screen from the team bar's Jobs (call 2 A). jobsData: a dry-run job waiting at Planner's plan (Dry run, dash-core #1144) and a job held running (the board's #13).",
     },
     {
         story: "JobsCheckFailed",
