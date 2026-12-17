@@ -822,14 +822,33 @@ const waitingJob = {
                 ),
             "a job waiting on you",
             30000
-        ).catch(() => {});
+        ).catch(async () => {
+            // In the CI log: why not.
+            const jobs = (await F.api(page, "bots.listJobs", F.FX.cf)) || [];
+            const pause = await F.api(page, "bots.getPauseState");
+            console.log(
+                `[stories] DASH-339 waitingJob: ${JSON.stringify(
+                    jobs
+                        .slice(0, 4)
+                        .map((j) => [
+                            j.number,
+                            j.status,
+                            (j.steps || []).map(
+                                (st) => `${st.botName}:${st.status}`
+                            ),
+                        ])
+                )} paused ${JSON.stringify(pause)}`
+            );
+        });
     },
 };
 // Jobs: a dry-run job waiting at Planner and a job held running.
 const jobsData = {
     prep: async (page, ctx) => {
-        await heldJob.prep(page, ctx);
+        // The job waiting on you first: a self-test already running would
+        // hold the team's one job at a time.
         await waitingJob.prep(page, ctx);
+        await heldJob.prep(page, ctx);
     },
     undo: async (page, ctx) => {
         await heldJob.undo(page, ctx);
