@@ -154,9 +154,26 @@ async function jobsScreen(page, pick = null, skipped = null) {
                         ? `[${el.getAttribute("data-testid")}]`
                         : ""
                 }.${String(el.className).slice(0, 60)}`;
+            // Only what isn't clipped by a box on the way up.
+            const clipped = (el) => {
+                for (
+                    let e = el.parentElement;
+                    e && e !== document.body;
+                    e = e.parentElement
+                ) {
+                    const cs = getComputedStyle(e);
+                    if (
+                        cs.overflowY !== "visible" ||
+                        cs.overflowX !== "visible"
+                    )
+                        return true;
+                }
+                return false;
+            };
             for (const el of document.querySelectorAll("body *")) {
                 const r = el.getBoundingClientRect();
                 if (r.bottom <= innerHeight + 1 || r.height === 0) continue;
+                if (clipped(el)) continue;
                 const kids = [...el.children].some(
                     (c) => c.getBoundingClientRect().bottom > innerHeight + 1
                 );
