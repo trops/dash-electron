@@ -1278,6 +1278,86 @@ function registerFixtureRegistry(registerPackage) {
     for (const p of REGISTRY_PACKAGES) registerPackage(p);
 }
 
+// DASH-339: job #10's Coder step keeps a checks job: Lint passes failed
+// on each of its 3 tries, its output kept (the Jobs screen's step log).
+const FX10_GOAL = "goal_fx10coder";
+const J10_AT = () => Date.now() - 26 * 60 * 60 * 1000;
+function fx10Goal(at) {
+    const flow = {
+        kind: "bot-checks",
+        botId: FX.coder,
+        onFail: "retry",
+        handsOn: "answer",
+        maxRounds: 3,
+        steps: [
+            { id: "step_work", kind: "bot", name: "Coder", botId: FX.coder },
+            {
+                id: "step_c1",
+                kind: "check",
+                name: "Lint passes",
+                check: { kind: "command" },
+            },
+        ],
+    };
+    const LINT =
+        "src/utils/format.js\n  14:9  error  'rounded' is assigned a value but never used  no-unused-vars\n\n✖ 1 problem (1 error, 0 warnings)";
+    const history = [];
+    for (let r = 1; r <= 3; r++) {
+        history.push({
+            stepId: "step_work",
+            status: "passed",
+            said: "bot",
+            botName: "Coder",
+            round: r,
+            at: at + r * 20000,
+            output: { answer: "Changed src/utils/format.js." },
+        });
+        history.push({
+            stepId: "step_c1",
+            status: "failed",
+            by: "dash",
+            said: "dash",
+            round: r,
+            at: at + r * 20000 + 5000,
+            summary: "npm run lint failed (exit code 1).",
+            evidence: [
+                { label: "exit code", value: "1" },
+                { label: "output", value: LINT },
+            ],
+        });
+    }
+    return [
+        [
+            "goal.json",
+            {
+                id: FX10_GOAL,
+                workspaceId: FX.cf,
+                title: "Coder · DASH-247 formatCount(999999)",
+                status: "closed",
+                closed: true,
+                source: { kind: "bot", label: "Coder", ref: FX.coder },
+                createdAt: at,
+                updatedAt: at + 80000,
+                flow,
+            },
+        ],
+        [
+            "tasks/task_fx10coder.json",
+            {
+                id: "task_fx10coder",
+                goalId: FX10_GOAL,
+                title: "DASH-247 formatCount(999999)",
+                status: "closed",
+                round: 3,
+                maxRounds: 3,
+                stepId: "step_c1",
+                holder: null,
+                history,
+            },
+        ],
+    ];
+}
+
 function jobs(workRoot) {
     const CF = FX.cf;
     const url = (key) => `https://jira.fixture.test/browse/${key}`;
@@ -1413,15 +1493,25 @@ function jobs(workRoot) {
                     15,
                     "Picked up DASH-247 (bug)."
                 ),
-                step(
-                    "step_fx10b",
-                    FX.coder,
-                    "Coder",
-                    "failed",
-                    plus(J10, 15),
-                    80,
-                    "The tests failed."
-                ),
+                {
+                    ...step(
+                        "step_fx10b",
+                        FX.coder,
+                        "Coder",
+                        "failed",
+                        plus(J10, 15),
+                        80,
+                        "The tests failed."
+                    ),
+                    // DASH-339: its checks job (Lint passes failed on try
+                    // 3 of 3) and its handoff, for the Jobs screen's step log.
+                    goalId: FX10_GOAL,
+                    handoff: {
+                        status: "failed",
+                        summary: "Round 999999 to 1M in formatCount",
+                        files_changed: ["src/utils/format.js"],
+                    },
+                },
             ],
         }),
         rec(9, {
@@ -1524,6 +1614,8 @@ function seedFixture(ud, opts = {}) {
     if (opts.jobs !== false) {
         for (const j of jobs(workRoot))
             write(path.join(ud, "jobs", `${j.id}.json`), j);
+        for (const [file, rec] of fx10Goal(J10_AT()))
+            write(path.join(ud, "goals", FX10_GOAL, file), rec);
         write(path.join(ud, "jobs", "numbers.json"), {
             v: 1,
             last: { [FX.cf]: 12 },

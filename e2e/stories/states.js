@@ -28,6 +28,7 @@
  * compared, and the build ticket follows the one he picks.
  */
 const F = require("../flows/_flows");
+const { boardJobs } = require("./boardJobs");
 const {
     saveProviderNow,
     deleteProviderNow,
@@ -84,7 +85,6 @@ const both = (...ps) => ({
 // Coder by the fake CLI (FAKE_CLAUDE_HOLD), so it stays running. Left as
 // they are for the stories after (the app closes at the end).
 let busy = false;
-const HOLD = "keep-this-job-running";
 const busyJobs = {
     prep: async (page, { electronApp }) => {
         if (busy) return;
@@ -744,6 +744,263 @@ const DATA = {
     },
 };
 
+// DASH-339: the dashboard's Jobs screen, from the team bar's Jobs; `pick`
+// clicks the job row with that text.
+async function jobsScreen(page, pick = null, skipped = null) {
+    // The sidebar row says what needs you on it ("Code Factory 1"), so it
+    // isn't found by its exact name while a job waits on you.
+    await page
+        .getByRole("button", { name: /^Code Factory(\s+\d+)?$/ })
+        .first()
+        .click({ timeout: 10000 });
+    await page.waitForTimeout(800);
+    await page.keyboard.press("Escape");
+    await S.click(
+        page
+            .locator('[data-testid="team-strip"]')
+            .getByRole("button", { name: /^Jobs/ })
+    );
+    await page
+        .locator('section[aria-label="Jobs list"]')
+        .waitFor({ timeout: 10000 });
+    if (pick)
+        await S.click(
+            page
+                .locator(
+                    '[role="list"][aria-label="Jobs"] [data-testid="job-row"]'
+                )
+                .filter({ hasText: pick })
+        );
+    // Nothing hovered or focused (a row's quiet actions show on hover and
+    // focus).
+    await page.mouse.move(1, 1);
+    await page.evaluate(
+        () => document.activeElement && document.activeElement.blur()
+    );
+    await page.waitForTimeout(1500);
+    // DASH-339 diagnostic: anything wider than the window (a page-level
+    // horizontal scrollbar), named in the report.
+    if (skipped) {
+        const wide = await page.evaluate(() => {
+            const out = [];
+            const name = (el) =>
+                `${el.tagName.toLowerCase()}${
+                    el.getAttribute("data-testid")
+                        ? `[${el.getAttribute("data-testid")}]`
+                        : ""
+                }.${String(el.className).slice(0, 50)}`;
+            for (const el of document.querySelectorAll("*")) {
+                const cs = getComputedStyle(el);
+                const scrolls =
+                    el === document.scrollingElement ||
+                    ["auto", "scroll"].includes(cs.overflowX);
+                if (!scrolls || el.scrollWidth <= el.clientWidth + 1) continue;
+                const box = el.getBoundingClientRect();
+                // Its widest descendant past its right edge.
+                let worst = null;
+                for (const c of el.querySelectorAll("*")) {
+                    const r = c.getBoundingClientRect();
+                    if (
+                        r.right > box.right + 1 &&
+                        (!worst || r.width < worst.w)
+                    )
+                        worst = {
+                            w: r.width,
+                            n: `${name(c)} ${Math.round(r.left)}–${Math.round(
+                                r.right
+                            )} "${String(c.textContent).slice(0, 40)}"`,
+                        };
+                }
+                out.push(
+                    `${name(el)} scrollWidth ${el.scrollWidth} > ${
+                        el.clientWidth
+                    }${worst ? `; past it: ${worst.n}` : ""}`
+                );
+                if (out.length >= 4) break;
+            }
+            return out;
+        });
+        for (const w of wide) skipped.push(`scrolls sideways: ${w}`);
+        // And what makes the page taller than the window.
+        const tall = await page.evaluate(() => {
+            const se = document.scrollingElement;
+            if (se.scrollHeight <= se.clientHeight + 1) return [];
+            const out = [];
+            const name = (el) =>
+                `${el.tagName.toLowerCase()}${
+                    el.getAttribute("data-testid")
+                        ? `[${el.getAttribute("data-testid")}]`
+                        : ""
+                }.${String(el.className).slice(0, 60)}`;
+            // Only what isn't clipped by a box on the way up.
+            const clipped = (el) => {
+                for (
+                    let e = el.parentElement;
+                    e && e !== document.body;
+                    e = e.parentElement
+                ) {
+                    const cs = getComputedStyle(e);
+                    if (
+                        cs.overflowY !== "visible" ||
+                        cs.overflowX !== "visible"
+                    )
+                        return true;
+                }
+                return false;
+            };
+            for (const el of document.querySelectorAll("body *")) {
+                const r = el.getBoundingClientRect();
+                if (r.bottom <= innerHeight + 1 || r.height === 0) continue;
+                if (clipped(el)) continue;
+                const kids = [...el.children].some(
+                    (c) => c.getBoundingClientRect().bottom > innerHeight + 1
+                );
+                if (!kids)
+                    out.push(
+                        `${name(el)} ${Math.round(r.top)}–${Math.round(
+                            r.bottom
+                        )} "${String(el.textContent).slice(
+                            0,
+                            40
+                        )}"; parents: ${[
+                            el.parentElement,
+                            el.parentElement && el.parentElement.parentElement,
+                        ]
+                            .filter(Boolean)
+                            .map(
+                                (p) =>
+                                    `${name(p)} h${Math.round(
+                                        p.getBoundingClientRect().height
+                                    )}`
+                            )
+                            .join(" < ")}`
+                    );
+                if (out.length >= 3) break;
+            }
+            const chain = [];
+            for (
+                let e = document.querySelector('[data-testid="job-detail"]');
+                e && e !== document.body;
+                e = e.parentElement
+            )
+                chain.push(
+                    `${e.tagName.toLowerCase()}${
+                        e.getAttribute("data-testid")
+                            ? `[${e.getAttribute("data-testid")}]`
+                            : ""
+                    }.${String(e.className).slice(0, 40)} h${Math.round(
+                        e.getBoundingClientRect().height
+                    )} sh${e.scrollHeight} top${Math.round(
+                        e.getBoundingClientRect().top
+                    )} ${getComputedStyle(e).overflowY}`
+                );
+            return [
+                `page ${se.scrollHeight} > ${se.clientHeight} (scrolled ${se.scrollTop}; body sh${document.body.scrollHeight})`,
+                ...out,
+                `job-detail's parents: ${chain.join(" < ")}`,
+            ];
+        });
+        for (const t of tall) skipped.push(`taller than the window: ${t}`);
+    }
+}
+// A job held running (the board's "Coder · step 5 of 9"): the team's
+// self-test on an item whose text the fake CLI holds (FAKE_CLAUDE_HOLD);
+// undo lets it end.
+const HOLD = "keep-this-job-running";
+const heldJob = {
+    prep: async (page, { electronApp }) => {
+        const ud = await electronApp.evaluate(({ app }) =>
+            app.getPath("userData")
+        );
+        require("fs").writeFileSync(
+            require("path").join(ud, "fake-claude.hold"),
+            HOLD
+        );
+        // The fixture's first bot is paused ("while paused: drop"): on,
+        // so the self-test runs it and the fake CLI holds it.
+        await F.api(page, "bots.resumeBot", F.FX.triage);
+        await F.api(page, "bots.setTestItem", F.FX.cf, {
+            id: "DASH-13",
+            title: HOLD,
+            source: "fixture",
+        });
+        await F.api(page, "bots.testTeam", F.FX.cf);
+        await F.until(
+            async () =>
+                ((await F.api(page, "bots.listJobs", F.FX.cf)) || []).some(
+                    (j) => j.status === "running"
+                ),
+            "a running job",
+            20000
+        ).catch(() => {});
+    },
+    undo: async (page, { electronApp }) => {
+        const ud = await electronApp.evaluate(({ app }) =>
+            app.getPath("userData")
+        );
+        require("fs").rmSync(require("path").join(ud, "fake-claude.hold"), {
+            force: true,
+        });
+        await F.api(page, "bots.pauseBot", F.FX.triage);
+    },
+};
+
+// A real job waiting on you (DASH-337's Dry run, dash-core #1144): a dry
+// run that skips Triage and stops at Planner's "You approve the plan".
+const waitingJob = {
+    prep: async (page) => {
+        const t = F.FX.triage;
+        // The fixture's bots are paused ("while paused: drop"): Planner on,
+        // so the dry run reaches its stop (paused again in undo).
+        await F.api(page, "bots.resumeBot", F.FX.planner);
+        await F.api(page, "bots.dryRun", F.FX.cf, {
+            skip: [t, `${t}:step_c1`],
+            input: { kind: "text", text: "DASH-251" },
+        });
+        await F.until(
+            async () =>
+                ((await F.api(page, "bots.listJobs", F.FX.cf)) || []).some(
+                    (j) => j.status === "needs-you"
+                ),
+            "a job waiting on you",
+            30000
+        ).catch(async () => {
+            // In the CI log: why not.
+            const jobs = (await F.api(page, "bots.listJobs", F.FX.cf)) || [];
+            const pause = await F.api(page, "bots.getPauseState");
+            console.log(
+                `[stories] DASH-339 waitingJob: ${JSON.stringify(
+                    jobs
+                        .slice(0, 4)
+                        .map((j) => [
+                            j.number,
+                            j.status,
+                            (j.steps || []).map(
+                                (st) => `${st.botName}:${st.status}`
+                            ),
+                        ])
+                )} paused ${JSON.stringify(pause)}`
+            );
+        });
+    },
+};
+// Jobs: a dry-run job waiting at Planner and a job held running.
+const jobsData = {
+    prep: async (page, ctx) => {
+        // The job waiting on you first: a self-test already running would
+        // hold the team's one job at a time.
+        await waitingJob.prep(page, ctx);
+        // The board's words on it: its steps, ticket, plan check (undone after).
+        await boardJobs.onWaiting(page, ctx);
+        await heldJob.prep(page, ctx);
+    },
+    undo: async (page, ctx) => {
+        await boardJobs.undo(page, ctx).catch(() => {});
+        await heldJob.undo(page, ctx);
+        await F.api(page, "bots.pauseBot", F.FX.planner).catch(() => {});
+    },
+};
+
 // Settings › Providers & tools as the boards draw it (DASH-342): every
 // set-up account Connected. The main process answers "is it running?"
 // with connected for every MCP server, and the Claude account lists the
@@ -1105,9 +1362,18 @@ const STATES = [
     {
         story: "Jobs",
         ticket: "DASH-339",
-        go: screen("jobs/sheet"),
+        ...jobsData,
+        go: (p, skipped) => jobsScreen(p, null, skipped),
         dataRegions: [DATA.jobs, DATA.ai],
-        note: "Jobs is its own screen in the story (call 2); the app opens a job from the rail's History.",
+        note: "The dashboard's Jobs screen from the team bar's Jobs (call 2 A). jobsData: a dry-run job waiting at Planner's plan (Dry run, dash-core #1144) and a job held running (the board's #13).",
+    },
+    {
+        story: "JobsCheckFailed",
+        ticket: "DASH-339",
+        ...boardJobs,
+        go: (p, skipped) => jobsScreen(p, "#10 ", skipped),
+        dataRegions: [DATA.jobs, DATA.ai],
+        note: "Job #10 on the Jobs screen: Coder's step open on its own (failed), with the boards' steps (boardJobs) and the fixture's Lint passes checks job (seed-fixture FX10_GOAL).",
     },
     // ---- App Settings
     {

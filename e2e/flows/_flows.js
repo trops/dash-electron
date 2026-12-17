@@ -259,6 +259,12 @@ const FEATURES = {
     // Shows (its showResult listener, the link Wiring lists).
     "widget-shows": () =>
         coreFile("dist/index.js").includes('ariaLabel: "Shows"'),
+    // dash-core DASH-339 (screen map story Jobs, call 2 A): the dashboard's
+    // own Jobs screen (← <dashboard>, Workflow; Search jobs, Show, the list;
+    // the picked job, each step opening to its bot's log, with Stop job /
+    // Run again from here at its foot). The lead's Running and History
+    // open a job there.
+    "jobs-screen": () => coreFile("dist/index.js").includes('"job-foot"'),
     // dash-core DASH-347 (#1151): a bot can be on more than one team
     // (bot.teams, workspaceId its first), a member, not a copy; a team's
     // Run now runs it for that team.
