@@ -67,13 +67,19 @@ describe("Bots view IPC handlers", () => {
     it("BOTS_RUN passes continueConversation (reply to continue)", () => {
         assert.match(
             src,
-            /loggedHandle\(\s*BOTS_RUN,[\s\S]{0,400}botController\.run\([\s\S]{0,120}continueConversation/
+            /loggedHandle\(\s*BOTS_RUN,[\s\S]{0,700}botController\.run\([\s\S]{0,120}continueConversation/
+        );
+    });
+    it("BOTS_RUN passes the team it runs for (DASH-347)", () => {
+        assert.match(
+            src,
+            /loggedHandle\(\s*BOTS_RUN,[\s\S]{0,900}workspaceId:\s*workspaceId != null \? String\(workspaceId\) : null/
         );
     });
     it("BOTS_RUN passes planId (a Dash team run inside a Create plan, 4e-1)", () => {
         assert.match(
             src,
-            /\{ botId, prompt, continueConversation, planId \}[\s\S]{0,400}planId: planId \|\| null/
+            /\{ botId, prompt, continueConversation, planId, workspaceId \}[\s\S]{0,600}planId: planId \|\| null/
         );
     });
 });

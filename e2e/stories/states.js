@@ -147,6 +147,20 @@ const busyJobs = {
         );
     },
 };
+// DASH-347: Coder on Probe too, Probe sharing Code Factory's Work folder:
+// the bot window's "On 2 teams: Code Factory, Probe", Used in's Probe row
+// (Open), the shared-folder warning (W2) and "Saving changes … on 2
+// teams" (DASH-338's stories use it as `prep`). Put back after.
+let coderTeamsWas = null;
+const coderOnProbe = {
+    prep: async (page) => {
+        coderTeamsWas = await F.coderOnProbe(page);
+    },
+    undo: async (page) => {
+        await F.coderOffProbe(page, coderTeamsWas);
+        coderTeamsWas = null;
+    },
+};
 // The boards' paused team (Paused, Resume): every Code Factory bot, its
 // lead too, paused as the header's Pause does; put back after.
 let pausedWas = null;
@@ -996,4 +1010,5 @@ const STATES = [
     },
 ];
 
-module.exports = { STATES };
+// Preps other tickets' states use (DASH-338: coderOnProbe).
+module.exports = { STATES, PREPS: { coderOnProbe } };
