@@ -36,6 +36,8 @@ const {
 const S = require("../inventory/screens");
 
 const INBOX = "Inbox summary";
+// BotResults' prep keeps Coder's results to put back (DASH-338).
+let coderPublishes = [];
 // The widget window (DASH-332 board): 720 × 600, centred, 48px down; a
 // little room around it.
 const WIDGET_WINDOW = [344, 44, 752, 620];
@@ -1096,6 +1098,22 @@ const STATES = [
         story: "BotResults",
         ticket: "DASH-338",
         overlay: true,
+        // The board's Coder reports Pull requests: given for the picture,
+        // put back after.
+        prep: async (page) => {
+            const c = await F.bot(page, F.FX.coder);
+            coderPublishes = (c && c.publishes) || [];
+            await F.api(page, "bots.save", {
+                id: F.FX.coder,
+                publishes: [{ name: "pull_requests", label: "Pull requests" }],
+            });
+        },
+        undo: async (page) => {
+            await F.api(page, "bots.save", {
+                id: F.FX.coder,
+                publishes: coderPublishes,
+            });
+        },
         go: screen("botsettings/Results it reports"),
     },
     {
