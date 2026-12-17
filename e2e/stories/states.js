@@ -105,27 +105,44 @@ async function jobsScreen(page, pick = null, skipped = null) {
     if (skipped) {
         const wide = await page.evaluate(() => {
             const out = [];
-            if (document.documentElement.scrollWidth <= innerWidth) return out;
-            for (const el of document.querySelectorAll("body *")) {
-                const r = el.getBoundingClientRect();
-                if (r.right > innerWidth + 1 && r.width > 0) {
-                    const kids = [...el.children].some(
-                        (c) => c.getBoundingClientRect().right > innerWidth + 1
-                    );
-                    if (!kids)
-                        out.push(
-                            `${el.tagName.toLowerCase()}.${String(
-                                el.className
-                            ).slice(0, 60)} right ${Math.round(
+            const name = (el) =>
+                `${el.tagName.toLowerCase()}${
+                    el.getAttribute("data-testid")
+                        ? `[${el.getAttribute("data-testid")}]`
+                        : ""
+                }.${String(el.className).slice(0, 50)}`;
+            for (const el of document.querySelectorAll("*")) {
+                const cs = getComputedStyle(el);
+                const scrolls =
+                    el === document.scrollingElement ||
+                    ["auto", "scroll"].includes(cs.overflowX);
+                if (!scrolls || el.scrollWidth <= el.clientWidth + 1) continue;
+                const box = el.getBoundingClientRect();
+                // Its widest descendant past its right edge.
+                let worst = null;
+                for (const c of el.querySelectorAll("*")) {
+                    const r = c.getBoundingClientRect();
+                    if (
+                        r.right > box.right + 1 &&
+                        (!worst || r.width < worst.w)
+                    )
+                        worst = {
+                            w: r.width,
+                            n: `${name(c)} ${Math.round(r.left)}–${Math.round(
                                 r.right
-                            )}: ${String(el.textContent).slice(0, 60)}`
-                        );
+                            )} "${String(c.textContent).slice(0, 40)}"`,
+                        };
                 }
+                out.push(
+                    `${name(el)} scrollWidth ${el.scrollWidth} > ${
+                        el.clientWidth
+                    }${worst ? `; past it: ${worst.n}` : ""}`
+                );
                 if (out.length >= 4) break;
             }
             return out;
         });
-        for (const w of wide) skipped.push(`wider than the window: ${w}`);
+        for (const w of wide) skipped.push(`scrolls sideways: ${w}`);
     }
 }
 // A job held running (the board's "Coder · step 5 of 9"): the team's
