@@ -81,12 +81,14 @@ const both = (...ps) => ({
 // One stops at Planner's "You approve the plan" (needs you); one is held at
 // Coder by the fake CLI (FAKE_CLAUDE_HOLD), so it stays running. Left as
 // they are for the stories after (the app closes at the end).
-let busy = false;
+// Once per app: each ticket's test launches its own Dash, so a later
+// ticket (DASH-350 after DASH-337) needs its own two jobs.
+const busy = new WeakSet();
 const HOLD = "keep-this-job-running";
 const busyJobs = {
     prep: async (page, { electronApp }) => {
-        if (busy) return;
-        busy = true;
+        if (busy.has(electronApp)) return;
+        busy.add(electronApp);
         const ud = await electronApp.evaluate(({ app }) =>
             app.getPath("userData")
         );
