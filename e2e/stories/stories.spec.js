@@ -29,6 +29,7 @@ const { VIEW, INVENTORY, compare, sideBySide, line } = require("./compare");
 const { STATES } = require("./states");
 const {
     seedProviders,
+    algoliaNeedsKey,
     plainKeychainIfMissing,
 } = require("../helpers/seed-fixture");
 const { stubMcpServer } = require("../helpers/mock-mcp-transport");
@@ -298,6 +299,7 @@ for (const ticket of tickets) {
         // safeStorage, which a seed written before launch can't do).
         await plainKeychainIfMissing(electronApp);
         await seedProviders(page);
+        await algoliaNeedsKey(electronApp, page);
         // GitHub's API answers in the main process without a network: each
         // repo can be read and pushed to, with no .dash/checks (Setup reads
         // the team's repos, DASH-337 mark 82).
@@ -350,6 +352,14 @@ for (const ticket of tickets) {
         const failures = [];
         for (const st of STATES.filter((s) => s.ticket === ticket)) {
             const id = ids[st.story.toLowerCase()];
+            // A story drawn on another board branch (not the dash_react
+            // under test) fails only a blocking ticket's check.
+            if (!id && !BLOCKING.includes(ticket)) {
+                console.log(
+                    `${ticket}: story ${st.story} isn't in this Storybook build (not blocking)`
+                );
+                continue;
+            }
             // A ticket that isn't blocking may have boards on an unmerged
             // dash-react branch: say so and go on (a blocking one fails).
             if (!id && !BLOCKING.includes(ticket)) {

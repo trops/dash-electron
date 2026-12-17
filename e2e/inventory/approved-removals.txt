@@ -253,3 +253,11 @@ workflow/new-step :: select · Which bot :: DASH-337
 workflow/new-step :: button · make a new one :: DASH-337
 create/blank-bot :: select · Which bot :: DASH-337
 create/blank-bot :: button · make a new one :: DASH-337
+
+# A provider's header plug icon (Edit connection, the old full MCP /
+# WebSocket form) went with screen map mark 41: How it connects › Edit…
+# reaches every field it had (env var → sign-in field, header value
+# templates, remote sign-in None / API key / OAuth 2.0). John approved the
+# removal 2026-12-16 ("Remove it (Recommended)", then "Approve, build it"
+# for Edit…'s fields).
+settings/Providers & tools* :: button · Edit connection :: DASH-342
