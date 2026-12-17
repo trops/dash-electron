@@ -451,17 +451,17 @@ test("CK16 Send back › To another bot of the team: saved as the step's backTo"
     await F.openWorkflow(page);
     await page
         .locator('[data-testid="workflow-step"]')
-        .filter({ hasText: "Review approved" })
+        .filter({ hasText: "Lint passes" })
         .first()
         .click();
     const panel = page.locator('[data-testid="workflow-check-step"]');
     await expect(panel).toBeVisible();
     await panel
         .getByRole("combobox", { name: "Send back to" })
-        .selectOption({ label: "Coder" });
+        .selectOption({ label: "Triage" });
     await until(
         async () =>
-            F.checkSteps(await F.bot(page, FX.reviewer))[0].backTo === FX.coder,
-        "Review approved sends back to Coder"
+            F.checkSteps(await F.bot(page, FX.coder))[0].backTo === FX.triage,
+        "Lint passes sends back to Triage"
     );
 });
