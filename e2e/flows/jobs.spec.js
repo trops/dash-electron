@@ -154,7 +154,13 @@ const detail = (page) => page.locator('[data-testid="job-detail"]');
 const current = (rows) => rows.locator('[aria-current="true"]');
 async function jobsScreen(page) {
     F.core.need("jobs-screen", NEED);
-    await F.home(page);
+    // The sidebar row says what needs you on it ("Code Factory 1").
+    await page
+        .getByRole("button", { name: /^Code Factory(\s+\d+)?$/ })
+        .first()
+        .click();
+    await page.waitForTimeout(800);
+    await page.keyboard.press("Escape");
     await page
         .locator('[data-testid="team-strip"]')
         .getByRole("button", { name: /^Jobs/ })
