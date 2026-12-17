@@ -851,8 +851,13 @@ const STATES = [
         story: "SetupConnectJira",
         // The Providers create screen Connect opens is DASH-342's; the
         // Workflow's side (the Setup row, its Connect, the screen it opens)
-        // is SetupJustDownloaded and flow SP3.
-        ticket: "DASH-342",
+        // is SetupJustDownloaded and flow SP3. Report only for now (its own
+        // ticket key, never blocking): the board's Configure step drops the
+        // app's ← Providers & tools, the ← arrow, the description, the MCP
+        // server connection box, Advanced Configuration and the field hints,
+        // and that redesign waits on John (2026-12-17). Back to "DASH-342"
+        // once he decides and it's built.
+        ticket: "DASH-342-configure",
         ...both(pausedTeam, brokenTriage, githubSteps, downloaded),
         go: seq(
             screen("workflow"),
