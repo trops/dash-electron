@@ -259,6 +259,13 @@ const FEATURES = {
     // Shows (its showResult listener, the link Wiring lists).
     "widget-shows": () =>
         coreFile("dist/index.js").includes('ariaLabel: "Shows"'),
+    // dash-core DASH-342 (screen map marks 38–41): Settings › Providers &
+    // tools to the boards: a provider's page has Sign-in, Tools it may use
+    // (Change…), Used by (Open, the default switch) and How it connects
+    // (Edit…); + New provider picks MCP, Credential, WebSocket or LLM
+    // connector; no "Choose where to use…" dialog.
+    "providers-screen": () =>
+        coreFile("dist/index.js").includes('"provider-used-by-row"'),
     // dash-core DASH-338 (screen map Bot Window, Bot Used In, Bot Unsaved
     // Change; marks 24, 25, W2): When it runs leaves a workflow step's bot
     // window (kept for a bot in no workflow, conflict C3); Used in lists
