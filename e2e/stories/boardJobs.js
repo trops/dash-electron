@@ -20,7 +20,10 @@ const PLAN_GOAL = "goal_fx12plan";
 const PLAN_TASK = "task_fx12plan";
 
 /** Runs in the app's main process: the boards' data on jobs #12 and #10. */
-function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
+function apply(
+    _electron,
+    { cf, planner, coder, triage, goalId, taskId, waitingId = null }
+) {
     const req =
         globalThis.__e2eRequire ||
         (process.mainModule && process.mainModule.require);
@@ -63,7 +66,12 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
         Object.assign(job, change);
     };
     // Job #12: waiting on you at Planner's plan.
-    put("job_fxcf12", {
+    // The board's #12 goes on the real dry-run job waiting at Planner when
+    // there is one (it takes the number 12; the fixture's #12 steps aside).
+    const twelve = waitingId || "job_fxcf12";
+    if (waitingId) put("job_fxcf12", { number: 112 });
+    put(twelve, {
+        number: 12,
         title: 'DASH-251 formatCount(-1200) shows "-1200" instead of "-1.2K"',
         item: {
             id: "DASH-251",
@@ -170,7 +178,7 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
         });
     };
     lines(
-        "job_fxcf12",
+        twelve,
         sid("12c"),
         "Planner",
         planner,
@@ -181,14 +189,9 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
             ["Write", { file_path: "PLAN.md" }],
         ]
     );
-    lines(
-        "job_fxcf12",
-        sid("12b"),
-        "Triage",
-        triage,
-        "Size DASH-251 and label it.",
-        [["Read", { file_path: "DASH-251" }]]
-    );
+    lines(twelve, sid("12b"), "Triage", triage, "Size DASH-251 and label it.", [
+        ["Read", { file_path: "DASH-251" }],
+    ]);
     lines(
         "job_fxcf10",
         sid("10d"),
@@ -336,6 +339,25 @@ const args = () => ({
 const boardJobs = {
     prep: async (page, { electronApp }) => {
         await electronApp.evaluate(apply, args());
+    },
+    // The board's #12 on the newest job waiting on you (a real dry run).
+    onWaiting: async (page, { electronApp }) => {
+        const jobs = (await F.api(page, "bots.listJobs", F.FX.cf)) || [];
+        // The one waiting at Planner's plan (not another team stop).
+        const waiting =
+            jobs.find(
+                (j) =>
+                    j.status === "needs-you" &&
+                    (j.steps || []).some(
+                        (st) =>
+                            st.botName === "Planner" &&
+                            st.status === "needs-you"
+                    )
+            ) || jobs.find((j) => j.status === "needs-you");
+        await electronApp.evaluate(apply, {
+            ...args(),
+            waitingId: waiting ? waiting.id : null,
+        });
     },
     undo: async (page, { electronApp }) => {
         await electronApp.evaluate(revert, args());

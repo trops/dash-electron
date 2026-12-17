@@ -848,9 +848,12 @@ const jobsData = {
         // The job waiting on you first: a self-test already running would
         // hold the team's one job at a time.
         await waitingJob.prep(page, ctx);
+        // The board's words on it: its steps, ticket, plan check (undone after).
+        await boardJobs.onWaiting(page, ctx);
         await heldJob.prep(page, ctx);
     },
     undo: async (page, ctx) => {
+        await boardJobs.undo(page, ctx).catch(() => {});
         await heldJob.undo(page, ctx);
         await F.api(page, "bots.pauseBot", F.FX.planner).catch(() => {});
     },
