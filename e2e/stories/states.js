@@ -149,6 +149,20 @@ const busyJobs = {
         );
     },
 };
+// DASH-347: Coder on Probe too, Probe sharing Code Factory's Work folder:
+// the bot window's "On 2 teams: Code Factory, Probe", Used in's Probe row
+// (Open), the shared-folder warning (W2) and "Saving changes … on 2
+// teams" (DASH-338's stories use it as `prep`). Put back after.
+let coderTeamsWas = null;
+const coderOnProbe = {
+    prep: async (page) => {
+        coderTeamsWas = await F.coderOnProbe(page);
+    },
+    undo: async (page) => {
+        await F.coderOffProbe(page, coderTeamsWas);
+        coderTeamsWas = null;
+    },
+};
 // The boards' paused team (Paused, Resume): every Code Factory bot, its
 // lead too, paused as the header's Pause does; put back after.
 let pausedWas = null;
@@ -950,6 +964,101 @@ const newCheckStep = seq(
         S.click(p.getByRole("menuitem", { name: "Check the work" }))
     )
 );
+// Settings › Providers & tools as the boards draw it (DASH-342): every
+// set-up account Connected. The main process answers "is it running?"
+// with connected for every MCP server, and the Claude account lists the
+// fixture's two connectors (Gmail, Atlassian) connected, with the boards'
+// tools. Each ticket's stories get their own app, so nothing is put back.
+const ro = (names) => names.map((name) => ({ name, readOnly: true }));
+const rw = (names) => names.map((name) => ({ name, readOnly: false }));
+const del = (names) =>
+    names.map((name) => ({ name, readOnly: false, destructive: true }));
+const CONNECTORS = {
+    state: "ready",
+    checkedAt: Date.now(),
+    givenUp: [],
+    connectors: [
+        {
+            server: "claude.ai Atlassian",
+            name: "Atlassian",
+            status: "connected",
+            error: null,
+            tools: [
+                ...ro(["search", "getJiraIssue", "getConfluencePage"]),
+                ...rw([
+                    "createJiraIssue",
+                    "editJiraIssue",
+                    "transitionJiraIssue",
+                    "addCommentToJiraIssue",
+                ]),
+            ],
+        },
+        {
+            server: "claude.ai Gmail",
+            name: "Gmail",
+            status: "connected",
+            error: null,
+            tools: [
+                ...ro([
+                    "search_threads",
+                    "get_thread",
+                    "get_message",
+                    "list_labels",
+                    "list_drafts",
+                ]),
+                ...rw(["create_draft", "label_thread", "unlabel_thread"]),
+                ...del(["trash_thread"]),
+            ],
+        },
+    ],
+};
+const providersConnected = {
+    prep: async (page, { electronApp }) => {
+        await electronApp.evaluate(({ ipcMain }, connectors) => {
+            const answer = {
+                "mcp-server-status": () => ({ status: "connected", tools: [] }),
+                "bots-list-claude-connectors": () => connectors,
+            };
+            for (const [channel, fn] of Object.entries(answer)) {
+                ipcMain.removeHandler(channel);
+                ipcMain.handle(channel, async () => fn());
+            }
+        }, CONNECTORS);
+    },
+};
+// The GitHub board's Used by (mark 39): Code Factory's Planner, Coder and
+// Reviewer and a bot on Probe use trops (the default), as Docs helper does
+// off every dashboard. Put back after.
+let probeBot = null;
+let tropsWas = null;
+const tropsUsedBy = {
+    prep: async (page) => {
+        tropsWas = {};
+        for (const id of [F.FX.planner, F.FX.coder, F.FX.reviewer]) {
+            const b = await F.api(page, "bots.get", id);
+            tropsWas[id] = { mcpServers: (b && b.mcpServers) || [] };
+            await F.api(page, "bots.save", { id, mcpServers: ["trops"] });
+        }
+        const t = await F.api(page, "bots.get", F.FX.tester);
+        // eslint-disable-next-line no-unused-vars
+        const { id, ...rest } = t || {};
+        const saved = await F.api(page, "bots.save", {
+            ...rest,
+            name: "Probe helper",
+            workspaceId: F.FX.probe,
+            mcpServers: ["trops"],
+        });
+        probeBot = (saved && (saved.id || (saved.bot && saved.bot.id))) || null;
+    },
+    undo: async (page) => {
+        if (probeBot)
+            await F.api(page, "bots.delete", probeBot).catch(() => {});
+        probeBot = null;
+        for (const [id, was] of Object.entries(tropsWas || {}))
+            await F.api(page, "bots.save", { id, ...was });
+        tropsWas = null;
+    },
+};
 
 const STATES = [
     // ---- 1. Dashboard
@@ -1104,7 +1213,10 @@ const STATES = [
         story: "SetupConnectJira",
         // The Providers create screen Connect opens is DASH-342's; the
         // Workflow's side (the Setup row, its Connect, the screen it opens)
-        // is SetupJustDownloaded and flow SP3.
+        // is SetupJustDownloaded and flow SP3. The board draws Configure as
+        // the app does (John 2026-12-17, "Keep everything": the back, the
+        // description, the connection box, Advanced Configuration closed,
+        // the hints), so it blocks again.
         ticket: "DASH-342",
         ...both(pausedTeam, brokenTriage, githubSteps, downloaded),
         go: seq(
@@ -1394,11 +1506,17 @@ const STATES = [
     {
         story: "SettingsProviders",
         ticket: "DASH-342",
+        ...providersConnected,
         go: screen("settings/Providers & tools"),
     },
     {
         story: "SettingsProviderGithub",
         ticket: "DASH-342",
+        prep: async (page, ctx) => {
+            await providersConnected.prep(page, ctx);
+            await tropsUsedBy.prep(page, ctx);
+        },
+        undo: tropsUsedBy.undo,
         go: seq(
             screen("settings/Providers & tools"),
             opt("trops", clickText("trops"))
@@ -1407,6 +1525,7 @@ const STATES = [
     {
         story: "SettingsProviderNeedsSetup",
         ticket: "DASH-342",
+        ...providersConnected,
         go: seq(
             screen("settings/Providers & tools"),
             opt("Algolia", clickText("Algolia"))
@@ -1415,6 +1534,7 @@ const STATES = [
     {
         story: "SettingsProviderLlmConnector",
         ticket: "DASH-342",
+        ...providersConnected,
         go: seq(
             screen("settings/Providers & tools"),
             opt("Gmail (Claude)", clickText("Gmail (Claude)"))
@@ -1423,9 +1543,10 @@ const STATES = [
     {
         story: "SettingsNewProvider",
         ticket: "DASH-342",
+        ...providersConnected,
         go: seq(
             screen("settings/Providers & tools"),
-            opt("New provider", clickButton(/^(\+ )?(New|Add)/))
+            opt("+ New provider", clickButton("+ New provider"))
         ),
     },
     {
@@ -1496,4 +1617,5 @@ const STATES = [
     },
 ];
 
-module.exports = { STATES };
+// Preps other tickets' states use (DASH-338: coderOnProbe).
+module.exports = { STATES, PREPS: { coderOnProbe } };

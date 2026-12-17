@@ -281,3 +281,373 @@ test("S14 Bots & teams: Edit a bot opens its window", async ({
         "the bot's settings"
     ).toBeVisible();
 });
+
+// ---- Settings › Providers & tools (DASH-342, screen map marks 38–41) ------------
+// The fixture's accounts (seed-fixture PROVIDERS) are saved through the app;
+// their MCP servers answer from a stand-in (no process, no network).
+const {
+    seedProviders,
+    algoliaNeedsKey,
+    plainKeychainIfMissing,
+} = require("../helpers/seed-fixture");
+const { stubMcpServer } = require("../helpers/mock-mcp-transport");
+const PROV_TOOLS = [
+    { name: "get_file_contents", inputSchema: { type: "object" } },
+    { name: "list_issues", inputSchema: { type: "object" } },
+    { name: "create_issue", inputSchema: { type: "object" } },
+];
+async function providersPage(app) {
+    F.core.need("providers-screen", "Providers & tools to the boards");
+    await plainKeychainIfMissing(app.electronApp);
+    await seedProviders(app.page);
+    await algoliaNeedsKey(app.electronApp, app.page);
+    await stubMcpServer(app.electronApp, {
+        match: { commandIncludes: "server-github" },
+        tools: PROV_TOOLS,
+        callResults: {},
+    });
+    await open(app.page, "Providers & tools");
+    await expect(
+        app.page.locator('[data-testid="providers-page"]')
+    ).toBeVisible();
+}
+const provRow = (page, name) =>
+    page.getByRole("button", {
+        name: new RegExp(`^${name.replace(/[()]/g, "\\$&")}: `),
+    });
+const provDetail = (page) => page.locator('[data-testid="provider-settings"]');
+async function openProvider(page, name) {
+    await provRow(page, name).first().click();
+    await expect(provDetail(page)).toBeVisible();
+}
+async function providerList(page) {
+    const r = await F.api(page, "providers.listProviders", F.APP_ID);
+    return Array.isArray(r) ? r : (r && r.providers) || [];
+}
+const providerNamed = async (page, name) =>
+    (await providerList(page)).find((p) => p.name === name) || null;
+const provSave = (page) =>
+    page
+        .locator('[data-testid="provider-save-bar"]')
+        .getByRole("button", { name: /^(Save|Create)$/ });
+
+test("SM-P2 Open a provider, then ← Providers & tools", async ({ app }) => {
+    const { page } = app;
+    await providersPage(app);
+    await openProvider(page, "trops");
+    await expect(
+        provDetail(page).getByRole("button", { name: "Rename trops" })
+    ).toBeVisible();
+    await page
+        .getByRole("button", { name: "← Providers & tools" })
+        .first()
+        .click();
+    await expect(provRow(page, "trops").first()).toBeVisible();
+});
+
+test("SM-P1 Needs setup: Finish setup opens it at Finish setting it up", async ({
+    app,
+}) => {
+    const { page } = app;
+    await providersPage(app);
+    await page
+        .getByRole("button", { name: "Finish setting up Algolia" })
+        .click();
+    await expect(
+        provDetail(page).locator('[data-testid="provider-finish-setup"]')
+    ).toBeVisible();
+});
+
+test("SM-P10 Finish setting it up: its key, Connect", async ({ app }) => {
+    const { page } = app;
+    await providersPage(app);
+    await openProvider(page, "Algolia");
+    const finish = provDetail(page).locator(
+        '[data-testid="provider-finish-setup"]'
+    );
+    await finish
+        .getByRole("textbox", { name: /API Key/i })
+        .first()
+        .fill("fixture-algolia-key");
+    await finish.getByRole("button", { name: "Connect" }).click();
+    await until(
+        async () => {
+            const p = await providerNamed(page, "Algolia");
+            return (
+                !!p && (p.credentials || {}).apiKey === "fixture-algolia-key"
+            );
+        },
+        "Algolia's key saved",
+        15000
+    );
+    await expect(
+        page.getByRole("button", { name: "Finish setting up Algolia" })
+    ).toBeHidden({ timeout: 15000 });
+});
+
+test("SM-P3 New provider › Credential: name, a field, Create", async ({
+    app,
+}) => {
+    const { page } = app;
+    await providersPage(app);
+    await page.getByRole("button", { name: "+ New provider" }).click();
+    await page.locator('[data-testid="new-provider-credential"]').click();
+    const form = page.locator('[data-testid="new-provider"]');
+    await form.getByRole("textbox", { name: "Provider name" }).fill("Flow key");
+    await form.getByRole("textbox", { name: "Provider type" }).fill("openai");
+    const field = form.getByRole("textbox", { name: "Field name" }).first();
+    if (!(await field.isVisible().catch(() => false)))
+        await form.getByRole("button", { name: "Add field" }).click();
+    await form
+        .getByRole("textbox", { name: "Field name" })
+        .first()
+        .fill("apiKey");
+    await form
+        .locator('input[aria-label="apiKey value"]')
+        .fill("fixture-flow-key");
+    await provSave(page).click();
+    await until(async () => {
+        const p = await providerNamed(page, "Flow key");
+        return !!p && (p.credentials || {}).apiKey === "fixture-flow-key";
+    }, "the new provider saved");
+});
+
+test("S15 Providers: Delete provider", async ({ app }) => {
+    const { page } = app;
+    await providersPage(app);
+    await openProvider(page, "trops-reviewer");
+    await provDetail(page)
+        .getByRole("button", { name: "Delete provider" })
+        .click();
+    await page
+        .getByRole("dialog")
+        .last()
+        .getByRole("button", { name: "Delete", exact: true })
+        .click();
+    await until(
+        async () => !(await providerNamed(page, "trops-reviewer")),
+        "trops-reviewer deleted"
+    );
+});
+
+test("SM-P8 Rename in place, Save", async ({ app }) => {
+    const { page } = app;
+    await providersPage(app);
+    await openProvider(page, "trops-reviewer");
+    await provDetail(page)
+        .getByRole("button", { name: "Rename trops-reviewer" })
+        .click();
+    await provDetail(page)
+        .getByRole("textbox", { name: "Provider name" })
+        .fill("trops-review");
+    await provSave(page).click();
+    // Something that uses it asks first.
+    const ask = page.getByRole("dialog").filter({ hasText: /^Rename / });
+    if (await ask.isVisible().catch(() => false))
+        await ask.getByRole("button", { name: "Rename", exact: true }).click();
+    await until(
+        async () =>
+            !!(await providerNamed(page, "trops-review")) &&
+            !(await providerNamed(page, "trops-reviewer")),
+        "renamed"
+    );
+});
+
+test("SM-P18 Discard drops an unsaved change", async ({ app }) => {
+    const { page } = app;
+    await providersPage(app);
+    await openProvider(page, "trops-reviewer");
+    await provDetail(page)
+        .getByRole("button", { name: "Rename trops-reviewer" })
+        .click();
+    await provDetail(page)
+        .getByRole("textbox", { name: "Provider name" })
+        .fill("not saved");
+    await page
+        .locator('[data-testid="provider-save-bar"]')
+        .getByRole("button", { name: "Discard" })
+        .click();
+    await expect(
+        provDetail(page).getByRole("button", { name: "Rename trops-reviewer" })
+    ).toBeVisible();
+    expect(await providerNamed(page, "not saved")).toBeNull();
+    expect(await providerNamed(page, "trops-reviewer")).not.toBeNull();
+});
+
+test("SM-P14 Used by › the default switch, Save", async ({ app }) => {
+    const { page } = app;
+    await providersPage(app);
+    await openProvider(page, "trops-reviewer");
+    await provDetail(page)
+        .locator('[data-testid="provider-used-by"]')
+        .getByRole("switch")
+        .click();
+    await provSave(page).click();
+    await until(
+        async () =>
+            (await providerNamed(page, "trops-reviewer")).isDefaultForType ===
+                true &&
+            (await providerNamed(page, "trops")).isDefaultForType === false,
+        "trops-reviewer is GitHub's default, trops isn't"
+    );
+});
+
+test("SM-P16 Show a saved secret", async ({ app }) => {
+    const { page } = app;
+    await providersPage(app);
+    await openProvider(page, "trops");
+    const signIn = provDetail(page).locator('[data-testid="provider-sign-in"]');
+    const token = signIn.locator("input").first();
+    await expect(token).toHaveAttribute("type", "password");
+    await signIn.getByRole("button", { name: /^Show/ }).first().click();
+    await expect(token).toHaveAttribute("type", "text");
+});
+
+test("SM-P9 Test connection: Connected. N tools.", async ({ app }) => {
+    const { page } = app;
+    await providersPage(app);
+    await openProvider(page, "trops");
+    await provDetail(page)
+        .getByRole("button", { name: "Test connection" })
+        .click();
+    await expect(
+        provDetail(page).locator('[data-testid="provider-test-result"]')
+    ).toContainText(`Connected. ${PROV_TOOLS.length} tools.`, {
+        timeout: 30000,
+    });
+});
+
+test("SM-P12 Tools it may use: Change…, untick one, Done, Save", async ({
+    app,
+}) => {
+    const { page } = app;
+    await providersPage(app);
+    await openProvider(page, "trops");
+    const tools = provDetail(page).locator('[data-testid="provider-tools"]');
+    await tools.getByRole("button", { name: "Change allowed tools" }).click();
+    const box = tools.getByRole("checkbox", { name: "create_issue" });
+    await expect(box).toBeVisible({ timeout: 30000 });
+    await box.click();
+    await tools.getByRole("button", { name: "Done choosing tools" }).click();
+    await provSave(page).click();
+    await until(async () => {
+        const t = (await providerNamed(page, "trops")).allowedTools;
+        return (
+            Array.isArray(t) &&
+            !t.includes("create_issue") &&
+            t.includes("list_issues")
+        );
+    }, "trops may use every tool but create_issue");
+});
+
+test("SM-P15 How it connects › Edit…, Done, Save", async ({ app }) => {
+    const { page } = app;
+    await providersPage(app);
+    await openProvider(page, "trops");
+    const conn = provDetail(page).locator(
+        '[data-testid="provider-connection"]'
+    );
+    await conn.getByRole("button", { name: "Edit how it connects" }).click();
+    const runs = conn.getByRole("textbox", { name: "Runs" });
+    const was = await runs.inputValue();
+    await runs.fill(`${was} --flow`);
+    await conn
+        .getByRole("button", { name: "Done editing how it connects" })
+        .click();
+    await provSave(page).click();
+    await until(async () => {
+        const mc = (await providerNamed(page, "trops")).mcpConfig || {};
+        return (mc.args || []).includes("--flow");
+    }, "trops runs with --flow");
+});
+
+test("SM-P13 Used by › a bot's Open opens its window", async ({ app }) => {
+    const { page } = app;
+    await providersPage(app);
+    // Docs helper is on no dashboard: its own Bot row (a bot on a dashboard
+    // counts in that dashboard's row, databake being Jira's default).
+    await F.api(page, "bots.save", { id: FX.docs, mcpServers: ["databake"] });
+    await F.reload(page);
+    await open(page, "Providers & tools");
+    await openProvider(page, "databake");
+    const row = provDetail(page)
+        .locator('[data-testid="provider-used-by-row"]')
+        .filter({ hasText: "Bot" })
+        .first();
+    await expect(row).toBeVisible({ timeout: 15000 });
+    await row.getByRole("button", { name: /^Open / }).click();
+    await expect(
+        page.locator('[data-testid="bot-page"]').first(),
+        "the bot's window"
+    ).toBeVisible();
+});
+
+// How it connects › Edit… reaches every field the old Edit connection form
+// had (mark 41, John 2026-12-16): env var → sign-in field, header value
+// templates, a remote server's sign-in.
+async function editConnection(page, name) {
+    await openProvider(page, name);
+    const conn = provDetail(page).locator(
+        '[data-testid="provider-connection"]'
+    );
+    await conn.getByRole("button", { name: "Edit how it connects" }).click();
+    return conn;
+}
+
+test("SM-P19 Edit…: an env var takes a sign-in field, Save", async ({
+    app,
+}) => {
+    const { page } = app;
+    await providersPage(app);
+    const conn = await editConnection(page, "trops");
+    await conn.getByRole("button", { name: "+ Add env var" }).click();
+    await conn
+        .getByRole("textbox", { name: "ENV_VAR_NAME 2" })
+        .fill("GITHUB_TOKEN");
+    await conn
+        .getByRole("combobox", { name: "GITHUB_TOKEN takes" })
+        .selectOption("token");
+    await provSave(page).click();
+    await until(async () => {
+        const mc = (await providerNamed(page, "trops")).mcpConfig || {};
+        return (
+            (mc.envMapping || {}).GITHUB_TOKEN === "token" &&
+            (mc.envMapping || {}).GITHUB_PERSONAL_ACCESS_TOKEN === "token"
+        );
+    }, "trops passes token as GITHUB_TOKEN too");
+});
+
+test("SM-P20 Edit…: a header's value template, Save", async ({ app }) => {
+    const { page } = app;
+    await providersPage(app);
+    const conn = await editConnection(page, "Algolia");
+    await conn
+        .getByRole("textbox", { name: "Header 1 value" })
+        .fill("Token {{apiKey}}");
+    await provSave(page).click();
+    await until(async () => {
+        const mc = (await providerNamed(page, "Algolia")).mcpConfig || {};
+        return (mc.headerTemplate || {}).Authorization === "Token {{apiKey}}";
+    }, "Algolia's Authorization header template saved");
+});
+
+test("SM-P21 Edit…: a remote server signs in with OAuth 2.0, Save", async ({
+    app,
+}) => {
+    const { page } = app;
+    await providersPage(app);
+    const conn = await editConnection(page, "Algolia");
+    await conn.getByRole("combobox", { name: "Sign-in" }).selectOption("oauth");
+    await conn.getByRole("textbox", { name: "Scopes" }).fill("read write");
+    await conn.getByRole("textbox", { name: "Client ID" }).fill("flow-client");
+    await provSave(page).click();
+    await until(async () => {
+        const mc = (await providerNamed(page, "Algolia")).mcpConfig || {};
+        return (
+            mc.auth === "oauth" &&
+            (mc.oauth || {}).scopes === "read write" &&
+            (mc.oauth || {}).clientId === "flow-client" &&
+            !mc.headerTemplate
+        );
+    }, "Algolia signs in with OAuth 2.0");
+});
