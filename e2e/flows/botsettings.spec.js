@@ -747,13 +747,20 @@ test("PIC-B1 team tasks: on the lead's page, and drawn on Team", async ({
                             el.textContent.trim() === name
                     );
                     if (!hit) continue;
+                    // The row: the nearest box holding this setting's
+                    // control (its switch or its choices).
                     let row = hit;
-                    for (let i = 0; i < 6 && row.parentElement; i++) {
+                    while (
+                        row.parentElement &&
+                        row.parentElement !== box &&
+                        !row.querySelector(
+                            '[role="switch"], [role="radiogroup"], input[type="checkbox"], button'
+                        )
+                    )
                         row = row.parentElement;
-                        if (row.getBoundingClientRect().width > 400) break;
-                    }
                     row.style.outline = "3px solid #ef4444";
-                    row.style.outlineOffset = "2px";
+                    row.style.outlineOffset = "-3px";
+                    row.style.borderRadius = "6px";
                     n++;
                 }
                 return n;
@@ -779,12 +786,12 @@ test("PIC-B1 team tasks: on the lead's page, and drawn on Team", async ({
     await page.screenshot({ path: path.join(out, "team-tasks.png") });
     // 2. The same section drawn at the foot of Dashboard settings › Team
     // (a copy of the markup: a picture, nothing works or saves there).
+    // Drop the picture's change (Discard), then close the window.
+    await win(page)
+        .getByRole("button", { name: "Discard", exact: true })
+        .click();
     await page.keyboard.press("Escape");
-    const discard = page.getByRole("dialog").getByRole("button", {
-        name: "Discard",
-        exact: true,
-    });
-    if (await discard.isVisible().catch(() => false)) await discard.click();
+    await expect(win(page)).toBeHidden();
     await S.dashSettings(page, "Team", "Code Factory");
     const team = page.locator('[data-testid="team-page"]');
     await expect(team).toBeVisible();
