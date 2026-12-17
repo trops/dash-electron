@@ -715,3 +715,89 @@ test("SM-B6 Log › Kind", async ({ app: { page } }) => {
             .first()
     ).toBeVisible();
 });
+
+// ---- Pictures for John (DASH-338, the held lead page): not an action. ----
+// The lead's When it runs page with its three team task settings outlined,
+// and the same settings drawn as a "Team tasks" section on Dashboard
+// settings › Team. Saved to e2e/flows/report/ (the flows artifact).
+test("PIC-B1 team tasks: on the lead's page, and drawn on Team", async ({
+    app: { page },
+}) => {
+    F.core.need("no-own-starts", "the held lead page is DASH-338's");
+    const fs = require("fs");
+    const path = require("path");
+    const S = require("../inventory/screens");
+    const out = path.join(__dirname, "report");
+    fs.mkdirSync(out, { recursive: true });
+    const NAMES = [
+        "Takes tasks via MCP",
+        "Ask for a passphrase first",
+        "Wait for approvals up to",
+    ];
+    const outline = (root) =>
+        page.evaluate(
+            ({ sel, names }) => {
+                const box = document.querySelector(sel);
+                if (!box) return 0;
+                let n = 0;
+                for (const name of names) {
+                    const hit = [...box.querySelectorAll("*")].find(
+                        (el) =>
+                            el.childElementCount === 0 &&
+                            el.textContent.trim() === name
+                    );
+                    if (!hit) continue;
+                    let row = hit;
+                    for (let i = 0; i < 6 && row.parentElement; i++) {
+                        row = row.parentElement;
+                        if (row.getBoundingClientRect().width > 400) break;
+                    }
+                    row.style.outline = "3px solid #ef4444";
+                    row.style.outlineOffset = "2px";
+                    n++;
+                }
+                return n;
+            },
+            { sel: root, names: NAMES }
+        );
+    // 1. The lead's window on When it runs. "Ask" and "Wait" show only
+    // while Takes tasks via MCP is on: turn it on for the picture (not
+    // saved).
+    await openBot(page, FX.cfLead, "When it runs");
+    const tasks = win(page).getByTestId("mcp-task-settings");
+    await expect(tasks).toBeVisible();
+    if (!(await tasks.getByText("Wait for approvals up to").isVisible()))
+        await tasks
+            .getByRole("switch", { name: "Takes tasks via MCP" })
+            .or(tasks.getByLabel("Takes tasks via MCP"))
+            .first()
+            .click();
+    await expect(tasks.getByText("Wait for approvals up to")).toBeVisible();
+    await tasks.scrollIntoViewIfNeeded();
+    await outline('[data-testid="mcp-task-settings"]');
+    const html = await tasks.evaluate((el) => el.outerHTML);
+    await page.screenshot({ path: path.join(out, "team-tasks.png") });
+    // 2. The same section drawn at the foot of Dashboard settings › Team
+    // (a copy of the markup: a picture, nothing works or saves there).
+    await page.keyboard.press("Escape");
+    const discard = page.getByRole("dialog").getByRole("button", {
+        name: "Discard",
+        exact: true,
+    });
+    if (await discard.isVisible().catch(() => false)) await discard.click();
+    await S.dashSettings(page, "Team", "Code Factory");
+    const team = page.locator('[data-testid="team-page"]');
+    await expect(team).toBeVisible();
+    await team.evaluate((el, h) => {
+        const wrap = document.createElement("div");
+        wrap.setAttribute("data-testid", "team-tasks-drawn");
+        wrap.innerHTML = h;
+        el.appendChild(wrap);
+        wrap.scrollIntoView({ block: "center" });
+    }, html);
+    await outline('[data-testid="team-tasks-drawn"]');
+    await page.waitForTimeout(400);
+    await page.screenshot({
+        path: path.join(out, "team-tasks-on-team-page.png"),
+    });
+});
