@@ -8,9 +8,14 @@
  * - `screen`: the build ticket that redesigns it (DASH-329..345); its
  *   stories turn blocking when that ticket starts (BLOCKING in
  *   stories.spec.js).
+ * - `prep(page)` / `undo(page)` (optional): put the fixture's data in the
+ *   story's state before `go` (through the app's API, never running a bot),
+ *   and put it back after the picture.
  * - `fullFrame` (optional): a window centred on the whole screen; with
  *   the shell left out (stories.screen-only.json) the app still keeps its
  *   full width, so the window sits where the board draws it.
+ * - `boardViewport` (optional): a board drawn in a dash-react Modal; its
+ *   items move back the 20px Storybook's wider viewport adds.
  * - `go(page)`: opens the closest app state from a freshly reloaded window.
  *   It only opens things: never Run, Test, Start, Send, Save or a lead
  *   suggestion (a story that shows one maps to the screen it's on, and
@@ -26,6 +31,7 @@ const F = require("../flows/_flows");
 const {
     saveProviderNow,
     deleteProviderNow,
+    PROVIDERS,
 } = require("../helpers/seed-fixture");
 const S = require("../inventory/screens");
 
@@ -57,6 +63,499 @@ const clickText = (text) => (page) =>
     S.click(page.getByText(text, { exact: true }));
 const clickButton = (name) => (page) =>
     S.click(page.getByRole("button", { name }));
+// With nothing picked in the line: How it runs (the app opens with its
+// start picked, as the boards do).
+const nothingPicked = (page) => F.nothingPicked(page);
+// prep/undo steps, run in order, undone in reverse.
+const both = (...ps) => ({
+    prep: async (page, ctx) => {
+        for (const p of ps) await p.prep(page, ctx);
+    },
+    undo: async (page, ctx) => {
+        for (const p of [...ps].reverse())
+            if (p.undo) await p.undo(page, ctx).catch(() => {});
+    },
+});
+// The boards' Code Factory has work going (its Jobs: "1 running", "1 needs
+// you"): two dry runs through the app's API, once, before its first story.
+// One stops at Planner's "You approve the plan" (needs you); one is held at
+// Coder by the fake CLI (FAKE_CLAUDE_HOLD), so it stays running. Left as
+// they are for the stories after (the app closes at the end).
+let busy = false;
+const HOLD = "keep-this-job-running";
+const busyJobs = {
+    prep: async (page, { electronApp }) => {
+        if (busy) return;
+        busy = true;
+        const ud = await electronApp.evaluate(({ app }) =>
+            app.getPath("userData")
+        );
+        require("fs").writeFileSync(
+            require("path").join(ud, "fake-claude.hold"),
+            HOLD
+        );
+        const t = F.FX.triage;
+        const toPlanner = [t, `${t}:step_c1`];
+        // Reviewer, run by hand, passes "Review approved" and waits at "You
+        // approve opening the PR": a job that needs you.
+        await F.api(
+            page,
+            "bots.run",
+            F.FX.reviewer,
+            "Review DASH-12's change."
+        );
+        await F.until(
+            async () =>
+                ((await F.api(page, "bots.listJobs", F.FX.cf)) || []).some(
+                    (j) => j.status === "needs-you"
+                ),
+            "a job waiting on you",
+            60000
+        ).catch(() => {});
+        const p = F.FX.planner;
+        await F.api(page, "bots.dryRun", F.FX.cf, {
+            skip: [...toPlanner, p, `${p}:step_c1`],
+            input: { kind: "text", text: `DASH-13 ${HOLD}` },
+        });
+        await page.waitForTimeout(1500);
+        // The dry runs keep their answers for the window's next time: put
+        // back the boards' (every step on, Ticket DASH-12). Its job stops at
+        // once (Triage is paused).
+        await F.api(page, "bots.dryRun", F.FX.cf, {
+            skip: [],
+            input: { kind: "ticket", text: "DASH-12" },
+        });
+        // In the CI log: where the two jobs stand.
+        const jobs = (await F.api(page, "bots.listJobs", F.FX.cf)) || [];
+        console.log(
+            "[stories] busy jobs:",
+            JSON.stringify(
+                jobs
+                    .filter(
+                        (j) => !["done", "failed", "stopped"].includes(j.status)
+                    )
+                    .map((j) => [
+                        j.number,
+                        j.status,
+                        j.queued || false,
+                        (j.steps || []).map(
+                            (st) =>
+                                `${st.botName}:${st.status}:${st.summary || ""}`
+                        ),
+                    ])
+            )
+        );
+    },
+};
+// The boards' paused team (Paused, Resume): every Code Factory bot, its
+// lead too, paused as the header's Pause does; put back after.
+let pausedWas = null;
+const pausedTeam = {
+    prep: async (page) => {
+        const state = (await F.api(page, "bots.getPauseState")) || {};
+        pausedWas = new Set(state.bots || []);
+        const team = ((await F.api(page, "bots.list")) || []).filter(
+            (b) => String(b.workspaceId) === F.FX.cf
+        );
+        for (const b of team)
+            if (!pausedWas.has(b.id)) await F.api(page, "bots.pauseBot", b.id);
+    },
+    undo: async (page) => {
+        if (!pausedWas) return;
+        const team = ((await F.api(page, "bots.list")) || []).filter(
+            (b) => String(b.workspaceId) === F.FX.cf
+        );
+        for (const b of team)
+            if (!pausedWas.has(b.id)) await F.api(page, "bots.resumeBot", b.id);
+        pausedWas = null;
+    },
+};
+// The simple task done (SimpleTaskDone): Mail summarizer is Inbox
+// summary's step 1, weekdays at 08:00, its result in the Unread email
+// summary widget (already on the dashboard, showing it).
+// The boards' new dashboard: Inbox summary's workflow has no steps yet.
+// The fixture's Mail summarizer (on Inbox summary, as DASH-332's flows
+// need) goes onto no dashboard for the picture, then back.
+let emptyWas = null;
+const inboxEmpty = {
+    prep: async (page) => {
+        const b = await F.api(page, "bots.get", F.FX.mail);
+        emptyWas = { workspaceId: b.workspaceId };
+        await F.api(page, "bots.save", { id: F.FX.mail, workspaceId: null });
+    },
+    undo: async (page) => {
+        if (!emptyWas) return;
+        await F.api(page, "bots.save", { id: F.FX.mail, ...emptyWas });
+        emptyWas = null;
+    },
+};
+let mailWas = null;
+const mailOnInbox = {
+    prep: async (page) => {
+        const b = await F.api(page, "bots.get", F.FX.mail);
+        const state = (await F.api(page, "bots.getPauseState")) || {};
+        mailWas = {
+            bot: { workspaceId: b.workspaceId, schedules: b.schedules || [] },
+            paused: (state.bots || []).includes(F.FX.mail),
+        };
+        await F.api(page, "bots.save", {
+            id: F.FX.mail,
+            workspaceId: F.FX.inbox,
+            schedules: [
+                { cron: "0 8 * * 1-5", prompt: "Sum up my unread mail." },
+            ],
+        });
+        if (mailWas.paused) await F.api(page, "bots.resumeBot", F.FX.mail);
+        // Its result in the Unread email summary widget, as When it ends ›
+        // Show the result in wires it (the same listener).
+        await F.reload(page);
+        await F.openWorkflow(page, INBOX);
+        await F.pickRow(page.locator('[data-testid="workflow-end"]'));
+        const sel = page.locator('select[aria-label="Show the result in"]');
+        const opt = (await sel.locator("option").allInnerTexts()).find((o) =>
+            /Unread email summary/.test(o)
+        );
+        if (opt) await sel.selectOption({ label: opt });
+        await page.waitForTimeout(800);
+    },
+    undo: async (page) => {
+        if (!mailWas) return;
+        await F.api(page, "bots.save", { id: F.FX.mail, ...mailWas.bot });
+        if (mailWas.paused) await F.api(page, "bots.pauseBot", F.FX.mail);
+        mailWas = null;
+    },
+};
+// A just-downloaded team (the Setup boards' state A): Triage's ticket source
+// is Jira · DASH, and Jira isn't connected. Put back after the picture.
+let triageWas = null;
+const brokenTriage = {
+    prep: async (page) => {
+        const b = await F.api(page, "bots.get", F.FX.triage);
+        triageWas = {
+            settings: b.settings || [],
+            settingValues: b.settingValues || {},
+            mcpServers: b.mcpServers || [],
+        };
+        await F.api(page, "bots.save", {
+            id: F.FX.triage,
+            // Just downloaded: no Jira provider of its own yet.
+            mcpServers: [],
+            settings: [
+                ...(b.settings || []).filter((x) => x.name !== "tickets"),
+                {
+                    name: "tickets",
+                    label: "Where tickets come from",
+                    type: "tracker",
+                },
+            ],
+            settingValues: {
+                ...(b.settingValues || {}),
+                tickets: { source: "jira", project: "DASH" },
+            },
+        });
+    },
+    undo: async (page) => {
+        if (!triageWas) return;
+        await F.api(page, "bots.save", { id: F.FX.triage, ...triageWas });
+        triageWas = null;
+    },
+};
+// The boards' Slack (Triage reads it): a provider made for the stories that
+// need it (the global seed has none: the Settings boards draw none), its
+// server stubbed by the story check. Removed after.
+const SLACK = {
+    name: "Slack",
+    type: "slack",
+    providerClass: "mcp",
+    credentials: { xoxbToken: "fixture-not-a-token" },
+    mcpConfig: {
+        transport: "stdio",
+        command: "npx",
+        args: ["-y", "slack-mcp-server"],
+        envMapping: { SLACK_MCP_XOXB_TOKEN: "xoxbToken" },
+    },
+    // Its tools (declared, so known without starting it): Triage may read
+    // a channel's history, the boards' "Connected · read".
+    allowedTools: ["conversations_history", "conversations_add_message"],
+};
+const SLACK_READ = "conversations_history";
+const slack = {
+    prep: async (page) => {
+        await saveProviderNow(page, SLACK);
+        const b = await F.api(page, "bots.get", F.FX.triage);
+        const mine = (b.mcpServers || []).filter((n) => n !== "Slack");
+        await F.api(page, "bots.save", {
+            id: F.FX.triage,
+            mcpServers: [...mine, "Slack"],
+            allowedTools: [
+                ...(b.allowedTools || []).filter((t) => t !== SLACK_READ),
+                SLACK_READ,
+            ],
+        });
+    },
+    undo: async (page) => {
+        const b = await F.api(page, "bots.get", F.FX.triage);
+        await F.api(page, "bots.save", {
+            id: F.FX.triage,
+            mcpServers: (b.mcpServers || []).filter((n) => n !== "Slack"),
+            allowedTools: (b.allowedTools || []).filter(
+                (t) => t !== SLACK_READ
+            ),
+        });
+        await deleteProviderNow(page, "Slack");
+    },
+};
+// Just downloaded (the Setup boards' state A): the team names its services
+// (Triage: Jira, Slack; the others: GitHub) and none is in this Dash yet
+// (the seeded Jira providers removed, put back after), and no work folder
+// is set. Setup's rows say Connect and Set in Team.
+let downloadedWas = null;
+const downloaded = {
+    prep: async (page) => {
+        downloadedWas = { bots: {}, values: null };
+        const uses = {
+            [F.FX.triage]: ["Jira", "Slack"],
+            [F.FX.planner]: ["GitHub"],
+            [F.FX.coder]: ["GitHub"],
+            [F.FX.reviewer]: ["GitHub"],
+        };
+        // A bot is saved only with providers Dash has: make them for the
+        // save, then remove them (and the seeded Jira ones), as a team
+        // downloaded into a Dash without them is.
+        const TEMP = [
+            { ...SLACK, name: "Jira", type: "jira" },
+            SLACK,
+            { ...SLACK, name: "GitHub", type: "github" },
+        ];
+        for (const p of TEMP) await saveProviderNow(page, p);
+        for (const [id, mcpServers] of Object.entries(uses)) {
+            const b = await F.api(page, "bots.get", id);
+            downloadedWas.bots[id] = b.mcpServers || [];
+            await F.api(page, "bots.save", { id, mcpServers });
+        }
+        for (const p of TEMP) await deleteProviderNow(page, p.name);
+        const tv = (await F.api(page, "bots.getTeamValues", F.FX.cf)) || {};
+        const v = tv.values;
+        downloadedWas.values = { workRoot: (v && v.workRoot) || "" };
+        // Its Work folder has no default either (a package has none).
+        const wr = (tv.declared || []).find((d) => d.name === "workRoot");
+        downloadedWas.declared = wr || null;
+        if (wr && wr.default !== undefined) {
+            const { default: _d, ...rest } = wr;
+            await F.api(page, "bots.setTeamValues", F.FX.cf, {
+                declare: [rest],
+            });
+        }
+        // Not set up on this computer: no Work folder yet (the boards'
+        // "Empty").
+        await F.api(page, "bots.setTeamValues", F.FX.cf, {
+            values: { workRoot: "" },
+        });
+        for (const name of ["databake", "Atlassian (Claude)"])
+            await deleteProviderNow(page, name);
+    },
+    undo: async (page) => {
+        if (!downloadedWas) return;
+        for (const [id, mcpServers] of Object.entries(downloadedWas.bots))
+            await F.api(page, "bots.save", { id, mcpServers });
+        await F.api(page, "bots.setTeamValues", F.FX.cf, {
+            ...(downloadedWas.declared
+                ? { declare: [downloadedWas.declared] }
+                : {}),
+            values: downloadedWas.values,
+        });
+        for (const name of ["databake", "Atlassian (Claude)"]) {
+            const p = PROVIDERS.find((x) => x.name === name);
+            if (p) await saveProviderNow(page, p);
+        }
+        downloadedWas = null;
+    },
+};
+// The boards' ready team: Triage's ticket source is Jira · DASH, through
+// its Jira provider (databake, seeded for the stories). Put back after.
+const readyTriage = {
+    prep: async (page) => {
+        const b = await F.api(page, "bots.get", F.FX.triage);
+        triageWas = {
+            settings: b.settings || [],
+            settingValues: b.settingValues || {},
+            mcpServers: b.mcpServers || [],
+        };
+        await F.api(page, "bots.save", {
+            id: F.FX.triage,
+            mcpServers: ["databake"],
+            settings: [
+                ...(b.settings || []).filter((x) => x.name !== "tickets"),
+                {
+                    name: "tickets",
+                    label: "Where tickets come from",
+                    type: "tracker",
+                },
+            ],
+            settingValues: {
+                ...(b.settingValues || {}),
+                tickets: { source: "jira", project: "DASH" },
+            },
+        });
+    },
+    undo: brokenTriage.undo,
+};
+// The boards' step bots (Setup's rows, mark 82): GitHub (trops, seeded for
+// the stories; its server and API are stubbed by the story check), the
+// team's Repos (dash-core, dash-electron, dash-react) and Base branch
+// (master), read by their text. Put back after.
+let githubWas = null;
+const REPOS = ["dash-core", "dash-electron", "dash-react"];
+const githubSteps = {
+    prep: async (page) => {
+        githubWas = {};
+        const reads = {
+            [F.FX.planner]: " Repos: {repos}.",
+            [F.FX.coder]: " Repos: {repos}. Base: {baseBranch}.",
+            [F.FX.reviewer]: " Repos: {repos}. Base: {baseBranch}.",
+        };
+        for (const [id, more] of Object.entries(reads)) {
+            const b = await F.api(page, "bots.get", id);
+            githubWas[id] = {
+                mcpServers: b.mcpServers || [],
+                instructions: b.instructions || "",
+            };
+            await F.api(page, "bots.save", {
+                id,
+                mcpServers: ["trops"],
+                instructions: (b.instructions || "") + more,
+            });
+        }
+        await F.api(page, "bots.setTeamValues", F.FX.cf, {
+            declare: [
+                {
+                    name: "repos",
+                    label: "Repos",
+                    type: "table",
+                    columns: [{ name: "url", label: "URL", type: "url" }],
+                },
+                { name: "baseBranch", label: "Base branch", type: "text" },
+            ],
+            values: {
+                repos: REPOS.map((r) => ({
+                    key: r,
+                    url: `https://github.com/trops/${r}`,
+                })),
+                baseBranch: "master",
+            },
+        });
+    },
+    undo: async (page) => {
+        for (const [id, was] of Object.entries(githubWas || {}))
+            await F.api(page, "bots.save", { id, ...was });
+        await F.api(page, "bots.setTeamValues", F.FX.cf, {
+            remove: ["repos", "baseBranch"],
+        });
+        githubWas = null;
+    },
+};
+// The boards' Work folder is ~/Code/dash: made under the app's (hermetic)
+// home and set as the team's, then put back.
+let folderWas = null;
+const workFolder = {
+    prep: async (page, { electronApp } = {}) => {
+        if (!electronApp) return;
+        const home = await electronApp.evaluate(({ app }) =>
+            app.getPath("home")
+        );
+        const dir = require("path").join(home, "Code", "dash");
+        require("fs").mkdirSync(dir, { recursive: true });
+        const v = ((await F.api(page, "bots.getTeamValues", F.FX.cf)) || {})
+            .values;
+        folderWas = { workRoot: (v && v.workRoot) || "" };
+        await F.api(page, "bots.setTeamValues", F.FX.cf, {
+            values: { workRoot: dir },
+        });
+    },
+    undo: async (page) => {
+        if (!folderWas) return;
+        await F.api(page, "bots.setTeamValues", F.FX.cf, { values: folderWas });
+        folderWas = null;
+    },
+};
+// The boards' end row: "show the result in the Open tickets widget". The
+// Code Factory gets Dash's Bot results widget named Open tickets, showing
+// Reviewer (the last bot): its result shows there. Its layout is put back
+// after.
+let layoutWas = null;
+const resultWidget = {
+    prep: async (page) => {
+        layoutWas = await F.workspace(page, F.FX.cf);
+        // Dash's own bot results widget, named Open tickets (as Inbox
+        // summary's Unread email summary is): installed, so no "missing
+        // widgets" banner, and it takes a bot's result.
+        const ws = layoutWas;
+        const grid = ws.layout.find((i) => i.parent === 0);
+        const item = {
+            ...grid,
+            id: 2,
+            order: 2,
+            component: "dash.bots.BotResults",
+            componentName: "dash.bots.BotResults",
+            hasChildren: 0,
+            canHaveChildren: false,
+            parent: grid.id,
+            type: "widget",
+            uuid: `${ws.id}-dash.bots.BotResults-2`,
+            grid: null,
+            events: [],
+            eventHandlers: [],
+            listeners: {},
+            userPrefs: { title: "Open tickets", botId: F.FX.reviewer },
+        };
+        const g = {
+            cols: 1,
+            gap: "gap-2",
+            rows: 1,
+            1.1: { component: 2, hide: false },
+        };
+        const layout = [{ ...grid, grid: g, hasChildren: 1 }, item];
+        await F.api(page, "workspace.saveWorkspaceForApplication", F.APP_ID, {
+            ...ws,
+            layout,
+            pages: (ws.pages || []).map((pg, i) =>
+                i === 0 ? { ...pg, layout } : pg
+            ),
+        });
+        await F.reload(page);
+        await F.openWorkflow(page);
+        await F.pickRow(page.locator('[data-testid="workflow-end"]'));
+        const sel = page.locator('select[aria-label="Show the result in"]');
+        const opt = (await sel.locator("option").allInnerTexts()).find((o) =>
+            /Open tickets/.test(o)
+        );
+        if (opt) await sel.selectOption({ label: opt });
+        await page.waitForTimeout(800);
+    },
+    undo: async (page) => {
+        if (!layoutWas) return;
+        await F.api(
+            page,
+            "workspace.saveWorkspaceForApplication",
+            F.APP_ID,
+            layoutWas
+        );
+        layoutWas = null;
+        await F.reload(page);
+    },
+};
+// The Workflow header's Setup, once it has checked on its own.
+const openSetup = async (page) => {
+    const b = page.locator('[data-testid="workflow-setup"]').first();
+    await b
+        .filter({ hasText: /^Setup · (Ready|\d+ to fix)$/ })
+        .waitFor({ timeout: 30000 })
+        .catch(() => {});
+    await S.click(b);
+    await page
+        .locator('[data-testid="workflow-setup-panel"]')
+        .waitFor({ timeout: 20000 });
+};
 
 // Words that come from real data or a model run: compared for presence only.
 // The AI models boards (DASH-343): an Anthropic API key saved (the boards'
@@ -314,24 +813,102 @@ const STATES = [
         go: (p) => S.botPage(p, null),
     },
     { story: "BotWindow", ticket: "DASH-338", go: (p) => S.botPage(p, null) },
+    // ---- Setup and Dry run (DASH-337 marks 81–85, DASH-349 mark 86)
     {
-        story: "TestCall5",
+        story: "WorkflowHowItRuns",
         ticket: "DASH-337",
+        ...both(busyJobs, resultWidget),
+        go: seq(screen("workflow"), nothingPicked),
+        note: "Nothing picked in the line: How it runs (mark 57).",
+    },
+    {
+        story: "SetupReady",
+        ticket: "DASH-337",
+        ...both(
+            pausedTeam,
+            readyTriage,
+            slack,
+            githubSteps,
+            workFolder,
+            resultWidget
+        ),
+        go: seq(screen("workflow"), opt("Setup", openSetup)),
+    },
+    {
+        story: "SetupJustDownloaded",
+        ticket: "DASH-337",
+        ...both(
+            pausedTeam,
+            brokenTriage,
+            githubSteps,
+            downloaded,
+            resultWidget
+        ),
+        go: seq(screen("workflow"), opt("Setup", openSetup)),
+        note: "A just-downloaded team: Triage's ticket source is Jira · DASH and Jira isn't connected (prep).",
+    },
+    {
+        story: "SetupConnectJira",
+        // The Providers create screen Connect opens is DASH-342's; the
+        // Workflow's side (the Setup row, its Connect, the screen it opens)
+        // is SetupJustDownloaded and flow SP3.
+        ticket: "DASH-342",
+        ...both(pausedTeam, brokenTriage, githubSteps, downloaded),
+        go: seq(
+            screen("workflow"),
+            opt("Setup", openSetup),
+            opt("a failing row's Connect", (p) =>
+                S.click(
+                    p
+                        .locator('[data-testid="workflow-setup-panel"]')
+                        .getByRole("button", { name: "Connect" })
+                        .first()
+                )
+            )
+        ),
+        note: "Setup › Triage › Jira › Connect opens Settings › Providers & tools at Jira's setup.",
+    },
+    {
+        story: "DryRunWindow",
+        ticket: "DASH-337",
+        fullFrame: true,
+        boardViewport: true,
+        // The boards' values: Repos, Base branch, Work folder ~/Code/dash.
+        ...both(readyTriage, githubSteps, workFolder),
+        go: seq(
+            screen("workflow"),
+            opt("Dry run", (p) =>
+                S.click(p.locator('[data-testid="workflow-dry-run"]'))
+            )
+        ),
+        note: "DASH-349, built with DASH-337. Start dry run is never pressed.",
+    },
+    {
+        story: "WorkflowCantTakeWork",
+        ticket: "DASH-337",
+        ...both(
+            pausedTeam,
+            brokenTriage,
+            githubSteps,
+            downloaded,
+            resultWidget
+        ),
         go: screen("workflow"),
-        note: "Open call 5. Test is never pressed (it runs bots): the workflow screen is compared.",
     },
     // ---- The simple task: a new dashboard's first workflow
     {
         story: "EmptyWorkflow",
         ticket: "DASH-337",
+        ...inboxEmpty,
         go: (p) => F.openWorkflow(p, INBOX),
     },
     {
         story: "NewBotStep",
         ticket: "DASH-337",
+        ...inboxEmpty,
         go: seq(
             (p) => F.openWorkflow(p, INBOX),
-            opt("Add a step at the end", clickButton("Add a step at the end")),
+            opt("Add the first step", clickButton("Add the first step")),
             opt("A bot does work", (p) =>
                 S.click(p.getByRole("menuitem", { name: "A bot does work" }))
             )
@@ -340,19 +917,38 @@ const STATES = [
     {
         story: "NewBot",
         ticket: "DASH-337",
-        go: screen("addbot/Name and SOUL.md"),
-        note: "The story makes the bot from the new step; the app's New bot window (team bar + Add bot) is compared.",
+        ...inboxEmpty,
+        fullFrame: true,
+        // Mark 66: the new step's + Make a new bot opens Create on Making:
+        // a bot; A blank bot is the New bot form there.
+        go: seq(
+            (p) => F.openWorkflow(p, INBOX),
+            opt("Add the first step", clickButton("Add the first step")),
+            opt("A bot does work", (p) =>
+                S.click(p.getByRole("menuitem", { name: "A bot does work" }))
+            ),
+            opt("+ Make a new bot", (p) => F.makeNewBot(p)),
+            opt("A blank bot", (p) =>
+                S.click(
+                    p
+                        .locator('[data-testid="create-window"]')
+                        .getByRole("button", { name: /^A blank bot/ })
+                )
+            )
+        ),
+        note: "Inbox summary's new step › + Make a new bot › A blank bot: the New bot form in the Create window (mark 66).",
     },
     {
         story: "SimpleTaskDone",
         ticket: "DASH-337",
+        ...mailOnInbox,
         go: seq(
             (p) => F.openWorkflow(p, INBOX),
             opt("the workflow's end", (p) =>
-                S.click(p.locator('[data-testid="workflow-end"]'))
+                F.pickRow(p.locator('[data-testid="workflow-end"]'))
             )
         ),
-        note: "The fixture's Inbox summary has no steps yet, so its workflow is empty.",
+        note: "Mail summarizer put on Inbox summary as step 1 at 08:00 (prep), as Create bot leaves it.",
     },
     // ---- 5. Jobs
     {

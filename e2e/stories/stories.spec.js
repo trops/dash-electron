@@ -425,6 +425,18 @@ for (const ticket of tickets) {
                     texts: story.inv.texts.filter((m) => !inDock(m)),
                 };
             }
+            // A board in a dash-react Modal centres on the browser's
+            // width, which renderStory makes 40px wider than the frame (the
+            // app's window can't grow past the screen): `boardViewport`
+            // moves the board's items back the 20px that adds (DASH-337).
+            if (st.boardViewport) {
+                const back = (m) => ({ ...m, x: m.x - 20 });
+                story.inv = {
+                    ...story.inv,
+                    controls: story.inv.controls.map(back),
+                    texts: story.inv.texts.map(back),
+                };
+            }
             const { rows, regions } = compare(
                 story.inv,
                 appInv,
