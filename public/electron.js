@@ -2915,13 +2915,20 @@ function createWindow() {
         });
         logger.loggedHandle(
             BOTS_RUN,
-            async (e, { botId, prompt, continueConversation, planId }) => {
+            async (
+                e,
+                { botId, prompt, continueConversation, planId, workspaceId }
+            ) => {
                 // A reply in the Bots view continues the bot's conversation;
-                // a Dash team run inside a Create plan gets its memory (4e-1).
+                // a Dash team run inside a Create plan gets its memory (4e-1);
+                // a bot on several teams runs for the team it was run from
+                // (DASH-347).
                 const run = () =>
                     botController.run(botId, prompt, {
                         continueConversation: !!continueConversation,
                         planId: planId || null,
+                        workspaceId:
+                            workspaceId != null ? String(workspaceId) : null,
                     });
                 // The Checker's verdict on a Widget Builder draft is read
                 // from its own run, here — the install trusts nothing else.
