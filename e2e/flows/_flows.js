@@ -265,6 +265,13 @@ const FEATURES = {
     // Run again from here at its foot). The lead's Running and History
     // open a job there.
     "jobs-screen": () => coreFile("dist/index.js").includes('"job-foot"'),
+    // dash-core DASH-342 (screen map marks 38–41): Settings › Providers &
+    // tools to the boards: a provider's page has Sign-in, Tools it may use
+    // (Change…), Used by (Open, the default switch) and How it connects
+    // (Edit…); + New provider picks MCP, Credential, WebSocket or LLM
+    // connector; no "Choose where to use…" dialog.
+    "providers-screen": () =>
+        coreFile("dist/index.js").includes('"provider-used-by-row"'),
 };
 const core = {
     get version() {
