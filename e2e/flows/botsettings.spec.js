@@ -412,7 +412,10 @@ test("BS19 Pause and Turn on save at once", async ({ app: { page } }) => {
         "Coder paused"
     );
     if (F.core.has("bot-window-teams"))
-        await page.getByRole("button", { name: "Resume the workflow" }).click();
+        // "Resume the workflow", a worded "Resume" since DASH-337.
+        await page
+            .getByRole("button", { name: /^Resume( the workflow)?$/ })
+            .click();
     else
         await win(page)
             .getByRole("button", { name: "Turn on", exact: true })
