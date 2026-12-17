@@ -856,6 +856,9 @@ const jobsData = {
         await boardJobs.undo(page, ctx).catch(() => {});
         await heldJob.undo(page, ctx);
         await F.api(page, "bots.pauseBot", F.FX.planner).catch(() => {});
+    },
+};
+
 // Settings › Providers & tools as the boards draw it (DASH-342): every
 // set-up account Connected. The main process answers "is it running?"
 // with connected for every MCP server, and the Claude account lists the
