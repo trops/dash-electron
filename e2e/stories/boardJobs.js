@@ -92,7 +92,7 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
                 "needs-you",
                 25,
                 null,
-                "plan ready",
+                "plan ready\n\nThe plan is ready: format the absolute value, then put the sign back; add tests for -999, -1200 and -1,500,000; open a pull request on dash-core.",
                 {
                     goalId,
                     handoff: {
@@ -138,7 +138,7 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
                 "failed",
                 144,
                 80,
-                "Lint passes failed 3 times",
+                "Lint passes failed 3 times\n\nChanged formatCount to round 999999 to 1M. Lint still reports an unused variable.",
                 {
                     goalId: coderGoal ? coderGoal.goalId : null,
                     handoff: coderGoal ? coderGoal.handoff : null,
@@ -199,11 +199,19 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
                 "Edit",
                 {
                     file_path: "src/utils/format.js",
-                    old_string: "a",
-                    new_string: "b",
+                    old_string: "const rounded = n;",
+                    new_string: "const rounded = Math.round(n);",
                 },
             ],
             ["Bash", { command: "npm run lint" }],
+            [
+                "Edit",
+                {
+                    file_path: "src/utils/format.js",
+                    old_string: "console.log(n);",
+                    new_string: "",
+                },
+            ],
         ]
     );
     log.flush();
