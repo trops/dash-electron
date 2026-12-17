@@ -331,9 +331,9 @@ test("B3-create make a new one → Test → Create bot: the new bot is a step th
     let made;
     await until(
         async () =>
-            (made = (await F.api(page, "bots.list")).find(
-                (b) => b.name === "Flow Suite Bot"
-            )),
+            (made = (
+                await F.api(page, "bots.list")
+            ).find((b) => b.name === "Flow Suite Bot")),
         "Create bot saved a bot"
     );
     expect(String(made.workspaceId), "on Code Factory's team").toBe(FX.cf);
