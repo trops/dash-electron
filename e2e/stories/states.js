@@ -11,6 +11,8 @@
  * - `fullFrame` (optional): a window centred on the whole screen; with
  *   the shell left out (stories.screen-only.json) the app still keeps its
  *   full width, so the window sits where the board draws it.
+ * - `boardViewport` (optional): a board drawn in a dash-react Modal; its
+ *   items move back the 20px Storybook's wider viewport adds.
  * - `go(page)`: opens the closest app state from a freshly reloaded window.
  *   It only opens things: never Run, Test, Start, Send, Save or a lead
  *   suggestion (a story that shows one maps to the screen it's on, and
@@ -631,30 +633,46 @@ const STATES = [
         note: "Release notes mention every PR is saved by prep as having come with Release notes; its registry package is stubbed as installed.",
     },
 
-    { story: "CreateCheck", ticket: "DASH-350", go: makeCheck(null) },
+    {
+        story: "CreateCheck",
+        ticket: "DASH-350",
+        fullFrame: true,
+        boardViewport: true,
+        go: makeCheck(null),
+    },
     {
         story: "CreateCheckDescribe",
         ticket: "DASH-350",
+        fullFrame: true,
+        boardViewport: true,
         go: makeCheck("Describe it"),
     },
     {
         story: "CreateCheckCommand",
         ticket: "DASH-350",
+        fullFrame: true,
+        boardViewport: true,
         go: makeCheck("Run a command"),
     },
     {
         story: "CreateCheckWrite",
         ticket: "DASH-350",
+        fullFrame: true,
+        boardViewport: true,
         go: makeCheck("Write it yourself"),
     },
     {
         story: "CreateCheckBot",
         ticket: "DASH-350",
+        fullFrame: true,
+        boardViewport: true,
         go: makeCheck("A bot's verdict"),
     },
     {
         story: "CreateCheckReview",
         ticket: "DASH-350",
+        fullFrame: true,
+        boardViewport: true,
         go: seq(
             makeCheck("Describe it"),
             opt("an example, sent", describeSent)
@@ -665,6 +683,8 @@ const STATES = [
     {
         story: "CreateCheckSaved",
         ticket: "DASH-350",
+        fullFrame: true,
+        boardViewport: true,
         ...forgetMade,
         go: seq(
             makeCheck("Describe it"),
@@ -682,6 +702,8 @@ const STATES = [
     {
         story: "WorkflowNewCheckMake",
         ticket: "DASH-350",
+        fullFrame: true,
+        boardViewport: true,
         ...storyChecks,
         go: seq(
             newCheckStep,
