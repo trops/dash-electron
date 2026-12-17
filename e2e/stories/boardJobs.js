@@ -70,8 +70,16 @@ function apply(
     // there is one (it takes the number 12; the fixture's #12 steps aside).
     const twelve = waitingId || "job_fxcf12";
     if (waitingId) put("job_fxcf12", { number: 112 });
+    // The real job's own checks job stays on one of its steps (Triage's,
+    // folded), so it isn't listed apart under Checked runs.
+    const real = tracker.get(twelve);
+    const realGoal =
+        (real && (real.steps || []).map((st) => st.goalId).find(Boolean)) ||
+        null;
     put(twelve, {
         number: 12,
+        // The board's job, not a test run (prep only).
+        test: false,
         title: 'DASH-251 formatCount(-1200) shows "-1200" instead of "-1.2K"',
         item: {
             id: "DASH-251",
@@ -91,7 +99,8 @@ function apply(
                 "done",
                 4,
                 21,
-                "picked up DASH-251"
+                "picked up DASH-251",
+                realGoal ? { goalId: realGoal } : null
             ),
             step(
                 sid("12c"),
