@@ -242,6 +242,12 @@ function apply(_electron, { cf, planner, coder, triage, goalId, taskId }) {
                         botId: planner,
                     },
                     {
+                        id: "step_c0",
+                        kind: "check",
+                        name: "Plan has steps and tests",
+                        check: { kind: "command" },
+                    },
+                    {
                         id: "step_c1",
                         kind: "you",
                         name: "You approve the plan",
