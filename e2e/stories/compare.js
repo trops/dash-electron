@@ -227,6 +227,9 @@ const INVENTORY = () => {
             ownBg: own[3] > 0.02,
             bg: effectiveBg(el),
             radius: cs.borderTopLeftRadius,
+            // Not compared: written beside a RESIZED text to say why.
+            family: cs.fontFamily,
+            tracking: cs.letterSpacing,
         };
         out.push({
             kind,

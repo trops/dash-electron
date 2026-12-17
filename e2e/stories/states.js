@@ -163,6 +163,50 @@ const coderOnProbe = {
         coderTeamsWas = null;
     },
 };
+// BotUsedIn's Probe row as the board draws it (DASH-338): Probe's
+// workflow is "Weekly triage" and Coder is its step 2, after a Probe bot.
+// Made through the app's API on top of coderOnProbe; put back after.
+let probeLine = null;
+const probeWeeklyTriage = {
+    prep: async (page) => {
+        const before =
+            (await F.api(page, "bots.getTeamSettings", F.FX.probe)) || {};
+        const coder = await F.bot(page, F.FX.coder);
+        const made = await F.api(page, "bots.save", {
+            name: "Probe triage",
+            instructions: "Sorts Probe's work.",
+            workspaceId: F.FX.probe,
+        });
+        const ref = (made && made.ref) || "local/probe-triage";
+        probeLine = {
+            name: before.workflowName || "",
+            subs: (coder && coder.subscriptions) || [],
+            botId: made && made.id,
+        };
+        await F.api(page, "bots.setWorkflowName", F.FX.probe, "Weekly triage");
+        await F.api(page, "bots.save", {
+            id: F.FX.coder,
+            subscriptions: [
+                ...probeLine.subs,
+                {
+                    eventType: `bot:${ref}[${made.id}].completed`,
+                    action: "handOn",
+                },
+            ],
+        });
+    },
+    undo: async (page) => {
+        if (!probeLine) return;
+        await F.api(page, "bots.save", {
+            id: F.FX.coder,
+            subscriptions: probeLine.subs,
+        });
+        if (probeLine.botId)
+            await F.api(page, "bots.delete", probeLine.botId).catch(() => {});
+        await F.api(page, "bots.setWorkflowName", F.FX.probe, probeLine.name);
+        probeLine = null;
+    },
+};
 // The board's Coder reports Pull requests (BotResults, DASH-338): given
 // for the picture, put back after.
 const coderResults = {
@@ -1130,7 +1174,7 @@ const STATES = [
     {
         story: "BotUsedIn",
         ticket: "DASH-338",
-        ...coderOnProbe,
+        ...both(coderOnProbe, probeWeeklyTriage),
         go: screen("botsettings/Used in"),
     },
     {
