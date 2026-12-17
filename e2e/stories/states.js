@@ -8,6 +8,9 @@
  * - `screen`: the build ticket that redesigns it (DASH-329..345); its
  *   stories turn blocking when that ticket starts (BLOCKING in
  *   stories.spec.js).
+ * - `fullFrame` (optional): a window centred on the whole screen; with
+ *   the shell left out (stories.screen-only.json) the app still keeps its
+ *   full width, so the window sits where the board draws it.
  * - `go(page)`: opens the closest app state from a freshly reloaded window.
  *   It only opens things: never Run, Test, Start, Send, Save or a lead
  *   suggestion (a story that shows one maps to the screen it's on, and
@@ -20,6 +23,10 @@
  * compared, and the build ticket follows the one he picks.
  */
 const F = require("../flows/_flows");
+const {
+    saveProviderNow,
+    deleteProviderNow,
+} = require("../helpers/seed-fixture");
 const S = require("../inventory/screens");
 
 const INBOX = "Inbox summary";
@@ -52,6 +59,37 @@ const clickButton = (name) => (page) =>
     S.click(page.getByRole("button", { name }));
 
 // Words that come from real data or a model run: compared for presence only.
+// The AI models boards (DASH-343): an Anthropic API key saved (the boards'
+// "Key saved · sk-ant-…3f2a"; a made-up test value, never a real key),
+// and for SettingsAiModelsApiKey the main LLM on it. Put back after.
+const AI_KEY = "Anthropic (AI Assistant)";
+const aiKeySaved = {
+    prep: async (page) => {
+        await saveProviderNow(page, {
+            name: AI_KEY,
+            type: "anthropic",
+            providerClass: "credential",
+            credentials: { apiKey: "sk-ant-e2e-not-a-real-key-3f2a" },
+        });
+        await F.reload(page);
+    },
+    undo: async (page) => {
+        await deleteProviderNow(page, AI_KEY);
+    },
+};
+const aiOnApiKey = {
+    prep: async (page, ctx) => {
+        await aiKeySaved.prep(page, ctx);
+        await F.api(page, "bots.setSettings", { ai: { backend: "api" } });
+    },
+    undo: async (page, ctx) => {
+        await F.api(page, "bots.setSettings", {
+            ai: { backend: "subscription" },
+        });
+        await aiKeySaved.undo(page, ctx);
+    },
+};
+
 const DATA = {
     jobs: {
         name: "jobs",
@@ -402,13 +440,16 @@ const STATES = [
     {
         story: "SettingsAiModels",
         ticket: "DASH-343",
+        fullFrame: true,
+        ...aiKeySaved,
         go: screen("settings/AI models"),
     },
     {
         story: "SettingsAiModelsApiKey",
         ticket: "DASH-343",
+        fullFrame: true,
+        ...aiOnApiKey,
         go: screen("settings/AI models"),
-        note: "The fixture's AI models aren't on an API key; the app shows its default.",
     },
     {
         story: "SettingsSkills",
