@@ -1093,6 +1093,12 @@ const STATES = [
         go: screen("botsettings/Used in"),
     },
     {
+        story: "BotResults",
+        ticket: "DASH-338",
+        overlay: true,
+        go: screen("botsettings/Results it reports"),
+    },
+    {
         story: "BotUnsavedChange",
         ticket: "DASH-338",
         go: seq(

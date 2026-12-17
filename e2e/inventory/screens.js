@@ -277,6 +277,7 @@ const SCREENS = [
         "Model",
         "Log",
         "When it runs",
+        "Results it reports",
         "Setup and teardown",
         "Its own settings",
     ].map((item) => ({

@@ -552,19 +552,21 @@ for (const [i, item] of [
     "Model",
     "Log",
     "When it runs",
+    "Results it reports",
     "Setup and teardown",
     "Its own settings",
 ].entries()) {
     test(`BS24.${i + 1} Page opens: ${item}`, async ({ app: { page } }) => {
         if (item === "When it runs" && F.core.has("no-own-starts")) {
-            // C3 (John 2026-12-17): only a lead keeps it, held for its team
-            // tasks.
-            await openBot(page, FX.cfLead, item);
+            // C3 (John 2026-12-17): no bot has it, a lead neither.
+            await openBot(page, FX.cfLead);
             await expect(
-                win(page).getByTestId("mcp-task-settings")
-            ).toBeVisible();
+                win(page).getByRole("button", { name: item, exact: true })
+            ).toHaveCount(0);
             return;
         }
+        if (item === "Results it reports")
+            F.core.need("no-own-starts", "its own page since DASH-338");
         if (item === "When it runs" && F.core.has("bot-window-teams")) {
             // DASH-338: a bot in no workflow keeps it (see SM-B0).
             await openOffLine(page, item);
@@ -714,4 +716,66 @@ test("SM-B6 Log › Kind", async ({ app: { page } }) => {
             .getByRole("button", { name: /^Kind: / })
             .first()
     ).toBeVisible();
+});
+
+test("SM-B7 Results it reports: add a result; Wiring lists it, Shows offers its bot", async ({
+    app: { page },
+}) => {
+    F.core.need(
+        "no-own-starts",
+        "Results it reports is its own bot window page (John 2026-12-17, DASH-338)"
+    );
+    // Mail summarizer (Inbox summary's Bot results widget shows its result).
+    await openBot(page, FX.mail, "Results it reports");
+    await win(page)
+        .getByRole("textbox", { name: "Result", exact: true })
+        .fill("Flow results");
+    await win(page)
+        .getByRole("textbox", { name: "What it holds" })
+        .fill("What the flow found");
+    await win(page).getByRole("button", { name: "Add result" }).click();
+    await save(page);
+    await until(
+        async () =>
+            ((await F.bot(page, FX.mail)).publishes || []).some(
+                (p) => p.label === "Flow results"
+            ),
+        "the result saved to publishes"
+    );
+    // Wiring: the result is one of Mail summarizer's events.
+    await F.reload(page);
+    await F.home(page, "Inbox summary");
+    await page.getByRole("button", { name: "Dashboard settings" }).click();
+    const m = page.locator('[data-testid="dashboard-settings"]');
+    await m
+        .getByRole("button", { name: /^Wiring/ })
+        .first()
+        .click();
+    await expect(
+        m.locator('[data-testid^="event-"]').filter({ hasText: "Flow results" })
+    ).toHaveCount(1);
+    // A widget's Shows offers Mail summarizer's result (Shows names a bot's
+    // result, its Completed, not each named result).
+    await page.keyboard.press("Escape");
+    await F.reload(page);
+    await F.home(page, "Inbox summary");
+    const frame = page
+        .locator('[data-testid="widget-frame"]')
+        .filter({
+            has: page.getByRole("button", {
+                name: "Unread email summary widget menu",
+            }),
+        })
+        .first();
+    await frame.hover();
+    await frame.getByRole("button", { name: /widget menu$/i }).click();
+    await page
+        .getByRole("menuitem", { name: /^Settings/ })
+        .first()
+        .click();
+    await expect(
+        page
+            .getByRole("combobox", { name: "Shows" })
+            .locator("option", { hasText: "Mail summarizer's result" })
+    ).toHaveCount(1);
 });
