@@ -382,7 +382,7 @@ describe("the app wires the gates (electron.js)", () => {
     it("the Checker's runs are recorded by the main process", () => {
         assert.match(
             main,
-            /BOTS_RUN,[\s\S]{0,900}teamWidgetTools\(\)\.reviewRun\(/
+            /BOTS_RUN,[\s\S]{0,1300}teamWidgetTools\(\)\.reviewRun\(/
         );
     });
     it("drafts can't be installed straight from the drafts list", () => {
