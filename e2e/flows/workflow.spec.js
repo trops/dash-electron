@@ -331,9 +331,9 @@ test("B3-create make a new one → Test → Create bot: the new bot is a step th
     let made;
     await until(
         async () =>
-            (made = (
-                await F.api(page, "bots.list")
-            ).find((b) => b.name === "Flow Suite Bot")),
+            (made = (await F.api(page, "bots.list")).find(
+                (b) => b.name === "Flow Suite Bot"
+            )),
         "Create bot saved a bot"
     );
     expect(String(made.workspaceId), "on Code Factory's team").toBe(FX.cf);
@@ -641,11 +641,26 @@ test("C3b Check step: Send back to another bot (DASH-337)", async ({
     ).find((x) => x.includes("Review approved"));
     expect(t, "the row sends back to Coder").toMatch(/\u21ba Coder/);
     // Lint passes: send its failures back to Planner instead of Coder.
-    await openCheck(page, "Lint passes");
-    await checksModal(page)
-        .getByLabel("Send back to")
-        .selectOption({ label: "Planner" });
-    await saveChecks(page);
+    if (LIB()) {
+        // DASH-350: on the check step's panel (If it fails › Send back › To).
+        await openCheckStep(page, "Lint passes");
+        await stepPanel(page)
+            .getByRole("combobox", { name: "Send back to" })
+            .selectOption({ label: "Planner" });
+        await until(
+            async () =>
+                checkSteps(await F.bot(page, FX.coder)).find(
+                    (x) => x.name === "Lint passes"
+                ).backTo === FX.planner,
+            "saved: back to Planner"
+        );
+    } else {
+        await openCheck(page, "Lint passes");
+        await checksModal(page)
+            .getByLabel("Send back to")
+            .selectOption({ label: "Planner" });
+        await saveChecks(page);
+    }
     const lint = (await F.bot(page, FX.coder)).checks.steps.find(
         (x) => x.name === "Lint passes"
     );
