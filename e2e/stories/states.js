@@ -143,6 +143,48 @@ async function jobsScreen(page, pick = null, skipped = null) {
             return out;
         });
         for (const w of wide) skipped.push(`scrolls sideways: ${w}`);
+        // And what makes the page taller than the window.
+        const tall = await page.evaluate(() => {
+            const se = document.scrollingElement;
+            if (se.scrollHeight <= se.clientHeight + 1) return [];
+            const out = [];
+            const name = (el) =>
+                `${el.tagName.toLowerCase()}${
+                    el.getAttribute("data-testid")
+                        ? `[${el.getAttribute("data-testid")}]`
+                        : ""
+                }.${String(el.className).slice(0, 60)}`;
+            for (const el of document.querySelectorAll("body *")) {
+                const r = el.getBoundingClientRect();
+                if (r.bottom <= innerHeight + 1 || r.height === 0) continue;
+                const kids = [...el.children].some(
+                    (c) => c.getBoundingClientRect().bottom > innerHeight + 1
+                );
+                if (!kids)
+                    out.push(
+                        `${name(el)} ${Math.round(r.top)}–${Math.round(
+                            r.bottom
+                        )} "${String(el.textContent).slice(
+                            0,
+                            40
+                        )}"; parents: ${[
+                            el.parentElement,
+                            el.parentElement && el.parentElement.parentElement,
+                        ]
+                            .filter(Boolean)
+                            .map(
+                                (p) =>
+                                    `${name(p)} h${Math.round(
+                                        p.getBoundingClientRect().height
+                                    )}`
+                            )
+                            .join(" < ")}`
+                    );
+                if (out.length >= 3) break;
+            }
+            return [`page ${se.scrollHeight} > ${se.clientHeight}`, ...out];
+        });
+        for (const t of tall) skipped.push(`taller than the window: ${t}`);
     }
 }
 // A job held running (the board's "Coder · step 5 of 9"): the team's
