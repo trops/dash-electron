@@ -790,7 +790,17 @@ test("PIC-B1 team tasks: on the lead's page, and drawn on Team", async ({
     await win(page)
         .getByRole("button", { name: "Discard", exact: true })
         .click();
-    await page.keyboard.press("Escape");
+    await win(page).getByRole("button", { name: "Close" }).last().click();
+    const leave = page.getByRole("button", { name: "Discard", exact: true });
+    if (
+        await win(page)
+            .isVisible()
+            .catch(() => false)
+    )
+        await leave
+            .last()
+            .click()
+            .catch(() => {});
     await expect(win(page)).toBeHidden();
     await S.dashSettings(page, "Team", "Code Factory");
     const team = page.locator('[data-testid="team-page"]');
