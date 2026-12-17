@@ -254,10 +254,10 @@ workflow/new-step :: button · make a new one :: DASH-337
 create/blank-bot :: select · Which bot :: DASH-337
 create/blank-bot :: button · make a new one :: DASH-337
 
-# DASH-338 (approved in the ticket): the When it runs page leaves the bot
-# window of a bot that's a step in a workflow (its start is the Workflow's
-# What starts a job, its result When it ends). The inventory opens Coder,
-# a step. A bot in no workflow keeps it under More (conflict C3).
+# DASH-338 (approved in the ticket; John 2026-12-17, C3, for every bot):
+# the When it runs page leaves the bot window. A bot runs as a workflow
+# step, as a check's verdict, or when asked. The inventory opens Coder, a
+# step; a lead's page is held only for its team tasks.
 botsettings/When it runs :: * :: DASH-338
 botsettings/* :: button · When it runs :: DASH-338
 

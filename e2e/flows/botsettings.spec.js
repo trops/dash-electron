@@ -79,9 +79,35 @@ async function openOffLine(page, item = null, { events = false } = {}) {
             .click();
     return b.id;
 }
+// Any bot's window, opened the way Dashboard settings › Team does.
+async function openBot(page, id, item = null) {
+    await F.openWorkflow(page);
+    await page.evaluate(
+        (botId) =>
+            window.dispatchEvent(
+                new CustomEvent("dash:open-bot", {
+                    detail: { botId, tab: "settings" },
+                })
+            ),
+        id
+    );
+    await expect(win(page)).toBeVisible();
+    if (item)
+        await win(page)
+            .getByRole("button", { name: item, exact: true })
+            .first()
+            .click();
+}
 // The bot BS12–BS15 set When it runs on: Coder before DASH-338, a bot in
 // no workflow after it.
 async function openWhenItRuns(page, opts = {}) {
+    // John, 2026-12-17 (C3): no bot but a lead has When it runs, and its
+    // page is held only for its team tasks; a bot's own starts aren't set
+    // in the bot window any more.
+    F.core.before(
+        "no-own-starts",
+        "When it runs left the bot window (John 2026-12-17, C3): a bot runs as a workflow step, a check's verdict, or when asked"
+    );
     if (!F.core.has("bot-window-teams")) {
         await open(page, "Coder", "When it runs");
         return FX.coder;
@@ -530,6 +556,15 @@ for (const [i, item] of [
     "Its own settings",
 ].entries()) {
     test(`BS24.${i + 1} Page opens: ${item}`, async ({ app: { page } }) => {
+        if (item === "When it runs" && F.core.has("no-own-starts")) {
+            // C3 (John 2026-12-17): only a lead keeps it, held for its team
+            // tasks.
+            await openBot(page, FX.cfLead, item);
+            await expect(
+                win(page).getByTestId("mcp-task-settings")
+            ).toBeVisible();
+            return;
+        }
         if (item === "When it runs" && F.core.has("bot-window-teams")) {
             // DASH-338: a bot in no workflow keeps it (see SM-B0).
             await openOffLine(page, item);
@@ -561,12 +596,16 @@ test("SM-B0 When it runs: not on a workflow step's window", async ({
         win(page).getByRole("button", { name: "When it runs", exact: true })
     ).toHaveCount(0);
     await expect(win(page).getByText("More", { exact: true })).toHaveCount(0);
-    // A bot in no workflow keeps it, under More (conflict C3).
+    // C3 (John 2026-12-17): a bot in no workflow has none either; before
+    // that it kept it under More.
     await F.reload(page);
     await openOffLine(page);
-    await expect(
-        win(page).getByRole("button", { name: "When it runs", exact: true })
-    ).toBeVisible();
+    const runs = win(page).getByRole("button", {
+        name: "When it runs",
+        exact: true,
+    });
+    if (F.core.has("no-own-starts")) await expect(runs).toHaveCount(0);
+    else await expect(runs).toBeVisible();
 });
 
 test("SM-B0b The title: its place and how you talk to it", async ({

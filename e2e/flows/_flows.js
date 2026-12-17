@@ -266,6 +266,12 @@ const FEATURES = {
     // footer say when a bot is on two or more teams.
     "bot-window-teams": () =>
         coreFile("dist/index.js").includes('"bot-page-many-teams"'),
+    // dash-core DASH-338, C3 (John, 2026-12-17): no When it runs for any bot
+    // but a lead (held for its team tasks); a bot runs as a workflow step,
+    // a check's verdict, or when asked. No "Runs on its own …" wording.
+    "no-own-starts": () =>
+        coreFile("dist/index.js").includes('"bot-page-many-teams"') &&
+        !coreFile("dist/index.js").includes("Runs on its own schedule"),
 };
 const core = {
     get version() {
