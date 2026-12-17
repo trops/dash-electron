@@ -1,9 +1,21 @@
 /**
  * Team setup sheet (from the Workflow header's Setup N/5; on an older
  * dash-core, the team strip's Setup). See ACTIONS.md › Team setup.
+ *
+ * DASH-337 (the owner's call, 2026-12-15) retires the sheet: with a
+ * dash-core that has the Setup panel (`setup-panel`) these skip, and its
+ * controls are tested where they went (workflow.spec.js SP1–SP6, HR3, W2;
+ * E1).
  */
 const F = require("./_flows");
 const { test, expect, FX, until } = F;
+
+test.beforeEach(() => {
+    F.core.before(
+        "setup-panel",
+        "the Team setup sheet is gone; its checks are the Workflow's Setup panel, its switches How it runs (workflow.spec.js)"
+    );
+});
 
 const sheet = (page) => page.locator('[data-testid="team-setup-sheet"]');
 async function open(page) {
