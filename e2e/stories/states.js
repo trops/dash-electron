@@ -163,6 +163,24 @@ const coderOnProbe = {
         coderTeamsWas = null;
     },
 };
+// The board's Coder reports Pull requests (BotResults, DASH-338): given
+// for the picture, put back after.
+const coderResults = {
+    prep: async (page) => {
+        const c = await F.bot(page, F.FX.coder);
+        coderPublishes = (c && c.publishes) || [];
+        await F.api(page, "bots.save", {
+            id: F.FX.coder,
+            publishes: [{ name: "pull_requests", label: "Pull requests" }],
+        });
+    },
+    undo: async (page) => {
+        await F.api(page, "bots.save", {
+            id: F.FX.coder,
+            publishes: coderPublishes,
+        });
+    },
+};
 // The boards' paused team (Paused, Resume): every Code Factory bot, its
 // lead too, paused as the header's Pause does; put back after.
 let pausedWas = null;
@@ -828,7 +846,13 @@ const STATES = [
         ticket: "DASH-336",
         go: (p) => S.botPage(p, null),
     },
-    { story: "BotWindow", ticket: "DASH-338", go: (p) => S.botPage(p, null) },
+    {
+        story: "BotWindow",
+        ticket: "DASH-338",
+        // The boards' Coder is on Code Factory and Probe (DASH-347).
+        ...coderOnProbe,
+        go: (p) => S.botPage(p, null),
+    },
     // ---- Setup and Dry run (DASH-337 marks 81–85, DASH-349 mark 86)
     {
         story: "WorkflowHowItRuns",
@@ -1106,33 +1130,20 @@ const STATES = [
     {
         story: "BotUsedIn",
         ticket: "DASH-338",
+        ...coderOnProbe,
         go: screen("botsettings/Used in"),
     },
     {
         story: "BotResults",
         ticket: "DASH-338",
         overlay: true,
-        // The board's Coder reports Pull requests: given for the picture,
-        // put back after.
-        prep: async (page) => {
-            const c = await F.bot(page, F.FX.coder);
-            coderPublishes = (c && c.publishes) || [];
-            await F.api(page, "bots.save", {
-                id: F.FX.coder,
-                publishes: [{ name: "pull_requests", label: "Pull requests" }],
-            });
-        },
-        undo: async (page) => {
-            await F.api(page, "bots.save", {
-                id: F.FX.coder,
-                publishes: coderPublishes,
-            });
-        },
+        ...both(coderOnProbe, coderResults),
         go: screen("botsettings/Results it reports"),
     },
     {
         story: "BotUnsavedChange",
         ticket: "DASH-338",
+        ...coderOnProbe,
         go: seq(
             (p) => S.botPage(p, null),
             opt("an unsaved change in SOUL.md", async (p) => {
@@ -1144,7 +1155,7 @@ const STATES = [
                 await box.type(" ");
             })
         ),
-        note: "One unsaved change typed in SOUL.md (never saved). Coder is on one team until DASH-347, so the board's 25 note (on 2 teams) can't show.",
+        note: "One unsaved change typed in SOUL.md (never saved); Coder on Code Factory and Probe (coderOnProbe), so the footer says it saves on 2 teams (25).",
     },
     {
         story: "FolderClashOption",
