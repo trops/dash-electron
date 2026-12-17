@@ -247,6 +247,13 @@ const FEATURES = {
     // and test ids stay providers / listeners).
     "general-page": () =>
         coreFile("dist/index.js").includes('"Dashboard settings › Wiring"'),
+    // dash-core DASH-343 (screen map mark 43): the Settings window as the
+    // boards draw it (1240 × 844, Search at the top of the menu, groups
+    // Capabilities / What you build with Spending and Activity log under
+    // Bots & teams) and AI models (Bot models' always-on picker, the API
+    // key dialog naming the bots on an LLM connector).
+    "ai-models-board": () =>
+        coreFile("dist/index.js").includes('"bots-spending"'),
     // dash-core DASH-332 (screen map Widget Settings, call 3 A): the widget
     // window is a centred window, and a Bot results widget's Settings has
     // Shows (its showResult listener, the link Wiring lists).
