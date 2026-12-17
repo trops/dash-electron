@@ -207,6 +207,66 @@ const probeWeeklyTriage = {
         probeLine = null;
     },
 };
+// BotUsedIn's "what a team adds" as the board draws it (DASH-338): Code
+// Factory works in dash-core and dash-electron, Probe in dash-registry,
+// both in ~/Code/dash (made under the app's hermetic home, as
+// workFolder does). Runs after coderOnProbe (which declares Probe's work
+// folder); put back after.
+let usedInWas = null;
+const REPOS_DECL = {
+    name: "repos",
+    label: "Repos",
+    type: "table",
+    columns: [{ name: "url", label: "URL", type: "url" }],
+};
+const repoRows = (names) =>
+    names.map((r) => ({ key: r, url: `https://github.com/trops/${r}` }));
+const usedInValues = {
+    prep: async (page, { electronApp } = {}) => {
+        if (electronApp) {
+            const home = await electronApp.evaluate(({ app }) =>
+                app.getPath("home")
+            );
+            require("fs").mkdirSync(
+                require("path").join(home, "Code", "dash"),
+                {
+                    recursive: true,
+                }
+            );
+        }
+        usedInWas = {};
+        for (const [ws, repos] of [
+            [F.FX.cf, ["dash-core", "dash-electron"]],
+            [F.FX.probe, ["dash-registry"]],
+        ]) {
+            const t = (await F.api(page, "bots.getTeamValues", ws)) || {};
+            const declared = (t.declared || []).map((d) => d.name);
+            usedInWas[ws] = {
+                hadRepos: declared.includes("repos"),
+                values: {
+                    workRoot: (t.values && t.values.workRoot) || "",
+                    ...(declared.includes("repos")
+                        ? { repos: (t.values && t.values.repos) || [] }
+                        : {}),
+                },
+            };
+            await F.api(page, "bots.setTeamValues", ws, {
+                declare: [REPOS_DECL],
+                values: { repos: repoRows(repos), workRoot: "~/Code/dash" },
+            });
+        }
+    },
+    undo: async (page) => {
+        for (const [ws, was] of Object.entries(usedInWas || {})) {
+            await F.api(page, "bots.setTeamValues", ws, { values: was.values });
+            if (!was.hadRepos)
+                await F.api(page, "bots.setTeamValues", ws, {
+                    remove: ["repos"],
+                });
+        }
+        usedInWas = null;
+    },
+};
 // The board's Coder reports Pull requests (BotResults, DASH-338): given
 // for the picture, put back after.
 const coderResults = {
@@ -1172,7 +1232,7 @@ const STATES = [
     {
         story: "BotUsedIn",
         ticket: "DASH-338",
-        ...both(coderOnProbe, probeWeeklyTriage),
+        ...both(coderOnProbe, probeWeeklyTriage, usedInValues),
         go: screen("botsettings/Used in"),
     },
     {
