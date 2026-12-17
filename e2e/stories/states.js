@@ -182,7 +182,26 @@ async function jobsScreen(page, pick = null, skipped = null) {
                     );
                 if (out.length >= 3) break;
             }
-            return [`page ${se.scrollHeight} > ${se.clientHeight}`, ...out];
+            const chain = [];
+            for (
+                let e = document.querySelector('[data-testid="job-detail"]');
+                e && e !== document.body;
+                e = e.parentElement
+            )
+                chain.push(
+                    `${e.tagName.toLowerCase()}${
+                        e.getAttribute("data-testid")
+                            ? `[${e.getAttribute("data-testid")}]`
+                            : ""
+                    }.${String(e.className).slice(0, 70)} h${Math.round(
+                        e.getBoundingClientRect().height
+                    )}`
+                );
+            return [
+                `page ${se.scrollHeight} > ${se.clientHeight}`,
+                ...out,
+                `job-detail's parents: ${chain.join(" < ")}`,
+            ];
         });
         for (const t of tall) skipped.push(`taller than the window: ${t}`);
     }
