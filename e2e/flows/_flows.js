@@ -297,6 +297,12 @@ const FEATURES = {
     "no-own-starts": () =>
         coreFile("dist/index.js").includes('"bot-page-many-teams"') &&
         !coreFile("dist/index.js").includes("Runs on its own schedule"),
+    // dash-core DASH-330 (screen map LeadOpen, mark L): the lead's icon in
+    // a thin right sidebar opens the lead's panel (the bottom-right
+    // launcher is gone); the panel is titled with the lead's name, its
+    // tabs are "<lead> views", jobs are rows (the label on the row's
+    // button) and History's filter is a segmented control.
+    "lead-dock": () => coreFile("dist/index.js").includes('"lead-dock"'),
 };
 const core = {
     get version() {
@@ -328,8 +334,46 @@ const core = {
 };
 
 // ---- UI steps ----------------------------------------------------------------------
+// The lead's panel (DASH-330: opened from the lead's icon in the right
+// sidebar; before it, the bottom-right launcher).
+const railTabs = (page) =>
+    page.locator(
+        '[data-testid="planner-rail"] [role="radiogroup"][aria-label$=" views"] button.dr-segment'
+    );
+async function openLead(page, tab) {
+    const rail = page.locator('[data-testid="planner-rail"]');
+    if (!(await rail.isVisible().catch(() => false)))
+        await page
+            .locator(
+                core.has("lead-dock")
+                    ? '[data-testid="lead-dock"] button'
+                    : '[data-testid="planner-launcher"] button'
+            )
+            .first()
+            .click();
+    await base.expect(rail).toBeVisible();
+    if (tab) await railTabs(page).filter({ hasText: tab }).click();
+}
+// A job's row in the panel's Running or History, by its number ("#10").
+function railJob(page, n) {
+    const label = `[aria-label*="${n}"]`;
+    return core.has("lead-dock")
+        ? page
+              .locator('[data-testid="planner-job"]')
+              .filter({ has: page.locator(label) })
+        : page.locator(`[data-testid="planner-job"]${label}`);
+}
+// Opens a job from its row (the row's own button, not its Retry / Stop).
+async function openRailJob(page, n) {
+    const row = railJob(page, n).first();
+    if (core.has("lead-dock"))
+        await row.locator(`[aria-label*="${n}"]`).first().click();
+    else await row.click();
+}
 async function closeRail(page) {
-    const c = page.locator('[aria-label="Close the Planner"]');
+    const c = page.locator(
+        '[aria-label="Close the Planner"], [data-testid="lead-dock"] button[aria-label^="Close "]'
+    );
     if (
         await c
             .first()
@@ -589,6 +633,10 @@ module.exports = {
     cronOf,
     until,
     closeRail,
+    openLead,
+    railTabs,
+    railJob,
+    openRailJob,
     home,
     reload,
     openWorkflow,

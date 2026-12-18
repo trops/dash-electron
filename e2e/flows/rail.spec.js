@@ -6,28 +6,27 @@ const F = require("./_flows");
 const { test, expect, FX, until } = F;
 
 const rail = (page) => page.locator('[data-testid="planner-rail"]');
-async function open(page, tab) {
-    await F.home(page);
-    await page
-        .locator('[data-testid="planner-launcher"] button')
-        .first()
-        .click();
-    await expect(rail(page)).toBeVisible();
-    if (tab)
-        await page
-            .locator(
-                '[role="radiogroup"][aria-label="Planner views"] button.dr-segment'
-            )
-            .filter({ hasText: tab })
-            .click();
+async function open(page, tab, dash) {
+    await F.home(page, dash);
+    await F.openLead(page, tab);
 }
 
 test("R1 Open and close the rail", async ({ app: { page } }) => {
     await open(page);
-    await page.getByRole("button", { name: "Close the Planner" }).click();
-    await expect(
-        page.locator('[data-testid="planner-launcher"]')
-    ).toBeVisible();
+    if (F.core.has("lead-dock")) {
+        // DASH-330: the panel's ✕ ("Close <lead>"); the lead's icon stays.
+        await page
+            .locator('[data-testid="planner-rail-head"]')
+            .getByRole("button", { name: /^Close / })
+            .click();
+        await expect(rail(page)).toBeHidden();
+        await expect(page.locator('[data-testid="lead-dock"]')).toBeVisible();
+    } else {
+        await page.getByRole("button", { name: "Close the Planner" }).click();
+        await expect(
+            page.locator('[data-testid="planner-launcher"]')
+        ).toBeVisible();
+    }
     expect(
         await page.evaluate(() => localStorage.getItem("dash:plannerRail:open"))
     ).toBe("0");
@@ -41,12 +40,7 @@ test("R2 Every tab opens", async ({ app: { page } }) => {
         ["History", "planner-tab-history"],
         ["Lead", "planner-lead"],
     ]) {
-        await page
-            .locator(
-                '[role="radiogroup"][aria-label="Planner views"] button.dr-segment'
-            )
-            .filter({ hasText: tab })
-            .click();
+        await F.railTabs(page).filter({ hasText: tab }).click();
         await expect(page.locator(`[data-testid="${sel}"]`), tab).toBeVisible();
     }
 });
@@ -117,20 +111,27 @@ test("R6 Inbox item actions", async ({ app: { page } }) => {
 
 test("R7 History filter shows only failed jobs", async ({ app: { page } }) => {
     await open(page, "History");
+    // DASH-330: the filter is a segmented control (radios).
     await page
         .locator('[data-testid="planner-history-filter"]')
-        .getByRole("button", { name: /^Failed/ })
+        .getByRole(F.core.has("lead-dock") ? "radio" : "button", {
+            name: /^Failed/,
+        })
         .click();
     const jobs = page.locator(
         '[data-testid="planner-history"] [data-testid="planner-job"]'
     );
     await expect(jobs).toHaveCount(1);
-    await expect(jobs.first()).toHaveAttribute("aria-label", /#10/);
+    await expect(
+        F.core.has("lead-dock")
+            ? jobs.first().locator(".dr-list-row-main")
+            : jobs.first()
+    ).toHaveAttribute("aria-label", /#10/);
 });
 
 test("R8 A History job opens the job sheet", async ({ app: { page } }) => {
     await open(page, "History");
-    await page.locator('[data-testid="planner-job"]').first().click();
+    await F.openRailJob(page, "#");
     if (F.core.has("jobs-screen")) {
         // DASH-339 (call 2 A): it opens on the dashboard's Jobs screen,
         // that job picked (SM-L3 in jobs.spec.js).
@@ -158,7 +159,7 @@ test("R8 A History job opens the job sheet", async ({ app: { page } }) => {
 test("R9 Retry a failed job (fake CLI)", async ({ app: { page } }) => {
     await open(page, "History");
     const before = ((await F.api(page, "bots.listJobs", FX.cf)) || []).length;
-    const job = page.locator('[data-testid="planner-job"][aria-label*="#10"]');
+    const job = F.railJob(page, "#10");
     await job.getByRole("button", { name: "Retry" }).click();
     await until(
         async () => {
@@ -178,5 +179,68 @@ test("R10 A past chat opens with its messages", async ({ app: { page } }) => {
     await page.locator('[data-testid="planner-chat"]').first().click();
     await expect(
         page.getByRole("dialog").getByText("What's left on DASH-264?").first()
+    ).toBeVisible();
+});
+
+// ---- The lead's panel (DASH-330, screen map LeadOpen / NewDashboardLeadRunning)
+
+const NEED = "the lead's icon in the right sidebar (DASH-330)";
+const dock = (page) => page.locator('[data-testid="lead-dock"]');
+const leadName = async (page, id) =>
+    (((await F.api(page, "bots.list")) || []).find((b) => b.id === id) || {})
+        .name;
+
+test("SM-L1 Unread count on the lead's icon", async ({ app: { page } }) => {
+    F.core.need("lead-dock", NEED);
+    await F.home(page);
+    // The count is what the Inbox lists (needsYou()); no badge at 0.
+    const badge = dock(page).locator('[data-testid="lead-dock-count"]');
+    const shown = (await badge.count())
+        ? Number((await badge.innerText()).trim())
+        : 0;
+    await F.openLead(page, "Inbox");
+    await expect(
+        page.locator('[data-testid="bot-notifications-item"]')
+    ).toHaveCount(shown);
+    // None while the panel is open.
+    await expect(badge).toHaveCount(0);
+});
+
+test("SM-L2 Each dashboard shows its own lead", async ({ app: { page } }) => {
+    F.core.need("lead-dock", NEED);
+    for (const [dash, id] of [
+        ["Code Factory", FX.cfLead],
+        ["Probe", FX.probeLead],
+    ]) {
+        await F.home(page, dash);
+        const name = await leadName(page, id);
+        expect(name, `${dash}'s lead in bots.list`).toBeTruthy();
+        await expect(
+            dock(page).getByRole("button", { name: `Open ${name}` })
+        ).toBeVisible();
+        await F.openLead(page);
+        const head = page.locator('[data-testid="planner-rail-head"]');
+        await expect(head).toContainText(name);
+        await expect(head).not.toContainText("Planner");
+    }
+});
+
+test("SM-L5 Empty Running and History stay, with empty states", async ({
+    app: { page },
+}) => {
+    F.core.need("lead-dock", NEED);
+    const dash = FX.names.inbox.name;
+    const own = ((await F.api(page, "bots.listJobs", FX.inbox)) || []).length;
+    expect(own, `${dash} has no jobs in the fixture`).toBe(0);
+    await open(page, "Running", dash);
+    await expect(page.locator('[data-testid="planner-running"]')).toContainText(
+        "Nothing running"
+    );
+    await F.railTabs(page).filter({ hasText: "History" }).click();
+    await expect(page.locator('[data-testid="planner-history"]')).toContainText(
+        "No jobs yet"
+    );
+    await expect(
+        page.locator('[data-testid="planner-history-filter"]')
     ).toBeVisible();
 });
