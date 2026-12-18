@@ -1456,6 +1456,9 @@ const boardNeeds = {
         if (needed.has(ctx.electronApp)) return;
         needed.add(ctx.electronApp);
         const ud = await userDataOf(ctx.electronApp);
+        // Probe's job working in Code Factory's folder first (W3): the
+        // dry runs below start anyway (a dry run never waits for a folder).
+        await F.folderClash(page, ud, { waiting: false });
         await F.planStop(page, ud);
         await F.planStop(page, ud, { asks: QUESTION });
         // The board's chat: the lead's note on the stop first, then the
@@ -1495,16 +1498,10 @@ const boardNeeds = {
         });
     },
 };
-// W3: Code Factory's job waiting for the folder Probe's job works in.
-let clash = null;
+// W3: Code Factory's lead starts a job while Probe's works in the folder.
 const folderWait = {
-    prep: async (page, ctx) => {
-        const ud = await userDataOf(ctx.electronApp);
-        clash = await F.folderClash(page, ud);
-    },
-    undo: async () => {
-        if (clash) await clash.undo();
-        clash = null;
+    prep: async (page) => {
+        await F.folderWaitStart(page);
     },
 };
 

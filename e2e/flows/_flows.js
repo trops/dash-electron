@@ -394,7 +394,13 @@ async function closeRail(page) {
 // A dashboard, opened from the sidebar, rail closed.
 async function home(page, name = "Code Factory") {
     await closeRail(page);
-    await page.getByRole("button", { name, exact: true }).first().click();
+    // Its sidebar row's name ends with its count of what needs you
+    // ("Code Factory 1", dash-core DASH-292) while something does.
+    const esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    await page
+        .getByRole("button", { name: new RegExp(`^${esc}( \\d+)?$`) })
+        .first()
+        .click();
     await page.waitForTimeout(800);
     await page.keyboard.press("Escape");
 }
@@ -666,7 +672,7 @@ async function planStop(page, ud, { asks = null } = {}) {
 // CLI waits while the hold file names it), and Code Factory's lead starts
 // a job: it waits for the folder. Returns { jobId, probeJobId, undo }.
 const FOLDER_HOLD = "keep-probe-in-the-folder";
-async function folderClash(page, ud) {
+async function folderClash(page, ud, { waiting = true } = {}) {
     const fsx = require("fs");
     const pth = require("path");
     fsx.writeFileSync(pth.join(ud, "fake-claude.hold"), FOLDER_HOLD);
@@ -706,19 +712,7 @@ async function folderClash(page, ud) {
         "Probe's job working in the folder",
         30000
     );
-    await fire(FX.cfLead, "Fix DASH-251");
-    let jobId = null;
-    await until(
-        async () => {
-            const j = ((await api(page, "bots.listJobs", FX.cf)) || []).find(
-                (x) => x.queued && x.waitsFor && x.waitsFor.kind === "folder"
-            );
-            jobId = j ? j.id : null;
-            return !!j;
-        },
-        "Code Factory's job waiting for the folder",
-        30000
-    );
+    const jobId = waiting ? await folderWaitStart(page) : null;
     const undo = async () => {
         fsx.rmSync(pth.join(ud, "fake-claude.hold"), { force: true });
         await until(
@@ -742,6 +736,28 @@ async function folderClash(page, ud) {
         release: () =>
             fsx.rmSync(pth.join(ud, "fake-claude.hold"), { force: true }),
     };
+}
+
+// Code Factory's lead starts a job while the folder is busy: it waits.
+async function folderWaitStart(page) {
+    await api(page, "bots.resumeBot", FX.cfLead);
+    await page.evaluate((b) => {
+        window.mainApi.bots.run(b, "Fix DASH-251").catch(() => {});
+        return true;
+    }, FX.cfLead);
+    let jobId = null;
+    await until(
+        async () => {
+            const j = ((await api(page, "bots.listJobs", FX.cf)) || []).find(
+                (x) => x.queued && x.waitsFor && x.waitsFor.kind === "folder"
+            );
+            jobId = j ? j.id : null;
+            return !!j;
+        },
+        "Code Factory's job waiting for the folder",
+        30000
+    );
+    return jobId;
 }
 
 // The Create window (DASH-337): a door opened it.
@@ -783,5 +799,6 @@ module.exports = {
     coderOnProbe,
     coderOffProbe,
     folderClash,
+    folderWaitStart,
     planStop,
 };

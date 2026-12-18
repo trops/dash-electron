@@ -364,7 +364,7 @@ test("SM-L7 Go to <dashboard> from the Inbox", async ({
         .getByRole("button", { name: "Go to Code Factory" })
         .click();
     await expect(
-        page.getByRole("button", { name: "Code Factory", exact: true }).first()
+        page.getByRole("button", { name: /^Code Factory( \d+)?$/ }).first()
     ).toHaveAttribute("aria-current", "page");
     await expect(rail(page)).toBeVisible();
 });
