@@ -29,8 +29,25 @@ const widgetsOf = (ws) =>
     ).filter((i) => i.type === "widget");
 const cells = (g) =>
     Object.keys(g).filter((k) => /^\d+\.\d+$/.test(k) && !g[k].hide);
+// DASH-331 (screen map Layout Editor, marks 19–22): the title row is the
+// edit bar (no + Row / + Column), the gutters' size menus are in words
+// ("Row N size", "Column N size"), and a card's merge pick is a checkbox
+// ("Select <widget|cell N> for merge"). No Dashboard tab (General has it).
+const BOARD = "layout-editor-board";
+const board = () => F.core.has(BOARD);
+// Adds a row: the gutter's "Add row below row 1" (both editors have it).
+const addRow = (page) => btn(page, "Add row below row 1").click();
+// Picks `label` in a gutter's size menu (dash-react SelectInput).
+async function pickSize(page, menu, label) {
+    await btn(page, menu).click();
+    await page
+        .getByRole("listbox", { name: menu })
+        .getByRole("option", { name: label, exact: true })
+        .click();
+}
 
 test("L1 + Row", async ({ app: { page } }) => {
+    F.core.before(BOARD, "+ Row went with the Editing bar (DASH-331)");
     await edit(page);
     await bar(page).getByRole("button", { name: "+ Row" }).click();
     await save(page);
@@ -38,6 +55,7 @@ test("L1 + Row", async ({ app: { page } }) => {
 });
 
 test("L2 + Column", async ({ app: { page } }) => {
+    F.core.before(BOARD, "+ Column went with the Editing bar (DASH-331)");
     await edit(page);
     await bar(page).getByRole("button", { name: "+ Column" }).click();
     await save(page);
@@ -61,16 +79,22 @@ test("L4 Row gutter: delete row", async ({ app: { page } }) => {
 
 test("L5 Row sizing 2x", async ({ app: { page } }) => {
     await edit(page);
-    await page.getByTitle("Row sizing (click to change)").first().click();
-    await btn(page, "2x").click();
+    if (board()) await pickSize(page, "Row 1 size", "2×");
+    else {
+        await page.getByTitle("Row sizing (click to change)").first().click();
+        await btn(page, "2x").click();
+    }
     await save(page);
     expect(String((await grid(page)).rowHeights?.["1"])).toBe("2");
 });
 
 test("L6 Row sizing S", async ({ app: { page } }) => {
     await edit(page);
-    await page.getByTitle("Row sizing (click to change)").first().click();
-    await btn(page, "S").click();
+    if (board()) await pickSize(page, "Row 1 size", "Shrink to fit");
+    else {
+        await page.getByTitle("Row sizing (click to change)").first().click();
+        await btn(page, "S").click();
+    }
     await save(page);
     expect((await grid(page)).rowModes?.["1"]).toBe("shrink");
 });
@@ -93,8 +117,14 @@ test("L8 Column gutter: delete column", async ({ app: { page } }) => {
 test("L9 Column sizing 1/3", async ({ app: { page } }) => {
     await edit(page);
     await btn(page, "Add column after column 1").click();
-    await page.getByTitle("Column sizing (click to change)").first().click();
-    await btn(page, "1/3").click();
+    if (board()) await pickSize(page, "Column 1 size", "1/3");
+    else {
+        await page
+            .getByTitle("Column sizing (click to change)")
+            .first()
+            .click();
+        await btn(page, "1/3").click();
+    }
     await save(page);
     expect((await grid(page)).colModes?.["1"]).toBe("1/3");
 });
@@ -102,8 +132,16 @@ test("L9 Column sizing 1/3", async ({ app: { page } }) => {
 test("L10 Merge two cells", async ({ app: { page } }) => {
     await edit(page);
     await btn(page, "Add column after column 1").click();
-    await btn(page, "Select cell for merge").first().click();
-    await btn(page, "Select cell for merge").first().click();
+    if (board()) {
+        const pick = page.getByRole("checkbox", {
+            name: /^Select .+ for merge$/,
+        });
+        await pick.nth(0).click();
+        await pick.nth(1).click();
+    } else {
+        await btn(page, "Select cell for merge").first().click();
+        await btn(page, "Select cell for merge").first().click();
+    }
     await expect(
         page.getByText(/Merge \d+ selected cells/),
         "the Merge Cells confirm"
@@ -162,7 +200,7 @@ test("L13 Card ⋮ › Move to page › + New page", async ({ app: { page } }) =
 
 test("L14 Card ⋮ › Move to another cell", async ({ app: { page } }) => {
     await edit(page, WIDGETS);
-    await bar(page).getByRole("button", { name: "+ Row" }).click();
+    await addRow(page);
     const before = JSON.stringify(await grid(page, FX.widgets));
     await page
         .getByRole("button", { name: / options$/ })
@@ -238,6 +276,10 @@ test("L17 Empty cell › Build with AI opens the lead for that cell", async ({
 });
 
 test("L18 Dashboard tab › name", async ({ app: { page } }) => {
+    F.core.before(
+        BOARD,
+        "the Dashboard tab moved to Dashboard settings › General (SM-G*)"
+    );
     await edit(page);
     await page.getByRole("tab", { name: "Dashboard" }).click();
     await page
@@ -248,10 +290,18 @@ test("L18 Dashboard tab › name", async ({ app: { page } }) => {
 });
 
 test("L19 Dashboard tab › Folder", async () => {
+    F.core.before(
+        BOARD,
+        "the Dashboard tab moved to Dashboard settings › General (SM-G*)"
+    );
     test.skip(true, "the fixture has no folders to pick");
 });
 
 test("L20 Dashboard tab › Scrollable", async ({ app: { page } }) => {
+    F.core.before(
+        BOARD,
+        "the Dashboard tab moved to Dashboard settings › General (SM-G*)"
+    );
     await edit(page);
     await page.getByRole("tab", { name: "Dashboard" }).click();
     await page.getByRole("switch", { name: /Scrollable/ }).click();
@@ -263,6 +313,10 @@ test("L20 Dashboard tab › Scrollable", async ({ app: { page } }) => {
 });
 
 test("L21 Dashboard tab › Pinned sidebar", async ({ app: { page } }) => {
+    F.core.before(
+        BOARD,
+        "the Dashboard tab moved to Dashboard settings › General (SM-G*)"
+    );
     await edit(page);
     await page.getByRole("tab", { name: "Dashboard" }).click();
     await page.getByRole("switch", { name: /Pinned sidebar/ }).click();
@@ -314,9 +368,135 @@ test("L26 Cancel with changes asks, Discard keeps the stored dashboard", async (
 }) => {
     await edit(page);
     const before = JSON.stringify(await grid(page));
-    await bar(page).getByRole("button", { name: "+ Row" }).click();
+    await addRow(page);
     await bar(page).getByRole("button", { name: "Cancel" }).click();
     await page.getByRole("button", { name: "Discard changes" }).click();
     await expect(bar(page)).toBeHidden();
     expect(JSON.stringify(await grid(page))).toBe(before);
+});
+
+// ---- DASH-331: the screen map's Layout Editor (ACTIONS.md › Layout editor)
+const lib = (page) => page.locator('[data-testid="widget-library"]');
+const countOf = async (page) => {
+    const t = await lib(page)
+        .getByText(/^\d+ widgets?$/)
+        .first()
+        .innerText();
+    return Number(t.split(" ")[0]);
+};
+const widgetAt = (g, cell) => g[cell] && g[cell].component;
+
+test("SM-E1 Row gutter: add row above", async ({ app: { page } }) => {
+    await edit(page, WIDGETS);
+    const g0 = await grid(page, FX.widgets);
+    await btn(page, "Add row above row 1").click();
+    await save(page);
+    const g = await grid(page, FX.widgets);
+    expect(g.rows).toBe(g0.rows + 1);
+    expect(widgetAt(g, "2.1"), "row 1's widget moved down one (to row 2)").toBe(
+        widgetAt(g0, "1.1")
+    );
+});
+
+test("SM-E2 Column gutter: add column before", async ({ app: { page } }) => {
+    await edit(page, WIDGETS);
+    const g0 = await grid(page, FX.widgets);
+    await btn(page, "Add column before column 1").click();
+    await save(page);
+    const g = await grid(page, FX.widgets);
+    expect(g.cols).toBe(g0.cols + 1);
+    expect(
+        widgetAt(g, "1.2"),
+        "column 1's widget moved right one (to column 2)"
+    ).toBe(widgetAt(g0, "1.1"));
+});
+
+test("SM-E3 Column size in words", async ({ app: { page } }) => {
+    F.core.need(BOARD, "the column size menu in words (DASH-331)");
+    await edit(page);
+    await btn(page, "Add column after column 1").click();
+    await pickSize(page, "Column 1 size", "2×");
+    await pickSize(page, "Column 2 size", "Shrink to fit");
+    await save(page);
+    const g = await grid(page);
+    expect(g.colModes?.["1"]).toBe("2x");
+    expect(g.colModes?.["2"]).toBe("shrink");
+});
+
+test("SM-E4 Card ⋮ › Split top and bottom", async ({ app: { page } }) => {
+    await edit(page);
+    const g0 = await grid(page);
+    await btn(page, "Widget options").first().click();
+    await page.getByRole("menuitem", { name: /^Split top and bottom/ }).click();
+    await save(page);
+    const g = await grid(page);
+    expect(g.rows, "the cell became two stacked cells").toBe(g0.rows + 1);
+    expect(cells(g).length).toBeGreaterThan(cells(g0).length);
+});
+
+test("SM-E5 Add tab › Show", async ({ app: { page } }) => {
+    F.core.need(BOARD, "the Add tab's Show filter (DASH-331)");
+    await edit(page);
+    const all = await countOf(page);
+    expect(all, "the library lists widgets").toBeGreaterThan(0);
+    await btn(page, "Show").click();
+    await page
+        .getByRole("listbox", { name: "Show" })
+        .getByRole("option", { name: "Mine", exact: true })
+        .click();
+    await until(async () => (await countOf(page)) < all, "Mine narrows it");
+    await btn(page, "Show").click();
+    await page
+        .getByRole("listbox", { name: "Show" })
+        .getByRole("option", { name: "Built in", exact: true })
+        .click();
+    const builtIn = await countOf(page);
+    expect(builtIn).toBeGreaterThan(0);
+    expect(builtIn).toBeLessThanOrEqual(all);
+});
+
+test("SM-E6 Add tab › Packages, Providers, Events, Handlers", async ({
+    app: { page },
+}) => {
+    F.core.need(BOARD, "the Add tab's four filters (DASH-331)");
+    await edit(page);
+    const all = await countOf(page);
+    const narrowed = [];
+    for (const [menu, option] of [
+        ["Events", "Has Events"],
+        ["Handlers", "Has Handlers"],
+        ["Providers", "No Providers"],
+    ]) {
+        await btn(page, menu).click();
+        await page
+            .getByRole("listbox", { name: menu })
+            .getByRole("option", { name: option, exact: true })
+            .click();
+        narrowed.push(await countOf(page).catch(() => 0));
+    }
+    expect(narrowed.every((n) => n <= all)).toBe(true);
+    expect(
+        narrowed[narrowed.length - 1],
+        `three filters on narrow the list (${all} → ${narrowed.join(" → ")})`
+    ).toBeLessThan(all);
+    // Packages lists the library's packages after All Packages.
+    await btn(page, "Packages").click();
+    await expect(
+        page.getByRole("listbox", { name: "Packages" }).getByRole("option")
+    ).not.toHaveCount(1);
+});
+
+test("SM-E7 Add tab › Show N more", async ({ app: { page } }) => {
+    F.core.need(BOARD, "a group's Show N more (DASH-331)");
+    await edit(page);
+    const more = lib(page).getByRole("button", { name: /^Show \d+ more$/ });
+    await expect(more.first()).toBeVisible();
+    const n = Number((await more.first().innerText()).match(/\d+/)[0]);
+    const rows = await lib(page).getByRole("button").count();
+    await more.first().click();
+    await until(
+        async () =>
+            (await lib(page).getByRole("button").count()) === rows + n - 1,
+        `the group lists its ${n} other widgets`
+    );
 });

@@ -144,13 +144,19 @@ const SCREENS = [
     // layout editor
     { name: "layout/edit", go: (p) => editMode(p) },
     { name: "layout/edit-widgets", go: (p) => editMode(p, WIDGETS) },
-    {
-        name: "layout/dashboard-tab",
-        go: async (p) => {
-            await editMode(p);
-            await click(role(p, "tab", "Dashboard"));
-        },
-    },
+    // DASH-331: no Dashboard tab (its fields are in Dashboard settings ›
+    // General); approved removal, the whole screen.
+    ...(F.core.has("layout-editor-board")
+        ? []
+        : [
+              {
+                  name: "layout/dashboard-tab",
+                  go: async (p) => {
+                      await editMode(p);
+                      await click(role(p, "tab", "Dashboard"));
+                  },
+              },
+          ]),
     {
         name: "layout/theme-tab",
         go: async (p) => {
@@ -169,7 +175,12 @@ const SCREENS = [
         name: "layout/row-sizing",
         go: async (p) => {
             await editMode(p, WIDGETS);
-            await click(p.getByTitle("Row sizing (click to change)"));
+            // DASH-331: the row's size menu in words (was S / G / 1x).
+            await click(
+                F.core.has("layout-editor-board")
+                    ? role(p, "button", "Row 1 size")
+                    : p.getByTitle("Row sizing (click to change)")
+            );
         },
     },
     // workflow

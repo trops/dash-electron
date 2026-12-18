@@ -318,6 +318,14 @@ const FEATURES = {
         coreFile("dist/index.js").includes('"approval-steps"'),
     "inbox-cards": () =>
         coreFile("dist/index.js").includes('"inbox-board-card"'),
+    // dash-core DASH-331 (screen map Layout Editor, marks 19–22): the title
+    // row is the edit bar ("Editing layout" badge, Cancel, Save; no + Row /
+    // + Column); the gutters' size menus are in words ("Row N size",
+    // "Column N size"); a card's merge pick is a checkbox; the side panel is
+    // Add · Theme (no Dashboard tab) with the Add tab's Show and four
+    // filters and each group's Show N more.
+    "layout-editor-board": () =>
+        coreFile("dist/index.js").includes('"Editing layout"'),
 };
 const core = {
     get version() {

@@ -795,6 +795,59 @@ const connectionsCf = {
     },
 };
 
+// The Layout Editor board (DASH-331): Code Factory's grid is 2 × 2, row 1
+// Open tickets and Pull requests, row 2 Runs this week and an empty cell,
+// every row 1× and every column Grow. The installed widgets (@trops/jira,
+// @trops/github), as connectionsCf uses. Put back after.
+let editorWas = null;
+const editorGrid = {
+    prep: async (page) => {
+        editorWas = await F.workspace(page, F.FX.cf);
+        await F.seedCodeFactoryWidgets(page);
+        const ws = await F.workspace(page, F.FX.cf);
+        const real = (c) =>
+            String(c || "").replace(/^fixture\.(jira|github)\./, "trops.$1.");
+        const grid = ws.layout.find((i) => i.parent === 0);
+        const items = ws.layout
+            .filter((i) => i.type === "widget")
+            .map((i) => ({
+                ...i,
+                component: real(i.component),
+                componentName: real(i.componentName),
+            }));
+        const at = (n) => items[n] && items[n].id;
+        const g = {
+            cols: 2,
+            rows: 2,
+            gap: "gap-2",
+            1.1: { component: at(0), hide: false },
+            1.2: { component: at(1), hide: false },
+            2.1: { component: at(2), hide: false },
+            2.2: { component: null, hide: false },
+        };
+        const layout = [{ ...grid, grid: g, hasChildren: 1 }, ...items];
+        await F.api(page, "workspace.saveWorkspaceForApplication", F.APP_ID, {
+            ...ws,
+            layout,
+            pages: (ws.pages || []).map((pg, i) =>
+                i === 0 ? { ...pg, layout } : pg
+            ),
+        });
+        await F.reload(page);
+    },
+    undo: async (page) => {
+        if (!editorWas) return;
+        await F.api(
+            page,
+            "workspace.saveWorkspaceForApplication",
+            F.APP_ID,
+            editorWas
+        );
+        editorWas = null;
+        await F.reload(page);
+    },
+};
+
 const DATA = {
     jobs: {
         name: "jobs",
@@ -1647,7 +1700,13 @@ const STATES = [
         go: (p) => F.home(p, INBOX),
     },
     // ---- 2. Layout editor
-    { story: "LayoutEditor", ticket: "DASH-331", go: screen("layout/edit") },
+    {
+        story: "LayoutEditor",
+        ticket: "DASH-331",
+        ...both(editorGrid),
+        go: screen("layout/edit"),
+        note: "Code Factory's grid as the board draws it (editorGrid: 2 × 2, Open tickets, Pull requests, Runs this week and an empty cell), then Edit layout.",
+    },
     // ---- 3. Dashboard settings
     {
         story: "DashboardSettingsGeneral",
