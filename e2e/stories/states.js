@@ -1445,6 +1445,16 @@ const tropsUsedBy = {
     },
 };
 
+// DASH-330: one real job waiting on you per app (the three lead stories
+// share one Dash): Planner stays on after it, as the job waits.
+const waited = new WeakSet();
+const waitingOnce = {
+    prep: async (page, ctx) => {
+        if (waited.has(ctx.electronApp)) return;
+        waited.add(ctx.electronApp);
+        await waitingJob.prep(page, ctx);
+    },
+};
 // DASH-330's own part of the screen: the lead's panel (400px) and the thin
 // right sidebar (48px) at the right edge. The dashboard beside it is
 // DASH-329's story (Dashboard) and is compared there.
@@ -1458,7 +1468,9 @@ const STATES = [
     {
         story: "LeadOpen",
         ticket: "DASH-330",
-        ...both(busyJobs),
+        // A real job waiting on you (Planner's "You approve the plan"):
+        // the Inbox lists it and its tab counts it (the board's Job #12).
+        ...both(waitingOnce),
         go: screen("rail/lead"),
         dataRegions: [DATA.ai],
         scope: { mock: LEAD_SIDE, app: LEAD_SIDE },
@@ -1467,6 +1479,7 @@ const STATES = [
     {
         story: "NewDashboardLeadRunning",
         ticket: "DASH-330",
+        ...both(waitingOnce),
         go: (p) => S.railTab(p, "Running", INBOX),
         scope: { mock: LEAD_SIDE, app: LEAD_SIDE },
         note: LEAD_NOTE,
@@ -2043,7 +2056,9 @@ const STATES = [
     {
         story: "FolderClashOption",
         ticket: "DASH-330",
-        ...both(busyJobs),
+        // A real job waiting on you (Planner's "You approve the plan"):
+        // the Inbox lists it and its tab counts it (the board's Job #12).
+        ...both(waitingOnce),
         go: screen("rail/inbox"),
         dataRegions: [DATA.ai],
         scope: { mock: LEAD_SIDE, app: LEAD_SIDE },
