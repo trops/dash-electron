@@ -37,6 +37,8 @@ const {
 const S = require("../inventory/screens");
 
 const INBOX = "Inbox summary";
+// BotResults' prep keeps Coder's results to put back (DASH-338).
+let coderPublishes = [];
 // The widget window (DASH-332 board): 720 × 600, centred, 48px down; a
 // little room around it.
 const WIDGET_WINDOW = [344, 44, 752, 620];
@@ -82,11 +84,13 @@ const both = (...ps) => ({
 // One stops at Planner's "You approve the plan" (needs you); one is held at
 // Coder by the fake CLI (FAKE_CLAUDE_HOLD), so it stays running. Left as
 // they are for the stories after (the app closes at the end).
-let busy = false;
+// Once per app: each ticket's test launches its own Dash, so a later
+// ticket (DASH-350 after DASH-337) needs its own two jobs.
+const busy = new WeakSet();
 const busyJobs = {
     prep: async (page, { electronApp }) => {
-        if (busy) return;
-        busy = true;
+        if (busy.has(electronApp)) return;
+        busy.add(electronApp);
         const ud = await electronApp.evaluate(({ app }) =>
             app.getPath("userData")
         );
@@ -159,6 +163,132 @@ const coderOnProbe = {
     undo: async (page) => {
         await F.coderOffProbe(page, coderTeamsWas);
         coderTeamsWas = null;
+    },
+};
+// BotUsedIn's Probe row as the board draws it (DASH-338): Probe's
+// workflow is "Weekly triage" and Coder is its step 2, after a Probe bot.
+// Made through the app's API on top of coderOnProbe; put back after.
+let probeLine = null;
+const probeWeeklyTriage = {
+    prep: async (page) => {
+        const before =
+            (await F.api(page, "bots.getTeamSettings", F.FX.probe)) || {};
+        const coder = await F.bot(page, F.FX.coder);
+        const made = await F.api(page, "bots.save", {
+            name: "Probe triage",
+            instructions: "Sorts Probe's work.",
+            workspaceId: F.FX.probe,
+        });
+        const ref = (made && made.ref) || "local/probe-triage";
+        probeLine = {
+            name: before.workflowName || "",
+            subs: (coder && coder.subscriptions) || [],
+            botId: made && made.id,
+        };
+        await F.api(page, "bots.setWorkflowName", F.FX.probe, "Weekly triage");
+        await F.api(page, "bots.save", {
+            id: F.FX.coder,
+            subscriptions: [
+                ...probeLine.subs,
+                {
+                    eventType: `bot:${ref}[${made.id}].completed`,
+                    action: "handOn",
+                },
+            ],
+        });
+    },
+    undo: async (page) => {
+        if (!probeLine) return;
+        await F.api(page, "bots.save", {
+            id: F.FX.coder,
+            subscriptions: probeLine.subs,
+        });
+        if (probeLine.botId)
+            await F.api(page, "bots.delete", probeLine.botId).catch(() => {});
+        await F.api(page, "bots.setWorkflowName", F.FX.probe, probeLine.name);
+        probeLine = null;
+    },
+};
+// BotUsedIn's "what a team adds" as the board draws it (DASH-338): Code
+// Factory works in dash-core and dash-electron, Probe in dash-registry,
+// both in ~/Code/dash (made under the app's hermetic home, as
+// workFolder does). Runs after coderOnProbe (which declares Probe's work
+// folder); put back after.
+let usedInWas = null;
+const REPOS_DECL = {
+    name: "repos",
+    label: "Repos",
+    type: "table",
+    columns: [{ name: "url", label: "URL", type: "url" }],
+};
+const repoRows = (names) =>
+    names.map((r) => ({ key: r, url: `https://github.com/trops/${r}` }));
+const usedInValues = {
+    prep: async (page, { electronApp } = {}) => {
+        // The folder itself, under the hermetic home (best effort: the
+        // rows only show its name; a reload can race the evaluate).
+        if (electronApp) {
+            try {
+                const home = await electronApp.evaluate(({ app }) =>
+                    app.getPath("home")
+                );
+                require("fs").mkdirSync(
+                    require("path").join(home, "Code", "dash"),
+                    { recursive: true }
+                );
+            } catch (_e) {
+                // the value is still set below
+            }
+        }
+        usedInWas = {};
+        for (const [ws, repos] of [
+            [F.FX.cf, ["dash-core", "dash-electron"]],
+            [F.FX.probe, ["dash-registry"]],
+        ]) {
+            const t = (await F.api(page, "bots.getTeamValues", ws)) || {};
+            const declared = (t.declared || []).map((d) => d.name);
+            usedInWas[ws] = {
+                hadRepos: declared.includes("repos"),
+                values: {
+                    workRoot: (t.values && t.values.workRoot) || "",
+                    ...(declared.includes("repos")
+                        ? { repos: (t.values && t.values.repos) || [] }
+                        : {}),
+                },
+            };
+            await F.api(page, "bots.setTeamValues", ws, {
+                declare: [REPOS_DECL],
+                values: { repos: repoRows(repos), workRoot: "~/Code/dash" },
+            });
+        }
+    },
+    undo: async (page) => {
+        for (const [ws, was] of Object.entries(usedInWas || {})) {
+            await F.api(page, "bots.setTeamValues", ws, { values: was.values });
+            if (!was.hadRepos)
+                await F.api(page, "bots.setTeamValues", ws, {
+                    remove: ["repos"],
+                });
+        }
+        usedInWas = null;
+    },
+};
+// The board's Coder reports Pull requests (BotResults, DASH-338): given
+// for the picture, put back after.
+const coderResults = {
+    prep: async (page) => {
+        const c = await F.bot(page, F.FX.coder);
+        coderPublishes = (c && c.publishes) || [];
+        await F.api(page, "bots.save", {
+            id: F.FX.coder,
+            publishes: [{ name: "pull_requests", label: "Pull requests" }],
+        });
+    },
+    undo: async (page) => {
+        await F.api(page, "bots.save", {
+            id: F.FX.coder,
+            publishes: coderPublishes,
+        });
     },
 };
 // The boards' paused team (Paused, Resume): every Code Factory bot, its
@@ -616,6 +746,352 @@ const DATA = {
     },
 };
 
+// ---- The checks library (DASH-350, marks 90–98) -----------------------------
+// The boards' Your checks: the fixture's bots' own checks (Ticket has a
+// size and a label, Lint passes, Review approved), adopted the first time
+// the library loads, and three made for the stories (made and removed by
+// prep). "Release notes mention every PR" came with the boards' Release
+// notes workflow (the fixture has none).
+const STORY_CHECKS = [
+    {
+        name: "PR links its ticket",
+        what: "The pull request's description links the Jira ticket it fixes.",
+        kind: "script",
+        check: {
+            kind: "script",
+            script: 'function check({ input }) {\n  const body = String((input && input.answer) || "");\n  return /DASH-\\d+/.test(body)\n    ? { pass: true, reason: "Links its ticket" }\n    : { pass: false, reason: "The PR doesn\'t name its ticket" };\n}',
+            timeoutSec: 10,
+        },
+        inputs: [
+            {
+                key: "project",
+                label: "The Jira project's key",
+                default: "DASH",
+            },
+        ],
+    },
+    {
+        name: "Release notes mention every PR",
+        what: "Every pull request merged since the last release has a line in the notes.",
+        kind: "script",
+        check: {
+            kind: "script",
+            script: [
+                "function check({ input }) {",
+                '  const notes = String((input && input.notes) || "");',
+                "  const missing = (input.prs || []).filter((n) => !notes.includes(`#${n}`));",
+                "  return missing.length",
+                '    ? { pass: false, reason: `No line for ${missing.map((n) => `#${n}`).join(", ")}` }',
+                '    : { pass: true, reason: "Every PR is in the notes" };',
+                "}",
+            ].join("\n"),
+            timeoutSec: 10,
+        },
+        came: {
+            workflow: "Release notes",
+            from: "registry",
+            at: "2026-12-14T12:00:00.000Z",
+        },
+    },
+    {
+        name: "Ticket is still open",
+        what: "The Jira ticket isn't Done or closed before anyone starts work on it.",
+        kind: "tool",
+        check: {
+            kind: "tool",
+            server: "databake",
+            tool: "getJiraIssue",
+            args: { issueIdOrKey: { field: "input.ticket" } },
+            answerRules: [
+                { path: "fields.status.name", op: "notEquals", value: "Done" },
+            ],
+        },
+        inputs: [
+            {
+                key: "ticket",
+                label: "Which ticket",
+                default: "the handoff's ticket",
+            },
+        ],
+    },
+];
+let storyCheckIds = [];
+// The boards' words on the fixture's adopted checks: Ticket has a size and
+// a label says what it checks and takes the labels; Review approved is a
+// bot's verdict (Plan Reviewer judges). Put back after.
+let adoptedWas = [];
+const BOARD_WORDS = {
+    "Ticket has a size and a label": (c) => ({
+        ...c,
+        what: "The ticket Triage hands on has a size (S, M or L) and exactly one of the labels you allow.",
+        // The board's two rules (Settings shows each as one line).
+        check: {
+            ...(c.check || {}),
+            rules: [
+                {
+                    type: "equals",
+                    field: "input.size",
+                    values: ["S", "M", "L"],
+                    on: true,
+                },
+                {
+                    type: "equals",
+                    field: "input.labels",
+                    values: ["bug", "feature", "chore"],
+                    on: true,
+                },
+            ],
+        },
+        inputs: [
+            {
+                key: "labels",
+                label: "The labels a ticket may have",
+                default: "bug, feature, chore",
+            },
+        ],
+    }),
+    "Review approved": (c) => ({
+        ...c,
+        what: "A bot reads the change like a senior developer and says pass or fail, with what to fix.",
+        kind: "bot",
+        check: {
+            botId: F.FX.planreviewer,
+            judge: "Read the change like a senior developer: pass or fail, with what to fix.",
+        },
+    }),
+};
+const plain = ({ used: _u, runs: _r, cost: _c, ...rest }) => rest;
+const storyChecks = {
+    prep: async (page) => {
+        storyCheckIds = [];
+        adoptedWas = [];
+        const all = (await F.api(page, "checkLibrary.list")) || [];
+        for (const c of all) {
+            const words = c.source === "yours" && BOARD_WORDS[c.name];
+            if (!words) continue;
+            adoptedWas.push(plain(c));
+            await F.api(page, "checkLibrary.save", words(plain(c)));
+        }
+        for (const c of STORY_CHECKS) {
+            const r = await F.api(page, "checkLibrary.save", c);
+            if (r && r.check) storyCheckIds.push(r.check.id);
+        }
+    },
+    undo: async (page) => {
+        for (const id of storyCheckIds)
+            await F.api(page, "checkLibrary.remove", id).catch(() => {});
+        storyCheckIds = [];
+        for (const c of adoptedWas)
+            await F.api(page, "checkLibrary.save", c).catch(() => {});
+        adoptedWas = [];
+    },
+};
+// The boards' registry check package (came with Release notes), stubbed
+// as an installed package: its files in <userData>/check-packages, and the
+// library's "came" note. Removed after.
+let regDir = null;
+const REG_ID = "@registry/changelog-has-an-entry";
+const userDataOf = (electronApp) =>
+    electronApp.evaluate(({ app }) => app.getPath("userData"));
+const registryPackage = {
+    prep: async (page, { electronApp }) => {
+        const fs = require("fs");
+        const path = require("path");
+        const ud = await userDataOf(electronApp);
+        regDir = path.join(
+            ud,
+            "check-packages",
+            "registry",
+            "changelog-has-an-entry"
+        );
+        fs.mkdirSync(regDir, { recursive: true });
+        fs.writeFileSync(
+            path.join(regDir, "check.json"),
+            JSON.stringify({
+                name: "changelog-has-an-entry",
+                description:
+                    "CHANGELOG.md has a section for the version being released.",
+                version: "1.2.0",
+                author: "trops",
+                kind: "file",
+                run: "check.sh",
+                inputs: [
+                    {
+                        name: "version",
+                        label: "Which version",
+                        type: "text",
+                        default: "the handoff's version",
+                    },
+                ],
+            })
+        );
+        fs.writeFileSync(
+            path.join(regDir, "check.sh"),
+            "#!/usr/bin/env bash\nexit 0\n"
+        );
+        fs.writeFileSync(
+            path.join(regDir, "source.json"),
+            JSON.stringify({
+                from: "registry",
+                version: "1.2.0",
+                installedAt: "2026-12-14T12:00:00.000Z",
+            })
+        );
+        const lib = path.join(ud, "check-library.json");
+        let data = { checks: [], adopted: false, came: {} };
+        try {
+            data = JSON.parse(fs.readFileSync(lib, "utf8"));
+        } catch (_e) {
+            // The library opens with its first list.
+        }
+        data.came = {
+            ...(data.came || {}),
+            [REG_ID]: {
+                workflow: "Release notes",
+                from: "registry",
+                at: "2026-12-14T12:00:00.000Z",
+            },
+        };
+        fs.writeFileSync(lib, JSON.stringify(data, null, 2));
+    },
+    undo: async (page, { electronApp }) => {
+        const fs = require("fs");
+        const path = require("path");
+        if (regDir) fs.rmSync(regDir, { recursive: true, force: true });
+        regDir = null;
+        const lib = path.join(
+            await userDataOf(electronApp),
+            "check-library.json"
+        );
+        try {
+            const data = JSON.parse(fs.readFileSync(lib, "utf8"));
+            if (data.came) delete data.came[REG_ID];
+            fs.writeFileSync(lib, JSON.stringify(data, null, 2));
+        } catch (_e) {
+            // Nothing to put back.
+        }
+    },
+};
+// Describe it, sent (the fake CLI's Dash Lead answers with a canned
+// check), as Here's what it will run shows it; then saved.
+const inCreate = (page) => page.locator('[data-testid="create-window"]');
+const describeSent = async (page) => {
+    await S.click(
+        inCreate(page).getByRole("button", {
+            name: "The plan lists the files it will change, each with a test",
+        })
+    );
+    await page
+        .locator('[data-testid="check-will-run"]')
+        .waitFor({ timeout: 60000 });
+};
+const describeSaved = async (page) => {
+    await describeSent(page);
+    await S.click(inCreate(page).getByRole("button", { name: "Save check" }));
+    await page
+        .getByText("Plan lists files and their tests is saved")
+        .waitFor({ timeout: 15000 });
+};
+// The check Save check made, removed after.
+const forgetMade = {
+    undo: async (page) => {
+        const all = (await F.api(page, "checkLibrary.list")) || [];
+        for (const c of all)
+            if (
+                c.source === "yours" &&
+                c.name === "Plan lists files and their tests"
+            )
+                await F.api(page, "checkLibrary.remove", c.id).catch(() => {});
+    },
+};
+// No checks of yours (the empty board): the adopted ones are set aside
+// (their steps keep the checks they run) and put back after.
+let setAside = [];
+const noChecksOfYours = {
+    prep: async (page) => {
+        const all = (await F.api(page, "checkLibrary.list")) || [];
+        setAside = all.filter((c) => c.source === "yours");
+        const bots = (await F.api(page, "bots.list")) || [];
+        // Keep the bots' steps as they are: only the library entries go.
+        const was = bots.map((b) => ({ id: b.id, checks: b.checks || null }));
+        for (const c of setAside)
+            await F.api(page, "checkLibrary.remove", c.id).catch(() => {});
+        for (const b of was) await F.api(page, "bots.save", b);
+    },
+    undo: async (page) => {
+        // Saved back they get new ids: point the bots' steps at them again,
+        // or later stories show them as Not used.
+        const ids = {};
+        for (const c of setAside) {
+            const { id, used: _u, runs: _r, cost: _c, ...rest } = c;
+            const r = await F.api(page, "checkLibrary.save", rest).catch(
+                () => null
+            );
+            if (r && r.check) ids[id] = r.check.id;
+        }
+        const bots = (await F.api(page, "bots.list")) || [];
+        for (const b of bots) {
+            const steps = (b.checks && b.checks.steps) || [];
+            if (!steps.some((x) => x && ids[x.libraryId])) continue;
+            await F.api(page, "bots.save", {
+                id: b.id,
+                checks: {
+                    ...b.checks,
+                    steps: steps.map((x) =>
+                        x && ids[x.libraryId]
+                            ? { ...x, libraryId: ids[x.libraryId] }
+                            : x
+                    ),
+                },
+            });
+        }
+        setAside = [];
+    },
+};
+// The check made on step 4 (WorkflowNewCheckLanded) is made in the story
+// itself (+ New check › Describe it › Save check › Done), so the panel
+// shows it first as Just made. Planner's checks and the made check are put
+// back after.
+let plannerWas = null;
+const checkLanded = {
+    prep: async (page) => {
+        const p = await F.api(page, "bots.get", F.FX.planner);
+        plannerWas = (p && p.checks) || null;
+    },
+    undo: async (page) => {
+        await F.api(page, "bots.save", {
+            id: F.FX.planner,
+            checks: plannerWas,
+        });
+        plannerWas = null;
+        await forgetMade.undo(page);
+    },
+};
+const makeCheck = (way) => async (page) => {
+    await F.home(page);
+    await S.click(page.getByRole("button", { name: "Make something" }));
+    await S.click(
+        page
+            .locator('[data-testid="create-kinds"]')
+            .getByRole("button", { name: /^Check/ })
+    );
+    if (way)
+        await S.click(
+            page
+                .locator('[data-testid="create-window"]')
+                .getByRole("button", { name: new RegExp(`^${way}`) })
+        );
+    // The board has no pointer on it: move off so no row shows its hover.
+    await page.mouse.move(0, 0);
+};
+// + › Check the work after Planner (the boards' step 4).
+const newCheckStep = seq(
+    screen("workflow"),
+    opt("Add a step before step 4", clickButton("Add a step before step 4")),
+    opt("Check the work", (p) =>
+        S.click(p.getByRole("menuitem", { name: "Check the work" }))
+    )
+);
 // DASH-339: the dashboard's Jobs screen, from the team bar's Jobs; `pick`
 // clicks the job row with that text.
 async function jobsScreen(page, pick = null, skipped = null) {
@@ -1083,7 +1559,13 @@ const STATES = [
         ticket: "DASH-336",
         go: (p) => S.botPage(p, null),
     },
-    { story: "BotWindow", ticket: "DASH-338", go: (p) => S.botPage(p, null) },
+    {
+        story: "BotWindow",
+        ticket: "DASH-338",
+        // The boards' Coder is on Code Factory and Probe (DASH-347).
+        ...coderOnProbe,
+        go: (p) => S.botPage(p, null),
+    },
     // ---- Setup and Dry run (DASH-337 marks 81–85, DASH-349 mark 86)
     {
         story: "WorkflowHowItRuns",
@@ -1223,6 +1705,157 @@ const STATES = [
             )
         ),
         note: "Mail summarizer put on Inbox summary as step 1 at 08:00 (prep), as Create bot leaves it.",
+    },
+    // ---- The checks library (DASH-350, marks 90–98)
+    {
+        story: "SettingsWorkflowChecks",
+        ticket: "DASH-350",
+        ...both(storyChecks, registryPackage),
+        go: seq(
+            screen("settings/Workflow checks"),
+            opt(
+                "Ticket has a size and a label",
+                clickText("Ticket has a size and a label")
+            )
+        ),
+        note: "Your checks: the fixture's adopted ones and three made by prep. From packages lists every @trops/dash-check factory check and Dash's starter packages (the board draws a few).",
+    },
+    {
+        story: "SettingsWorkflowChecksEmpty",
+        ticket: "DASH-350",
+        ...noChecksOfYours,
+        go: screen("settings/Workflow checks"),
+        note: "The adopted checks are set aside by prep (their steps keep what they run).",
+    },
+    {
+        story: "SettingsWorkflowCheckPackage",
+        ticket: "DASH-350",
+        ...both(storyChecks, registryPackage),
+        go: seq(
+            screen("settings/Workflow checks"),
+            opt("Changelog has an entry", clickText("Changelog has an entry"))
+        ),
+        note: "The board's registry package is stubbed by prep as installed, came with Release notes.",
+    },
+
+    {
+        story: "SettingsWorkflowChecksFromRegistry",
+        ticket: "DASH-350",
+        ...both(storyChecks, registryPackage),
+        go: seq(
+            screen("settings/Workflow checks"),
+            opt(
+                "Release notes mention every PR",
+                clickText("Release notes mention every PR")
+            )
+        ),
+        note: "Release notes mention every PR is saved by prep as having come with Release notes; its registry package is stubbed as installed.",
+    },
+
+    {
+        story: "CreateCheck",
+        ticket: "DASH-350",
+        fullFrame: true,
+        go: makeCheck(null),
+    },
+    {
+        story: "CreateCheckDescribe",
+        ticket: "DASH-350",
+        fullFrame: true,
+        go: makeCheck("Describe it"),
+    },
+    {
+        story: "CreateCheckCommand",
+        ticket: "DASH-350",
+        fullFrame: true,
+        go: makeCheck("Run a command"),
+    },
+    {
+        story: "CreateCheckWrite",
+        ticket: "DASH-350",
+        fullFrame: true,
+        go: makeCheck("Write it yourself"),
+    },
+    {
+        story: "CreateCheckBot",
+        ticket: "DASH-350",
+        fullFrame: true,
+        go: makeCheck("A bot's verdict"),
+    },
+    {
+        story: "CreateCheckReview",
+        ticket: "DASH-350",
+        fullFrame: true,
+        go: seq(
+            makeCheck("Describe it"),
+            opt("an example, sent", describeSent)
+        ),
+        note: "The example is sent to the Dash Lead, which runs on the fake CLI (a canned check).",
+    },
+
+    {
+        story: "CreateCheckSaved",
+        ticket: "DASH-350",
+        fullFrame: true,
+        ...forgetMade,
+        go: seq(
+            makeCheck("Describe it"),
+            opt("sent, then Save check", describeSaved)
+        ),
+        note: "Sent to the Dash Lead (fake CLI), then Save check; the saved check is removed after.",
+    },
+
+    {
+        story: "WorkflowNewCheck",
+        ticket: "DASH-350",
+        ...both(busyJobs, resultWidget, storyChecks),
+        go: newCheckStep,
+    },
+    {
+        story: "WorkflowNewCheckMake",
+        ticket: "DASH-350",
+        fullFrame: true,
+        ...both(busyJobs, resultWidget, storyChecks),
+        go: seq(
+            newCheckStep,
+            opt("+ New check", (p) =>
+                S.click(
+                    p
+                        .locator("aside")
+                        .getByRole("button", { name: "New check" })
+                )
+            )
+        ),
+    },
+    {
+        story: "WorkflowNewCheckLanded",
+        ticket: "DASH-350",
+        ...both(busyJobs, resultWidget, storyChecks, checkLanded),
+        go: seq(
+            newCheckStep,
+            opt("+ New check", (p) =>
+                S.click(
+                    p
+                        .locator("aside")
+                        .getByRole("button", { name: "New check" })
+                )
+            ),
+            opt("Describe it", (p) =>
+                S.click(
+                    p
+                        .locator('[data-testid="create-window"]')
+                        .getByRole("button", { name: /^Describe it/ })
+                )
+            ),
+            opt("sent, then Save check", describeSaved),
+            opt("Done", async (p) => {
+                await S.click(
+                    inCreate(p).getByRole("button", { name: "Done" })
+                );
+                await p.mouse.move(0, 0);
+            })
+        ),
+        note: "Made in the story: + New check › Describe it (the Dash Lead runs on the fake CLI) › Save check › Done. Planner's checks and the check are put back after.",
     },
     // ---- 5. Jobs
     {
@@ -1368,13 +2001,32 @@ const STATES = [
     {
         story: "BotUsedIn",
         ticket: "DASH-338",
+        ...both(coderOnProbe, probeWeeklyTriage, usedInValues),
         go: screen("botsettings/Used in"),
+    },
+    {
+        story: "BotResults",
+        ticket: "DASH-338",
+        overlay: true,
+        ...both(coderOnProbe, coderResults),
+        go: screen("botsettings/Results it reports"),
     },
     {
         story: "BotUnsavedChange",
         ticket: "DASH-338",
-        go: (p) => S.botPage(p, null),
-        note: "The unsaved change isn't made (nothing is typed or saved): the bot window is compared.",
+        ...coderOnProbe,
+        go: seq(
+            (p) => S.botPage(p, null),
+            opt("an unsaved change in SOUL.md", async (p) => {
+                const box = p
+                    .locator('[data-testid="bot-page"]')
+                    .getByRole("textbox", { name: "SOUL.md" });
+                await box.click();
+                await box.press("End");
+                await box.type(" ");
+            })
+        ),
+        note: "One unsaved change typed in SOUL.md (never saved); Coder on Code Factory and Probe (coderOnProbe), so the footer says it saves on 2 teams (25).",
     },
     {
         story: "FolderClashOption",

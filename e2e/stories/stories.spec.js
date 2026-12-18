@@ -448,6 +448,18 @@ for (const ticket of tickets) {
                         : {})
             );
             const lines = rows.map(line);
+            // Why a text is a different width: its font on each side.
+            const fonts = rows
+                .filter((r) => r.type === "resized" && r.m && r.a)
+                .map(
+                    (r) =>
+                        `${st.story} "${r.m.text}": story ${r.m.style.family} / ${r.m.style.tracking} / ${r.m.style.size} ${r.m.style.weight} — app ${r.a.style.family} / ${r.a.style.tracking} / ${r.a.style.size} ${r.a.style.weight}`
+                );
+            if (fonts.length)
+                fs.appendFileSync(
+                    path.join(OUT, `${ticket}-fonts.txt`),
+                    fonts.join("\n") + "\n"
+                );
             const approved = (l) =>
                 APPROVED.some(([s, d]) => s === st.story && d === l);
             const open = lines.filter((l) => !approved(l));

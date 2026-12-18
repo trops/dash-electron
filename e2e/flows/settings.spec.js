@@ -40,6 +40,8 @@ const PAGES = [
     "Jobs",
     "Issues",
     "Profiles",
+    // DASH-350: Settings › What you build › Workflow checks (S1.14).
+    ...(F.core.has("checks-library") ? ["Workflow checks"] : []),
 ];
 for (const [i, p] of PAGES.entries()) {
     test(`S1.${i + 1} Page opens: ${p}`, async ({ app: { page } }) => {

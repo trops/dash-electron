@@ -242,6 +242,39 @@ const SCREENS = [
         name: "workflow/checks",
         go: async (p) => {
             await F.openWorkflow(p);
+            if (F.core.has("checks-library")) {
+                // DASH-350: a check row opens its step panel (marks 86,
+                // 87); Coder's checks editor opens as a job's "See its
+                // checks" opens it (the app's own dash:open-bots-view).
+                // Sent again if the window isn't up yet (the line may
+                // still be loading its bots), then wait for it.
+                const save = p.getByRole("button", { name: "Save checks" });
+                for (let i = 0; i < 3; i++) {
+                    await p.evaluate(
+                        ([workspaceId, botId]) =>
+                            window.dispatchEvent(
+                                new CustomEvent("dash:open-bots-view", {
+                                    detail: {
+                                        workspaceId,
+                                        botId,
+                                        tab: "checks",
+                                    },
+                                })
+                            ),
+                        [F.FX.cf, F.FX.coder]
+                    );
+                    if (
+                        await save
+                            .first()
+                            .waitFor({ state: "visible", timeout: 5000 })
+                            .then(() => true)
+                            .catch(() => false)
+                    )
+                        break;
+                }
+                await p.waitForTimeout(500);
+                return;
+            }
             await click(
                 p
                     .locator('[data-testid="workflow-step"]')
@@ -257,6 +290,22 @@ const SCREENS = [
             },
         ],
     },
+    // DASH-350 (marks 86, 87): a check step's panel.
+    ...(F.core.has("checks-library")
+        ? [
+              {
+                  name: "workflow/check-step",
+                  go: async (p) => {
+                      await F.openWorkflow(p);
+                      await click(
+                          p
+                              .locator('[data-testid="workflow-step"]')
+                              .filter({ hasText: "Lint passes" })
+                      );
+                  },
+              },
+          ]
+        : []),
     {
         name: "workflow/brief",
         go: async (p) => {
@@ -277,6 +326,7 @@ const SCREENS = [
         "Model",
         "Log",
         "When it runs",
+        "Results it reports",
         "Setup and teardown",
         "Its own settings",
     ].map((item) => ({
@@ -339,7 +389,15 @@ const SCREENS = [
             await click(role(p, "button", "Make something"));
         },
     },
-    ...["Dashboard", "Bot", "Widget", "Theme", "Skill"].map((kind) => ({
+    ...[
+        "Dashboard",
+        "Bot",
+        "Widget",
+        "Theme",
+        "Skill",
+        // DASH-350: the sixth kind.
+        ...(F.core.has("checks-library") ? ["Check"] : []),
+    ].map((kind) => ({
         name: `create/${kind.toLowerCase()}`,
         go: async (p) => {
             await F.home(p);
@@ -494,6 +552,8 @@ const SCREENS = [
         "Bots & teams",
         "Widgets",
         "Themes",
+        // DASH-350: after Themes.
+        ...(F.core.has("checks-library") ? ["Workflow checks"] : []),
         "Permissions & approvals",
         "Notifications",
         "Account & app",

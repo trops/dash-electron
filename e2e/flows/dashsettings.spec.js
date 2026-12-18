@@ -630,6 +630,35 @@ test("DS-T5 Budget: the amount and Day / Week / Month are saved by Save", async 
     }, "$12 a week for Code Factory");
 });
 
+test("DS-T18 Team tasks: Takes tasks via MCP, the passphrase and the wait are saved by Save (DASH-338)", async ({
+    app: { page },
+}) => {
+    F.core.need(
+        "no-own-starts",
+        "Team tasks moved to Dashboard settings › Team (John 2026-12-17, DASH-338)"
+    );
+    await openTeam(page);
+    const tasks = teamCard(page, "mcp-task-settings");
+    await expect(tasks).toContainText("Team tasks");
+    const settings = () => F.api(page, "bots.getTeamSettings", FX.cf);
+    const was = !!((await settings()) || {}).takesMcpTasks;
+    if (!was)
+        await tasks
+            .getByRole("switch", { name: "Takes tasks via MCP" })
+            .click();
+    await tasks
+        .getByRole("switch", { name: "Ask for a passphrase first" })
+        .click();
+    await tasks.getByRole("radio", { name: "12 h" }).click();
+    await expect(modal(page)).toContainText("unsaved change");
+    await save(page);
+    await until(async () => {
+        const s = (await settings()) || {};
+        const h = await F.api(page, "bots.getApprovalWaitHours", FX.cf);
+        return s.takesMcpTasks && s.asksTaskPassphrase && Number(h) === 12;
+    }, "the team's tasks settings saved");
+});
+
 test("DS-T6 Budget: Each bot this period lists every bot for the picked period", async ({
     app: { page },
 }) => {

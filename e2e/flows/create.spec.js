@@ -59,7 +59,7 @@ test("CR1 The + beside Dash opens Create on the five kinds, with no lead tabs, P
     await expect(title(page)).toHaveText("Create");
     await expect(
         win(page).locator('[data-testid="create-kinds"]').getByRole("button")
-    ).toHaveCount(5);
+    ).toHaveCount(F.core.has("checks-library") ? 6 : 5);
     for (const gone of ["Pause all", "Recents", "Inbox", "Running", "History"])
         await expect(win(page).getByText(gone, { exact: true })).toHaveCount(0);
     await expect(win(page).getByText("A change", { exact: true })).toHaveCount(

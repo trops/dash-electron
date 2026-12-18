@@ -21,6 +21,8 @@ const SCREENS = [
     "teamsetup",
     "create",
     "aimodels",
+    // DASH-350: the workflow checks library.
+    "checks",
     "multiteam",
 ];
 
@@ -34,6 +36,7 @@ const SHARDS = [
     { name: "widgets", screens: ["widgets"] },
     { name: "create", screens: ["create"] },
     { name: "aimodels", screens: ["aimodels"] },
+    { name: "checks", screens: ["checks"] },
     { name: "multiteam", screens: ["multiteam"] },
     {
         name: "bar-rail-jobs-team",
