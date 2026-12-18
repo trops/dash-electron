@@ -37,13 +37,10 @@ const BOARD = "layout-editor-board";
 const board = () => F.core.has(BOARD);
 // Adds a row: the gutter's "Add row below row 1" (both editors have it).
 const addRow = (page) => btn(page, "Add row below row 1").click();
-// Picks `label` in a gutter's size menu (dash-react SelectInput).
+// Picks `label` in a named select (dash-react SelectInput: a native
+// select, "Row 1 size", "Show", …).
 async function pickSize(page, menu, label) {
-    await btn(page, menu).click();
-    await page
-        .getByRole("listbox", { name: menu })
-        .getByRole("option", { name: label, exact: true })
-        .click();
+    await page.getByRole("combobox", { name: menu }).selectOption({ label });
 }
 
 test("L1 + Row", async ({ app: { page } }) => {
@@ -439,17 +436,9 @@ test("SM-E5 Add tab › Show", async ({ app: { page } }) => {
     await edit(page);
     const all = await countOf(page);
     expect(all, "the library lists widgets").toBeGreaterThan(0);
-    await btn(page, "Show").click();
-    await page
-        .getByRole("listbox", { name: "Show" })
-        .getByRole("option", { name: "Mine", exact: true })
-        .click();
+    await pickSize(page, "Show", "Mine");
     await until(async () => (await countOf(page)) < all, "Mine narrows it");
-    await btn(page, "Show").click();
-    await page
-        .getByRole("listbox", { name: "Show" })
-        .getByRole("option", { name: "Built in", exact: true })
-        .click();
+    await pickSize(page, "Show", "Built in");
     const builtIn = await countOf(page);
     expect(builtIn).toBeGreaterThan(0);
     expect(builtIn).toBeLessThanOrEqual(all);
@@ -467,11 +456,7 @@ test("SM-E6 Add tab › Packages, Providers, Events, Handlers", async ({
         ["Handlers", "Has Handlers"],
         ["Providers", "No Providers"],
     ]) {
-        await btn(page, menu).click();
-        await page
-            .getByRole("listbox", { name: menu })
-            .getByRole("option", { name: option, exact: true })
-            .click();
+        await pickSize(page, menu, option);
         narrowed.push(await countOf(page).catch(() => 0));
     }
     expect(narrowed.every((n) => n <= all)).toBe(true);
@@ -480,10 +465,14 @@ test("SM-E6 Add tab › Packages, Providers, Events, Handlers", async ({
         `three filters on narrow the list (${all} → ${narrowed.join(" → ")})`
     ).toBeLessThan(all);
     // Packages lists the library's packages after All Packages.
-    await btn(page, "Packages").click();
-    await expect(
-        page.getByRole("listbox", { name: "Packages" }).getByRole("option")
-    ).not.toHaveCount(1);
+    const packages = await page
+        .getByRole("combobox", { name: "Packages" })
+        .locator("option")
+        .allInnerTexts();
+    expect(packages, "All Packages, then the packages").toContain(
+        "All Packages"
+    );
+    expect(packages.length).toBeGreaterThan(2);
 });
 
 test("SM-E7 Add tab › Show N more", async ({ app: { page } }) => {
@@ -492,11 +481,12 @@ test("SM-E7 Add tab › Show N more", async ({ app: { page } }) => {
     const more = lib(page).getByRole("button", { name: /^Show \d+ more$/ });
     await expect(more.first()).toBeVisible();
     const n = Number((await more.first().innerText()).match(/\d+/)[0]);
-    const rows = await lib(page).getByRole("button").count();
+    // Each widget row shows its package ("@dash/bots", …) under its name.
+    const rows = () => lib(page).getByText(/^@/).count();
+    const before = await rows();
     await more.first().click();
     await until(
-        async () =>
-            (await lib(page).getByRole("button").count()) === rows + n - 1,
+        async () => (await rows()) === before + n,
         `the group lists its ${n} other widgets`
     );
 });

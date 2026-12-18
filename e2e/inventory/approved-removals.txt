@@ -297,3 +297,12 @@ rail/history :: button · Done N :: DASH-330
 rail/history :: button · Failed N :: DASH-330
 rail/history :: button · Stopped N :: DASH-330
 rail/history :: button · Tests :: DASH-330
+
+# DASH-331 (the ticket's "Approved removals"): the tinted Editing bar with
+# its + Row / + Column (the gutters add rows and columns, mark 19), and the
+# side panel's Dashboard tab (its fields are in Dashboard settings › General,
+# DASH-333; mark 22).
+layout/* :: button · + Row :: DASH-331
+layout/* :: button · + Column :: DASH-331
+layout/* :: tab · Dashboard :: DASH-331
+layout/dashboard-tab :: * :: DASH-331

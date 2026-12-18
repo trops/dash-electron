@@ -808,12 +808,28 @@ const editorGrid = {
         const real = (c) =>
             String(c || "").replace(/^fixture\.(jira|github)\./, "trops.$1.");
         const grid = ws.layout.find((i) => i.parent === 0);
+        // Runs this week: the fixture's dash.bots.RunsThisWeek isn't a
+        // widget Dash has, so it's Dash's Bot activity under the board's
+        // name. Listeners follow the renamed components.
+        const renamed = (c) =>
+            c === "dash.bots.RunsThisWeek" ? "dash.bots.BotActivity" : real(c);
         const items = ws.layout
             .filter((i) => i.type === "widget")
             .map((i) => ({
                 ...i,
-                component: real(i.component),
-                componentName: real(i.componentName),
+                component: renamed(i.component),
+                componentName: renamed(i.componentName),
+                listeners: Object.fromEntries(
+                    Object.entries(i.listeners || {}).map(([k, v]) => [
+                        k,
+                        (v || []).map((ref) =>
+                            String(ref).replace(
+                                /^fixture\.(jira|github)\./,
+                                "trops.$1."
+                            )
+                        ),
+                    ])
+                ),
             }));
         const at = (n) => items[n] && items[n].id;
         const g = {
@@ -846,6 +862,21 @@ const editorGrid = {
         editorWas = null;
         await F.reload(page);
     },
+};
+
+// The Layout Editor board's widgets draw made-up tickets, pull requests
+// and runs; the app's are the fixture's stand-ins (no data) and Dash's Bot
+// activity: what's inside a card is data, compared for presence only.
+const EDITOR_WIDGET_DATA = {
+    name: "Layout editor: what the widgets show (data)",
+    mock: [/^DASH-\d+ · /, /^fix\/DASH-\d+/, /jobs · \d+ done/],
+    app: [
+        /Fixture widget: no data/,
+        /^Open tickets$/,
+        /^Pull requests$/,
+        /^No (bot )?activity/,
+        /activity/i,
+    ],
 };
 
 const DATA = {
@@ -1705,6 +1736,7 @@ const STATES = [
         ticket: "DASH-331",
         ...both(editorGrid),
         go: screen("layout/edit"),
+        dataRegions: [EDITOR_WIDGET_DATA],
         note: "Code Factory's grid as the board draws it (editorGrid: 2 × 2, Open tickets, Pull requests, Runs this week and an empty cell), then Edit layout.",
     },
     // ---- 3. Dashboard settings
