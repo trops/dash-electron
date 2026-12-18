@@ -245,6 +245,12 @@ const FEATURES = {
     // on General (Name, Folder, Theme, Scrollable, Pinned sidebar);
     // Providers is shown as Connections and Listeners as Wiring (page keys
     // and test ids stay providers / listeners).
+    // dash-core DASH-335 (screen map marks 33–37): Dashboard settings ›
+    // Connections: This dashboard uses, the team's bots with their own
+    // picks (kept on the dashboard), LLM connectors for bots, and
+    // + Connect a <service> account's setup on the page.
+    "connections-page": () =>
+        coreFile("dist/index.js").includes('"connect-account"'),
     "general-page": () =>
         coreFile("dist/index.js").includes('"Dashboard settings › Wiring"'),
     // dash-core DASH-343 (screen map mark 43): the Settings window as the
