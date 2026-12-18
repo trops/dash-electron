@@ -114,6 +114,19 @@ function withHandoff(said, prompt) {
     })}\n\`\`\``;
 }
 
+// A lead's answer offers replies (dash-core DASH-330): when the lead's
+// rules ask for a <replies> list, the canned answer ends with two, as a
+// real lead's would, so a flow can click one.
+const REPLIES_RULE = "inside <replies></replies>";
+const REPLIES = ["Queue after #12", "Tonight"];
+function withReplies(said, prompt) {
+    const asked = [String(prompt), systemPrompt, ...args].some((a) =>
+        String(a).includes(REPLIES_RULE)
+    );
+    if (!asked || /<replies>/.test(said)) return said;
+    return `${said}\n<replies>${JSON.stringify(REPLIES)}</replies>`;
+}
+
 function held(prompt) {
     const file = process.env.FAKE_CLAUDE_HOLD;
     if (!file) return false;
@@ -131,7 +144,10 @@ function answer(prompt) {
         return;
     }
     log({ prompt: String(prompt).slice(0, 2000), args });
-    const said = withHandoff(scripted(prompt) || ANSWER, prompt);
+    const said = withReplies(
+        withHandoff(scripted(prompt) || ANSWER, prompt),
+        prompt
+    );
     out({
         type: "system",
         subtype: "init",

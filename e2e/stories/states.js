@@ -1507,19 +1507,121 @@ const tropsUsedBy = {
     },
 };
 
+// DASH-330: the board's Inbox, from real jobs, once per app (the three
+// lead stories share one Dash): a plan waiting for your OK (Planner's "You
+// approve the plan") and a question (the fake CLI's Planner asks in its
+// handoff): the Inbox counts 2, as the board does. Left as they are.
+const QUESTION = "Which branch should the probe run against?";
+const needed = new WeakSet();
+const boardNeeds = {
+    prep: async (page, ctx) => {
+        if (needed.has(ctx.electronApp)) return;
+        needed.add(ctx.electronApp);
+        const ud = await userDataOf(ctx.electronApp);
+        // Probe's job working in Code Factory's folder first (W3): the
+        // dry runs below start anyway (a dry run never waits for a folder).
+        await F.folderClash(page, ud, { waiting: false });
+        // The question first, then the plan: the Inbox lists the newest
+        // first (W3's job, then the plan, then the question, as the board).
+        await F.planStop(page, ud, { asks: QUESTION });
+        await F.planStop(page, ud, {
+            plan: {
+                title: "Fix negative numbers in formatCount",
+                steps: [
+                    "Format the absolute value, then put the sign back",
+                    "Add tests for -999, -1200 and -1,500,000",
+                    "Open a pull request on dash-core",
+                ],
+            },
+        });
+        // The board's chat: the lead's note on the stop first, then the
+        // fixture's exchange. Dash posted its note last (when the stop
+        // came); it takes the fixture note's place, so its card answers
+        // the real stop.
+        await F.until(
+            async () =>
+                (
+                    (
+                        (
+                            (await F.api(
+                                page,
+                                "bots.getCreateRecent",
+                                "plan_fx_cf_lead_conversation"
+                            )) || {}
+                        ).conversation || {}
+                    ).messages || []
+                ).some((m) => m.stop && m.stop.jobId !== "job_fxcf12"),
+            "the lead's note on the stop",
+            30000
+        );
+        const entry = await F.api(
+            page,
+            "bots.getCreateRecent",
+            "plan_fx_cf_lead_conversation"
+        );
+        const msgs = entry.conversation.messages;
+        const note = msgs.find((m) => m.stop && m.stop.jobId !== "job_fxcf12");
+        const rest = msgs.filter((m, i) => m !== note && !(i === 0 && m.stop));
+        await F.api(page, "bots.saveCreateRecent", {
+            id: entry.id,
+            conversation: {
+                ...entry.conversation,
+                messages: [{ ...msgs[0], stop: note.stop }, ...rest],
+            },
+        });
+    },
+};
+// W3: Code Factory's lead starts a job while Probe's works in the folder.
+const folderWait = {
+    prep: async (page) => {
+        // The board's folder words: both teams' work folder as "~/Code/dash"
+        // (the fixture's is a long temp path that wraps the card's line).
+        for (const ws of [F.FX.cf, F.FX.probe])
+            await F.api(page, "bots.setTeamValues", ws, {
+                values: { workRoot: "~/Code/dash" },
+            });
+        await F.folderWaitStart(page);
+    },
+};
+
+// The Inbox cards' words that come from the jobs (DASH-330): which job
+// wants to start (its number), and whose question it is and its dashboard
+// (the fixture's question is Planner's on Code Factory, the board's Probe
+// lead's on Probe). Checked for presence.
+const INBOX_WHO = {
+    name: "Inbox: whose job (data)",
+    mock: [/ · Job #\d+ wants to start$/, /^Probe lead · Probe$/, /^Go to /],
+    app: [/ · Job #\d+ wants to start$/, /^Planner · Code Factory$/, /^Go to /],
+};
+
+// DASH-330's own part of the screen: the lead's panel (400px) and the thin
+// right sidebar (48px) at the right edge. The dashboard beside it is
+// DASH-329's story (Dashboard) and is compared there.
+const LEAD_SIDE = [1440 - 448, 0, 448, 900];
+const LEAD_NOTE =
+    "Only the lead's panel and right sidebar (the right 448px) are compared; the dashboard beside them is DASH-329's (story Dashboard).";
+
 const STATES = [
     // ---- 1. Dashboard
     { story: "Dashboard", ticket: "DASH-329", go: screen("dashboard") },
     {
         story: "LeadOpen",
         ticket: "DASH-330",
+        // A real job waiting on you (Planner's "You approve the plan"):
+        // the Inbox lists it and its tab counts it (the board's Job #12).
+        ...both(boardNeeds),
         go: screen("rail/lead"),
         dataRegions: [DATA.ai],
+        scope: { mock: LEAD_SIDE, app: LEAD_SIDE },
+        note: LEAD_NOTE,
     },
     {
         story: "NewDashboardLeadRunning",
         ticket: "DASH-330",
+        ...both(boardNeeds),
         go: (p) => S.railTab(p, "Running", INBOX),
+        scope: { mock: LEAD_SIDE, app: LEAD_SIDE },
+        note: LEAD_NOTE,
     },
     {
         story: "WidgetSettingsCall3A",
@@ -2095,8 +2197,13 @@ const STATES = [
     {
         story: "FolderClashOption",
         ticket: "DASH-330",
+        // A real job waiting on you (Planner's "You approve the plan"):
+        // the Inbox lists it and its tab counts it (the board's Job #12).
+        ...both(boardNeeds, folderWait),
         go: screen("rail/inbox"),
-        dataRegions: [DATA.ai],
+        dataRegions: [DATA.ai, INBOX_WHO],
+        scope: { mock: LEAD_SIDE, app: LEAD_SIDE },
+        note: `${LEAD_NOTE} W3 built (John 2026-12-18): Code Factory's lead job waits for the folder Probe's lead job works in.`,
     },
 ];
 

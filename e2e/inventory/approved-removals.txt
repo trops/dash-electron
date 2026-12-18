@@ -287,3 +287,13 @@ botsettings/* :: button · Turn on :: DASH-338
 botsettings/Used in :: button · Open Fix DASH bugs :: DASH-338
 botsettings/SOUL.md :: button · Built-in rules every bot follows Rules about tool data and approvals. You can't  :: DASH-338
 botsettings/menu :: button · Built-in rules every bot follows Rules about tool data and approvals. You can't  :: DASH-338
+# DASH-330 (the approved screen map's LeadOpen board, lead-workspace.md
+# Release 7b AC3): renamed as the board draws them, nothing taken away. The
+# panel's ✕ is "Close <lead>" (the user never sees "Planner" as the title);
+# History's filter is a segmented control (radios), same words.
+rail/* :: button · Close the Planner :: DASH-330
+rail/history :: button · All :: DASH-330
+rail/history :: button · Done N :: DASH-330
+rail/history :: button · Failed N :: DASH-330
+rail/history :: button · Stopped N :: DASH-330
+rail/history :: button · Tests :: DASH-330

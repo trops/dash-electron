@@ -303,6 +303,21 @@ const FEATURES = {
     "no-own-starts": () =>
         coreFile("dist/index.js").includes('"bot-page-many-teams"') &&
         !coreFile("dist/index.js").includes("Runs on its own schedule"),
+    // dash-core DASH-330 (screen map LeadOpen, mark L): the lead's icon in
+    // a thin right sidebar opens the lead's panel (the bottom-right
+    // launcher is gone); the panel is titled with the lead's name, its
+    // tabs are "<lead> views", jobs are rows (the label on the row's
+    // button) and History's filter is a segmented control.
+    "lead-dock": () => coreFile("dist/index.js").includes('"lead-dock"'),
+    // dash-core DASH-330 (John 2026-12-18): the Inbox's board cards (W3
+    // Same folder, Plan, Question) and the replies a lead offers.
+    // dash-core DASH-330 (John 2026-12-18): one approval card for a "You
+    // approve" stop, in the lead chat (under the lead's note), the Inbox and
+    // the Jobs screen.
+    "approval-card": () =>
+        coreFile("dist/index.js").includes('"approval-steps"'),
+    "inbox-cards": () =>
+        coreFile("dist/index.js").includes('"inbox-board-card"'),
 };
 const core = {
     get version() {
@@ -334,8 +349,46 @@ const core = {
 };
 
 // ---- UI steps ----------------------------------------------------------------------
+// The lead's panel (DASH-330: opened from the lead's icon in the right
+// sidebar; before it, the bottom-right launcher).
+const railTabs = (page) =>
+    page.locator(
+        '[data-testid="planner-rail"] [role="radiogroup"][aria-label$=" views"] button.dr-segment'
+    );
+async function openLead(page, tab) {
+    const rail = page.locator('[data-testid="planner-rail"]');
+    if (!(await rail.isVisible().catch(() => false)))
+        await page
+            .locator(
+                core.has("lead-dock")
+                    ? '[data-testid="lead-dock"] button'
+                    : '[data-testid="planner-launcher"] button'
+            )
+            .first()
+            .click();
+    await base.expect(rail).toBeVisible();
+    if (tab) await railTabs(page).filter({ hasText: tab }).click();
+}
+// A job's row in the panel's Running or History, by its number ("#10").
+function railJob(page, n) {
+    const label = `[aria-label*="${n}"]`;
+    return core.has("lead-dock")
+        ? page
+              .locator('[data-testid="planner-job"]')
+              .filter({ has: page.locator(label) })
+        : page.locator(`[data-testid="planner-job"]${label}`);
+}
+// Opens a job from its row (the row's own button, not its Retry / Stop).
+async function openRailJob(page, n) {
+    const row = railJob(page, n).first();
+    if (core.has("lead-dock"))
+        await row.locator(`[aria-label*="${n}"]`).first().click();
+    else await row.click();
+}
 async function closeRail(page) {
-    const c = page.locator('[aria-label="Close the Planner"]');
+    const c = page.locator(
+        '[aria-label="Close the Planner"], [data-testid="lead-dock"] button[aria-label^="Close "]'
+    );
     if (
         await c
             .first()
@@ -347,7 +400,13 @@ async function closeRail(page) {
 // A dashboard, opened from the sidebar, rail closed.
 async function home(page, name = "Code Factory") {
     await closeRail(page);
-    await page.getByRole("button", { name, exact: true }).first().click();
+    // Its sidebar row's name ends with its count of what needs you
+    // ("Code Factory 1", dash-core DASH-292) while something does.
+    const esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    await page
+        .getByRole("button", { name: new RegExp(`^${esc}( \\d+)?$`) })
+        .first()
+        .click();
     await page.waitForTimeout(800);
     await page.keyboard.press("Escape");
 }
@@ -568,6 +627,156 @@ async function coderOffProbe(page, was) {
         });
 }
 
+// A plan waiting for your OK (DASH-339's dry run, DASH-330's Inbox Plan
+// card): Code Factory's dry run skips Triage and stops at Planner's "You
+// approve the plan". With `asks`, the fake CLI's Planner asks that question
+// in its handoff instead (the Inbox's Question card). Returns the job.
+async function planStop(page, ud, { asks = null, plan = null } = {}) {
+    const text = asks ? "DASH-ASK-251" : "DASH-251";
+    // The fake CLI's Planner answers by script: a question, or a plan.
+    const said = asks
+        ? { status: "ask", question: asks }
+        : plan
+        ? { status: "ok", ...plan }
+        : null;
+    if (said) {
+        const fsx = require("fs");
+        const file = require("path").join(ud, "fake-claude.script.json");
+        let rules = [];
+        try {
+            rules = JSON.parse(fsx.readFileSync(file, "utf8"));
+        } catch (_e) {
+            rules = [];
+        }
+        rules.push({
+            match: text,
+            answer: `${
+                asks ? "I need one thing first." : "The plan is ready."
+            }\n\n\`\`\`json\n${JSON.stringify(said)}\n\`\`\``,
+        });
+        fsx.writeFileSync(file, JSON.stringify(rules));
+    }
+    await api(page, "bots.resumeBot", FX.planner);
+    // A second stop while the first waits: the team's one job at a time off.
+    const before = new Set(
+        ((await api(page, "bots.listJobs", FX.cf)) || [])
+            .filter((j) => j.status === "needs-you")
+            .map((j) => j.id)
+    );
+    if (before.size) await api(page, "bots.setOneJobAtATime", FX.cf, false);
+    const t = FX.triage;
+    await api(page, "bots.dryRun", FX.cf, {
+        skip: [t, `${t}:step_c1`],
+        input: { kind: "text", text },
+    });
+    let job = null;
+    await until(
+        async () => {
+            job =
+                ((await api(page, "bots.listJobs", FX.cf)) || []).find(
+                    (j) => j.status === "needs-you" && !before.has(j.id)
+                ) || null;
+            return !!job;
+        },
+        "a job waiting on you",
+        30000
+    );
+    return job;
+}
+
+// Two teams, one folder (dash-core DASH-330, W3): Probe works in Code
+// Factory's work folder, Probe's lead holds a job running there (the fake
+// CLI waits while the hold file names it), and Code Factory's lead starts
+// a job: it waits for the folder. Returns { jobId, probeJobId, undo }.
+const FOLDER_HOLD = "keep-probe-in-the-folder";
+async function folderClash(page, ud, { waiting = true } = {}) {
+    const fsx = require("fs");
+    const pth = require("path");
+    fsx.writeFileSync(pth.join(ud, "fake-claude.hold"), FOLDER_HOLD);
+    const cf = await api(page, "bots.getTeamValues", FX.cf);
+    const probe = await api(page, "bots.getTeamValues", FX.probe);
+    const hadRoot = ((probe && probe.declared) || []).some(
+        (d) => d.name === "workRoot"
+    );
+    const decl = ((cf && cf.declared) || []).find((d) => d.name === "workRoot");
+    await api(page, "bots.setTeamValues", FX.probe, {
+        declare: [decl],
+        values: { workRoot: cf.values.workRoot },
+    });
+    // One job at a time is about a team's own jobs: off for Code Factory, so
+    // its job waits only for the folder (whatever else it has going).
+    await api(page, "bots.setOneJobAtATime", FX.cf, false);
+    for (const id of [FX.probeLead, FX.cfLead])
+        await api(page, "bots.resumeBot", id);
+    const fire = (botId, prompt) =>
+        page.evaluate(
+            ([b, p]) => {
+                window.mainApi.bots.run(b, p).catch(() => {});
+                return true;
+            },
+            [botId, prompt]
+        );
+    await fire(FX.probeLead, `${FOLDER_HOLD}: probe the branch`);
+    let probeJobId = null;
+    await until(
+        async () => {
+            const j = ((await api(page, "bots.listJobs", FX.probe)) || []).find(
+                (x) => x.status === "running"
+            );
+            probeJobId = j ? j.id : null;
+            return !!j;
+        },
+        "Probe's job working in the folder",
+        30000
+    );
+    const jobId = waiting ? await folderWaitStart(page) : null;
+    const undo = async () => {
+        fsx.rmSync(pth.join(ud, "fake-claude.hold"), { force: true });
+        await until(
+            async () =>
+                !((await api(page, "bots.listJobs", FX.probe)) || []).some(
+                    (x) => x.status === "running"
+                ),
+            "Probe's job ended",
+            30000
+        ).catch(() => {});
+        await api(page, "bots.setOneJobAtATime", FX.cf, true);
+        if (!hadRoot)
+            await api(page, "bots.setTeamValues", FX.probe, {
+                remove: ["workRoot"],
+            });
+    };
+    return {
+        jobId,
+        probeJobId,
+        undo,
+        release: () =>
+            fsx.rmSync(pth.join(ud, "fake-claude.hold"), { force: true }),
+    };
+}
+
+// Code Factory's lead starts a job while the folder is busy: it waits.
+async function folderWaitStart(page) {
+    await api(page, "bots.resumeBot", FX.cfLead);
+    await page.evaluate((b) => {
+        window.mainApi.bots.run(b, "Fix DASH-251").catch(() => {});
+        return true;
+    }, FX.cfLead);
+    let jobId = null;
+    await until(
+        async () => {
+            const j = ((await api(page, "bots.listJobs", FX.cf)) || []).find(
+                (x) => x.queued && x.waitsFor && x.waitsFor.kind === "folder"
+            );
+            jobId = j ? j.id : null;
+            return !!j;
+        },
+        "Code Factory's job waiting for the folder",
+        30000
+    );
+    return jobId;
+}
+
 // The Create window (DASH-337): a door opened it.
 const createWindow = (page) => page.locator('[data-testid="create-window"]');
 
@@ -595,6 +804,10 @@ module.exports = {
     cronOf,
     until,
     closeRail,
+    openLead,
+    railTabs,
+    railJob,
+    openRailJob,
     home,
     reload,
     openWorkflow,
@@ -602,4 +815,7 @@ module.exports = {
     wfHeader,
     coderOnProbe,
     coderOffProbe,
+    folderClash,
+    folderWaitStart,
+    planStop,
 };

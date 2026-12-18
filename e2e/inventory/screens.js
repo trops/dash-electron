@@ -82,15 +82,15 @@ async function botPage(page, item) {
 }
 async function railTab(page, tab, dash) {
     await F.home(page, dash);
-    await click(page.locator('[data-testid="planner-launcher"] button'));
-    if (tab)
-        await click(
-            page
-                .locator(
-                    '[role="radiogroup"][aria-label="Planner views"] button.dr-segment'
-                )
-                .filter({ hasText: tab })
-        );
+    // DASH-330: the lead's icon in the right sidebar (was the launcher).
+    await click(
+        page.locator(
+            F.core.has("lead-dock")
+                ? '[data-testid="lead-dock"] button'
+                : '[data-testid="planner-launcher"] button'
+        )
+    );
+    if (tab) await click(F.railTabs(page).filter({ hasText: tab }));
 }
 async function editMode(page, dash = "Code Factory") {
     await F.home(page, dash);

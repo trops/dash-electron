@@ -1647,15 +1647,26 @@ function seedFixture(ud, opts = {}) {
                 {
                     who: "lead",
                     by: "Code Factory lead",
-                    text: "Morning. DASH-251 came in overnight.",
+                    text: "Morning. DASH-251 came in overnight. Triage sized it and Planner wrote a plan. It needs your OK.",
                     meta: "fixture · no model ran",
+                    // The lead's note on a job's "You approve" stop (dash-core
+                    // DASH-330): the approval card under it. Job #12 is
+                    // stopped when Dash starts, so its card says so.
+                    stop: {
+                        key: "job_fxcf12:step_fx12b:1",
+                        jobId: "job_fxcf12",
+                        stepId: "step_fx12b",
+                    },
                 },
                 { who: "you", text: "What's left on DASH-264?" },
                 {
                     who: "lead",
                     by: "Code Factory lead",
-                    text: "Nothing started yet.",
+                    text: "Nothing started yet. Want me to queue it after #12, or run it tonight?",
                     meta: "fixture · no model ran",
+                    // The replies it offers (dash-core DASH-330): buttons
+                    // under it, as the screen map's LeadOpen draws them.
+                    replies: ["Queue after #12", "Tonight"],
                 },
             ],
         },

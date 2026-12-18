@@ -13,20 +13,8 @@ const NO_SHEET =
 async function openJob(page, n) {
     F.core.before("settings-close-x", NO_SHEET);
     await F.home(page);
-    await page
-        .locator('[data-testid="planner-launcher"] button')
-        .first()
-        .click();
-    await page
-        .locator(
-            '[role="radiogroup"][aria-label="Planner views"] button.dr-segment'
-        )
-        .filter({ hasText: "History" })
-        .click();
-    await page
-        .locator(`[data-testid="planner-job"][aria-label*="#${n} "]`)
-        .first()
-        .click();
+    await F.openLead(page, "History");
+    await F.openRailJob(page, `#${n} `);
     await expect(sheet(page)).toBeVisible();
 }
 
@@ -421,20 +409,8 @@ test("SM-L3 A job picked in the lead's History opens on the Jobs screen", async 
 }) => {
     F.core.need("jobs-screen", NEED);
     await F.home(page);
-    await page
-        .locator('[data-testid="planner-launcher"] button')
-        .first()
-        .click();
-    await page
-        .locator(
-            '[role="radiogroup"][aria-label="Planner views"] button.dr-segment'
-        )
-        .filter({ hasText: "History" })
-        .click();
-    await page
-        .locator('[data-testid="planner-job"][aria-label*="#10"]')
-        .first()
-        .click();
+    await F.openLead(page, "History");
+    await F.openRailJob(page, "#10");
     await expect(page.locator('section[aria-label="Jobs list"]')).toBeVisible();
     await expect(current(jobRow(page, 10))).toHaveCount(1);
 });

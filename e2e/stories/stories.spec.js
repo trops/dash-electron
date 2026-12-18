@@ -168,7 +168,7 @@ function within(promise, ms, what) {
 }
 
 // The app shell (DASH-330's): the left sidebar (the one holding the
-// dashboards' search) and the floating lead launcher, hidden.
+// dashboards' search) and the lead's launcher or right sidebar, hidden.
 async function hideShell(page) {
     await page.evaluate(() => {
         const s = document.querySelector(
@@ -177,7 +177,7 @@ async function hideShell(page) {
         const side = s && s.closest("aside, [role=complementary]");
         if (side) side.setAttribute("data-e2e-shell", "");
         for (const l of document.querySelectorAll(
-            '[data-testid="planner-launcher"]'
+            '[data-testid="planner-launcher"], [data-testid="lead-dock"]'
         ))
             l.setAttribute("data-e2e-shell", "");
         if (!document.getElementById("e2e-shell-hidden")) {
