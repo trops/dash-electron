@@ -246,16 +246,33 @@ const SCREENS = [
                 // DASH-350: a check row opens its step panel (marks 86,
                 // 87); Coder's checks editor opens as a job's "See its
                 // checks" opens it (the app's own dash:open-bots-view).
-                await p.evaluate(
-                    ([workspaceId, botId]) =>
-                        window.dispatchEvent(
-                            new CustomEvent("dash:open-bots-view", {
-                                detail: { workspaceId, botId, tab: "checks" },
-                            })
-                        ),
-                    [F.FX.cf, F.FX.coder]
-                );
-                await p.waitForTimeout(800);
+                // Sent again if the window isn't up yet (the line may
+                // still be loading its bots), then wait for it.
+                const save = p.getByRole("button", { name: "Save checks" });
+                for (let i = 0; i < 3; i++) {
+                    await p.evaluate(
+                        ([workspaceId, botId]) =>
+                            window.dispatchEvent(
+                                new CustomEvent("dash:open-bots-view", {
+                                    detail: {
+                                        workspaceId,
+                                        botId,
+                                        tab: "checks",
+                                    },
+                                })
+                            ),
+                        [F.FX.cf, F.FX.coder]
+                    );
+                    if (
+                        await save
+                            .first()
+                            .waitFor({ state: "visible", timeout: 5000 })
+                            .then(() => true)
+                            .catch(() => false)
+                    )
+                        break;
+                }
+                await p.waitForTimeout(500);
                 return;
             }
             await click(
