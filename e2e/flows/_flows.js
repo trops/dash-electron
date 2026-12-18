@@ -625,20 +625,31 @@ async function coderOffProbe(page, was) {
 // card): Code Factory's dry run skips Triage and stops at Planner's "You
 // approve the plan". With `asks`, the fake CLI's Planner asks that question
 // in its handoff instead (the Inbox's Question card). Returns the job.
-async function planStop(page, ud, { asks = null } = {}) {
+async function planStop(page, ud, { asks = null, plan = null } = {}) {
     const text = asks ? "DASH-ASK-251" : "DASH-251";
-    if (asks)
-        require("fs").writeFileSync(
-            require("path").join(ud, "fake-claude.script.json"),
-            JSON.stringify([
-                {
-                    match: text,
-                    answer: `I need one thing first.\n\n\`\`\`json\n${JSON.stringify(
-                        { status: "ask", question: asks }
-                    )}\n\`\`\``,
-                },
-            ])
-        );
+    // The fake CLI's Planner answers by script: a question, or a plan.
+    const said = asks
+        ? { status: "ask", question: asks }
+        : plan
+        ? { status: "ok", ...plan }
+        : null;
+    if (said) {
+        const fsx = require("fs");
+        const file = require("path").join(ud, "fake-claude.script.json");
+        let rules = [];
+        try {
+            rules = JSON.parse(fsx.readFileSync(file, "utf8"));
+        } catch (_e) {
+            rules = [];
+        }
+        rules.push({
+            match: text,
+            answer: `${
+                asks ? "I need one thing first." : "The plan is ready."
+            }\n\n\`\`\`json\n${JSON.stringify(said)}\n\`\`\``,
+        });
+        fsx.writeFileSync(file, JSON.stringify(rules));
+    }
     await api(page, "bots.resumeBot", FX.planner);
     // A second stop while the first waits: the team's one job at a time off.
     const before = new Set(

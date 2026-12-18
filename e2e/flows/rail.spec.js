@@ -260,7 +260,7 @@ const jobsOpenOn = async (page) => {
 // The shared approval card (John 2026-12-18): in the Inbox, the chat and
 // the Jobs screen.
 const approval = (page) =>
-    rail(page).locator('[data-testid="job-waiting"]').first();
+    rail(page).locator('[data-testid="job-waiting"]:visible').first();
 
 test("SM-L4 Open job on the Inbox's approval card opens the Jobs screen at the step", async ({
     app: { page, ud },
@@ -309,14 +309,14 @@ test("SM-L11 The lead's note on a stop, once, with the card; answered elsewhere 
     await open(page, "Lead");
     // The note Dash posted is the conversation's last (the fixture's own
     // note, on job #12, says it was stopped).
-    const card = rail(page).locator('[data-testid="job-waiting"]').last();
+    const card = rail(page).locator('[data-testid="job-waiting"]:visible').last();
     await expect(card).toBeVisible();
     await expect(card.getByRole("button", { name: "Stop job" })).toBeVisible();
     // Answered on the Jobs screen: the chat's card says how, no buttons.
     await card.getByRole("button", { name: "Open job" }).click();
     await jobsOpenOn(page);
     await page
-        .locator('[data-testid="job-waiting"]')
+        .locator('[data-testid="job-waiting"]:visible')
         .first()
         .getByRole("button", { name: "Approve plan" })
         .click();
@@ -330,7 +330,7 @@ test("SM-L11 The lead's note on a stop, once, with the card; answered elsewhere 
     await open(page, "Lead");
     await expect(
         rail(page)
-            .locator('[data-testid="job-waiting"]')
+            .locator('[data-testid="job-waiting"]:visible')
             .last()
             .locator('[data-testid="approval-outcome"]')
     ).toHaveText("Approved");
