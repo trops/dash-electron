@@ -987,3 +987,307 @@ test("SM-WR2 Wiring: send a bot's result to a widget", async ({
         "Runs this week listens to the bot's completed event"
     );
 });
+
+// ---- Dashboard settings › Connections (DASH-335; screen map marks 33–37)
+// The fixture's accounts are saved through the app (seedProviders); Code
+// Factory's bots name the board's accounts; the GitHub server answers from
+// a stand-in. Picks wait for the window's Save; a bot's own pick is kept on
+// the dashboard (workspace.botAccounts), so its other teams keep theirs.
+const {
+    seedProviders: seedConnProviders,
+    plainKeychainIfMissing: plainConnKeychain,
+} = require("../helpers/seed-fixture");
+const {
+    stubMcpServer: stubConnServer,
+} = require("../helpers/mock-mcp-transport");
+const NEED_CONN = "Dashboard settings › Connections (dash-core DASH-335)";
+const CONN_TOOLS = [
+    { name: "get_file_contents", inputSchema: { type: "object" } },
+    { name: "list_issues", inputSchema: { type: "object" } },
+];
+const conn = (page) =>
+    modal(page).locator('[data-testid="dashboard-settings-providers"]');
+async function openConnections(app, dash = "Code Factory") {
+    F.core.need("connections-page", NEED_CONN);
+    const { page } = app;
+    await plainConnKeychain(app.electronApp);
+    await seedConnProviders(page);
+    await stubConnServer(app.electronApp, {
+        match: { commandIncludes: "server-github" },
+        tools: CONN_TOOLS,
+        callResults: {},
+    });
+    for (const [id, patch] of [
+        [FX.coder, { mcpServers: ["trops"] }],
+        [FX.reviewer, { mcpServers: ["trops-reviewer"] }],
+        [FX.triage, { mcpServers: ["databake"] }],
+    ])
+        await F.api(page, "bots.save", { id, ...patch });
+    await F.reload(page);
+    await open(page, "Connections", dash);
+    await expect(conn(page)).toBeVisible();
+}
+const service = (page, type) =>
+    conn(page).locator(`[data-testid="provider-type-${type}"]`);
+const dashAccount = (page, label) =>
+    conn(page).getByRole("combobox", {
+        name: `${label} account for this dashboard`,
+    });
+const botPick = (page, bot, label) =>
+    conn(page).getByRole("combobox", { name: `${bot} ${label} account` });
+// A bot picker that lists LLM connectors is dash-react's custom dropdown
+// (its options have a description): a button, then a listbox of options.
+const botMenu = (page, bot, label) =>
+    conn(page).getByRole("button", { name: `${bot} ${label} account` });
+async function pickFromMenu(page, bot, label, option) {
+    await botMenu(page, bot, label).click();
+    await page
+        .getByRole("listbox", { name: `${bot} ${label} account` })
+        .getByRole("option", {
+            name: new RegExp(`^${option.replace(/[()]/g, "\\$&")}`),
+        })
+        .click();
+}
+
+test("SM-C1 Pick a service: its account, widgets and bots", async ({ app }) => {
+    const { page } = app;
+    await openConnections(app);
+    await service(page, "jira").click();
+    await expect(dashAccount(page, "Jira")).toBeVisible();
+    await expect(botMenu(page, "Triage", "Jira")).toBeVisible();
+    await service(page, "github").click();
+    await expect(dashAccount(page, "GitHub")).toHaveValue("trops");
+    await expect(botPick(page, "Coder", "GitHub")).toHaveValue("");
+    await expect(botPick(page, "Reviewer", "GitHub")).toHaveValue(
+        "trops-reviewer"
+    );
+});
+
+test("SM-C2 This dashboard uses: an account, Save", async ({ app }) => {
+    const { page } = app;
+    await openConnections(app);
+    await service(page, "github").click();
+    await dashAccount(page, "GitHub").selectOption("trops-reviewer");
+    await expect(
+        conn(page).getByText("Same as dashboard (trops-reviewer)").first(),
+        "Coder follows the dashboard"
+    ).toBeAttached();
+    await save(page);
+    await until(async () => {
+        const ws = await F.workspace(page, FX.cf);
+        return (ws.serviceAccounts || {}).github === "trops-reviewer";
+    }, "Code Factory's GitHub account is trops-reviewer");
+    const ws = await F.workspace(page, FX.cf);
+    // Coder follows the dashboard; Reviewer keeps its own pick.
+    expect((ws.botAccounts || {})[FX.coder]).toEqual({});
+    expect((ws.botAccounts || {})[FX.reviewer]).toEqual({
+        github: "trops-reviewer",
+    });
+});
+
+test("SM-C3 A bot's own account, Save: this dashboard only", async ({
+    app,
+}) => {
+    const { page } = app;
+    await openConnections(app);
+    await service(page, "github").click();
+    await botPick(page, "Coder", "GitHub").selectOption("trops-reviewer");
+    await save(page);
+    await until(async () => {
+        const ws = await F.workspace(page, FX.cf);
+        return (
+            ((ws.botAccounts || {})[FX.coder] || {}).github === "trops-reviewer"
+        );
+    }, "Coder's GitHub pick on Code Factory");
+    // The bot itself, and its other teams, are unchanged.
+    expect((await F.bot(page, FX.coder)).mcpServers).toEqual(["trops"]);
+    const probe = await F.workspace(page, FX.probe);
+    expect(((probe && probe.botAccounts) || {})[FX.coder]).toBeUndefined();
+});
+
+test("SM-C4 LLM connector for a bot; widgets never list one", async ({
+    app,
+}) => {
+    const { page } = app;
+    await openConnections(app);
+    await service(page, "jira").click();
+    await expect(
+        conn(page)
+            .locator('[data-testid="provider-row"]')
+            .getByText("(Claude)"),
+        "a widget's picker has no LLM connectors"
+    ).toHaveCount(0);
+    await botMenu(page, "Triage", "Jira").click();
+    await expect(
+        page
+            .getByRole("listbox", { name: "Triage Jira account" })
+            .getByRole("group", { name: "LLM connectors" })
+            .getByRole("option", { name: /^Atlassian \(Claude\)/ })
+    ).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await pickFromMenu(page, "Triage", "Jira", "Atlassian (Claude)");
+    await save(page);
+    await until(async () => {
+        const ws = await F.workspace(page, FX.cf);
+        return (
+            ((ws.botAccounts || {})[FX.triage] || {}).jira ===
+            "Atlassian (Claude)"
+        );
+    }, "Triage's Jira pick is the Atlassian connector");
+});
+
+test("SM-C5 On an API key: a connector can't be picked, one in use Won't run", async ({
+    app,
+}) => {
+    const { page } = app;
+    F.core.need("connections-page", NEED_CONN);
+    await F.api(page, "bots.setSettings", { ai: { backend: "api" } });
+    await openConnections(app, "Inbox summary");
+    const row = conn(page)
+        .locator('[data-testid="provider-bot-row"]')
+        .filter({ hasText: "Mail summarizer" });
+    await expect(row.getByText("Won't run")).toBeVisible();
+    await pickFromMenu(page, "Mail summarizer", "Gmail", "personal");
+    await expect(row.getByText("Won't run")).toHaveCount(0);
+    // The connector stays listed, with why, but picking it isn't taken.
+    await botMenu(page, "Mail summarizer", "Gmail").click();
+    const opt = page
+        .getByRole("listbox", { name: "Mail summarizer Gmail account" })
+        .getByRole("option", { name: /^Gmail \(Claude\)/ });
+    await expect(opt).toContainText(
+        "Mail summarizer runs on an API key, which has no connectors"
+    );
+    await opt.click();
+    await expect(botMenu(page, "Mail summarizer", "Gmail")).toContainText(
+        "personal"
+    );
+    await expect(
+        modal(page).getByTestId("dashboard-settings-changes")
+    ).toHaveText("1 unsaved change");
+});
+
+async function openConnect(app) {
+    const { page } = app;
+    await openConnections(app);
+    await service(page, "github").click();
+    await conn(page)
+        .getByRole("button", { name: "+ Connect a GitHub account" })
+        .click();
+    const setup = conn(page).locator('[data-testid="connect-account"]');
+    await expect(setup).toBeVisible();
+    return setup;
+}
+
+test("SM-C6 + Connect a <service> account opens its setup on the page", async ({
+    app,
+}) => {
+    const setup = await openConnect(app);
+    await expect(
+        setup.getByRole("textbox", { name: "Provider Name" })
+    ).toBeVisible();
+    await expect(
+        setup.getByText("Personal Access Token").first()
+    ).toBeVisible();
+});
+
+test("SM-C7 Connect: Configure, Next goes to Test & Tools", async ({ app }) => {
+    const setup = await openConnect(app);
+    await setup
+        .getByRole("textbox", { name: "Provider Name" })
+        .fill("trops-flow");
+    await setup.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(
+        setup.getByRole("button", { name: "Fetch Tools" })
+    ).toBeVisible();
+});
+
+test("SM-C8 Connect: Authorize", async () => {
+    test.skip(
+        true,
+        "no catalog service in the fixture signs in on its own page without a real browser sign-in (mcp.authorize has no stub yet)"
+    );
+});
+
+test("SM-C9 + SM-C10 Connect: Fetch Tools, Save MCP Server", async ({
+    app,
+}) => {
+    const { page } = app;
+    const setup = await openConnect(app);
+    await setup
+        .getByRole("textbox", { name: "Provider Name" })
+        .fill("trops-flow");
+    await setup.getByRole("button", { name: "Next", exact: true }).click();
+    await setup.getByRole("button", { name: "Fetch Tools" }).click();
+    await expect(
+        setup.getByRole("checkbox", { name: "list_issues" })
+    ).toBeVisible({ timeout: 30000 });
+    await setup.getByRole("button", { name: "Save MCP Server" }).click();
+    await expect(setup).toHaveCount(0);
+    await until(async () => {
+        const r = await F.api(page, "providers.listProviders", F.APP_ID);
+        const list = Array.isArray(r) ? r : (r && r.providers) || [];
+        return list.some((p) => p.name === "trops-flow" && p.type === "github");
+    }, "the new GitHub account is saved");
+    await expect(
+        dashAccount(page, "GitHub").locator("option", {
+            hasText: "trops-flow",
+        }),
+        "pickable here at once"
+    ).toHaveCount(1);
+});
+
+test("SM-C11 Connect: Cancel saves nothing", async ({ app }) => {
+    const { page } = app;
+    const setup = await openConnect(app);
+    await setup.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(setup).toHaveCount(0);
+    const r = await F.api(page, "providers.listProviders", F.APP_ID);
+    const list = Array.isArray(r) ? r : (r && r.providers) || [];
+    expect(
+        list
+            .filter((p) => p.type === "github")
+            .map((p) => p.name)
+            .sort()
+    ).toEqual(["trops", "trops-reviewer"]);
+});
+
+test("SM-C12 Connect from a Required row clears Required", async ({ app }) => {
+    const { page } = app;
+    await stubConnServer(app.electronApp, {
+        match: { commandIncludes: "slack-mcp-server" },
+        tools: CONN_TOOLS,
+        callResults: {},
+    });
+    await openConnections(app);
+    // Triage's package needs Slack; there's no Slack account yet.
+    await service(page, "slack").click();
+    const row = conn(page)
+        .locator('[data-testid="provider-bot-row"]')
+        .filter({ hasText: "Triage" });
+    await expect(row.getByText("Required")).toBeVisible();
+    await conn(page)
+        .getByRole("button", { name: "+ Connect a Slack account" })
+        .click();
+    const setup = conn(page).locator('[data-testid="connect-account"]');
+    await setup
+        .getByRole("textbox", { name: "Provider Name" })
+        .fill("slack-flow");
+    await setup
+        .getByLabel("Bot Token (xoxb-)")
+        .fill("xoxb-fixture-not-a-token");
+    await setup.getByRole("button", { name: "Next", exact: true }).click();
+    await setup.getByRole("button", { name: "Fetch Tools" }).click();
+    await expect(
+        setup.getByRole("checkbox", { name: "list_issues" })
+    ).toBeVisible({ timeout: 30000 });
+    await setup.getByRole("button", { name: "Save MCP Server" }).click();
+    await expect(setup).toHaveCount(0);
+    // It's the dashboard's Slack account now: Triage follows it.
+    await expect(dashAccount(page, "Slack")).toHaveValue("slack-flow");
+    await expect(row.getByText("Required")).toHaveCount(0);
+    await save(page);
+    await until(async () => {
+        const ws = await F.workspace(page, FX.cf);
+        return (ws.serviceAccounts || {}).slack === "slack-flow";
+    }, "Code Factory's Slack account is slack-flow");
+});

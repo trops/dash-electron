@@ -344,6 +344,9 @@ function bots(workRoot) {
     bot(FX.triage, {
         name: "Triage",
         ref: "local/triage",
+        // Its package says it needs Slack (DASH-335): no Slack account
+        // yet, so Connections lists Slack with Triage Required.
+        providers: [{ type: "slack" }],
         workspaceId: ws(DASH.cf),
         createdAt: T(59),
         skills: ["ticket-sizing"],
