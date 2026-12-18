@@ -1458,6 +1458,41 @@ const boardNeeds = {
         const ud = await userDataOf(ctx.electronApp);
         await F.planStop(page, ud);
         await F.planStop(page, ud, { asks: QUESTION });
+        // The board's chat: the lead's note on the stop first, then the
+        // fixture's exchange. Dash posted its note last (when the stop
+        // came); it takes the fixture note's place, so its card answers
+        // the real stop.
+        await F.until(
+            async () =>
+                (
+                    (
+                        (
+                            (await F.api(
+                                page,
+                                "bots.getCreateRecent",
+                                "plan_fx_cf_lead_conversation"
+                            )) || {}
+                        ).conversation || {}
+                    ).messages || []
+                ).some((m) => m.stop && m.stop.jobId !== "job_fxcf12"),
+            "the lead's note on the stop",
+            30000
+        );
+        const entry = await F.api(
+            page,
+            "bots.getCreateRecent",
+            "plan_fx_cf_lead_conversation"
+        );
+        const msgs = entry.conversation.messages;
+        const note = msgs.find((m) => m.stop && m.stop.jobId !== "job_fxcf12");
+        const rest = msgs.filter((m, i) => m !== note && !(i === 0 && m.stop));
+        await F.api(page, "bots.saveCreateRecent", {
+            id: entry.id,
+            conversation: {
+                ...entry.conversation,
+                messages: [{ ...msgs[0], stop: note.stop }, ...rest],
+            },
+        });
     },
 };
 // W3: Code Factory's job waiting for the folder Probe's job works in.

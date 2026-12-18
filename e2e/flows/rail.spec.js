@@ -247,6 +247,7 @@ test("SM-L5 Empty Running and History stay, with empty states", async ({
 
 // ---- The Inbox's cards and the chat's replies (DASH-330, John 2026-12-18) ----
 const NEED_CARDS = "the screen map's Inbox cards (DASH-330)";
+const NEED_CARD = "the shared approval card (DASH-330, John 2026-12-18)";
 const card = (page, badge) =>
     page.locator('[data-testid="inbox-board-card"]').filter({ hasText: badge });
 const jobsOpenOn = async (page) => {
@@ -256,23 +257,28 @@ const jobsOpenOn = async (page) => {
     ).toHaveCount(1);
 };
 
-test("SM-L4 Open plan opens the Jobs screen at the plan's step", async ({
+// The shared approval card (John 2026-12-18): in the Inbox, the chat and
+// the Jobs screen.
+const approval = (page) =>
+    rail(page).locator('[data-testid="job-waiting"]').first();
+
+test("SM-L4 Open job on the Inbox's approval card opens the Jobs screen at the step", async ({
     app: { page, ud },
 }) => {
-    F.core.need("inbox-cards", NEED_CARDS);
+    F.core.need("approval-card", NEED_CARD);
     await F.planStop(page, ud);
     await open(page, "Inbox");
-    await card(page, "Plan").getByRole("button", { name: "Open plan" }).click();
+    await approval(page).getByRole("button", { name: "Open job" }).click();
     await jobsOpenOn(page);
 });
 
-test("SM-L4b Approve on the Inbox's Plan card approves the plan", async ({
+test("SM-L4b Approve plan on the Inbox's approval card approves the stop", async ({
     app: { page, ud },
 }) => {
-    F.core.need("inbox-cards", NEED_CARDS);
+    F.core.need("approval-card", NEED_CARD);
     const job = await F.planStop(page, ud);
     await open(page, "Inbox");
-    await card(page, "Plan").getByRole("button", { name: "Approve" }).click();
+    await approval(page).getByRole("button", { name: "Approve plan" }).click();
     await until(
         async () =>
             ((await F.api(page, "bots.getJob", job.id)) || {}).status !==
@@ -280,6 +286,55 @@ test("SM-L4b Approve on the Inbox's Plan card approves the plan", async ({
         "the plan approved: the job goes on",
         30000
     );
+});
+
+test("SM-L11 The lead's note on a stop, once, with the card; answered elsewhere it says so", async ({
+    app: { page, ud },
+}) => {
+    F.core.need("approval-card", NEED_CARD);
+    const job = await F.planStop(page, ud);
+    const notes = async () =>
+        (
+            (
+                (
+                    (await F.api(
+                        page,
+                        "bots.getCreateRecent",
+                        "plan_fx_cf_lead_conversation"
+                    )) || {}
+                ).conversation || {}
+            ).messages || []
+        ).filter((m) => m.stop && m.stop.jobId === job.id);
+    await until(async () => (await notes()).length === 1, "the lead's note");
+    await open(page, "Lead");
+    // The note Dash posted is the conversation's last (the fixture's own
+    // note, on job #12, says it was stopped).
+    const card = rail(page).locator('[data-testid="job-waiting"]').last();
+    await expect(card).toBeVisible();
+    await expect(card.getByRole("button", { name: "Stop job" })).toBeVisible();
+    // Answered on the Jobs screen: the chat's card says how, no buttons.
+    await card.getByRole("button", { name: "Open job" }).click();
+    await jobsOpenOn(page);
+    await page
+        .locator('[data-testid="job-waiting"]')
+        .first()
+        .getByRole("button", { name: "Approve plan" })
+        .click();
+    await until(
+        async () =>
+            ((await F.api(page, "bots.getJob", job.id)) || {}).status !==
+            "needs-you",
+        "approved on the Jobs screen",
+        30000
+    );
+    await open(page, "Lead");
+    await expect(
+        rail(page)
+            .locator('[data-testid="job-waiting"]')
+            .last()
+            .locator('[data-testid="approval-outcome"]')
+    ).toHaveText("Approved");
+    expect((await notes()).length, "said once").toBe(1);
 });
 
 const QUESTION = "Which branch should the probe run against?";

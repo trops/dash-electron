@@ -305,6 +305,11 @@ const FEATURES = {
     "lead-dock": () => coreFile("dist/index.js").includes('"lead-dock"'),
     // dash-core DASH-330 (John 2026-12-18): the Inbox's board cards (W3
     // Same folder, Plan, Question) and the replies a lead offers.
+    // dash-core DASH-330 (John 2026-12-18): one approval card for a "You
+    // approve" stop, in the lead chat (under the lead's note), the Inbox and
+    // the Jobs screen.
+    "approval-card": () =>
+        coreFile("dist/index.js").includes('"approval-steps"'),
     "inbox-cards": () =>
         coreFile("dist/index.js").includes('"inbox-board-card"'),
 };
