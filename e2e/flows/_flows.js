@@ -284,6 +284,19 @@ const FEATURES = {
     // connector; no "Choose where to use…" dialog.
     "providers-screen": () =>
         coreFile("dist/index.js").includes('"provider-used-by-row"'),
+    // dash-core DASH-338 (screen map Bot Window, Bot Used In, Bot Unsaved
+    // Change; marks 24, 25, W2): When it runs leaves a workflow step's bot
+    // window (kept for a bot in no workflow, conflict C3); Used in lists
+    // every team the bot is on with what it adds and Open; the title and
+    // footer say when a bot is on two or more teams.
+    "bot-window-teams": () =>
+        coreFile("dist/index.js").includes('"bot-page-many-teams"'),
+    // dash-core DASH-338, C3 (John, 2026-12-17): no When it runs for any bot
+    // but a lead (held for its team tasks); a bot runs as a workflow step,
+    // a check's verdict, or when asked. No "Runs on its own …" wording.
+    "no-own-starts": () =>
+        coreFile("dist/index.js").includes('"bot-page-many-teams"') &&
+        !coreFile("dist/index.js").includes("Runs on its own schedule"),
 };
 const core = {
     get version() {

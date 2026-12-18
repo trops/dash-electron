@@ -37,6 +37,8 @@ const {
 const S = require("../inventory/screens");
 
 const INBOX = "Inbox summary";
+// BotResults' prep keeps Coder's results to put back (DASH-338).
+let coderPublishes = [];
 // The widget window (DASH-332 board): 720 × 600, centred, 48px down; a
 // little room around it.
 const WIDGET_WINDOW = [344, 44, 752, 620];
@@ -161,6 +163,132 @@ const coderOnProbe = {
     undo: async (page) => {
         await F.coderOffProbe(page, coderTeamsWas);
         coderTeamsWas = null;
+    },
+};
+// BotUsedIn's Probe row as the board draws it (DASH-338): Probe's
+// workflow is "Weekly triage" and Coder is its step 2, after a Probe bot.
+// Made through the app's API on top of coderOnProbe; put back after.
+let probeLine = null;
+const probeWeeklyTriage = {
+    prep: async (page) => {
+        const before =
+            (await F.api(page, "bots.getTeamSettings", F.FX.probe)) || {};
+        const coder = await F.bot(page, F.FX.coder);
+        const made = await F.api(page, "bots.save", {
+            name: "Probe triage",
+            instructions: "Sorts Probe's work.",
+            workspaceId: F.FX.probe,
+        });
+        const ref = (made && made.ref) || "local/probe-triage";
+        probeLine = {
+            name: before.workflowName || "",
+            subs: (coder && coder.subscriptions) || [],
+            botId: made && made.id,
+        };
+        await F.api(page, "bots.setWorkflowName", F.FX.probe, "Weekly triage");
+        await F.api(page, "bots.save", {
+            id: F.FX.coder,
+            subscriptions: [
+                ...probeLine.subs,
+                {
+                    eventType: `bot:${ref}[${made.id}].completed`,
+                    action: "handOn",
+                },
+            ],
+        });
+    },
+    undo: async (page) => {
+        if (!probeLine) return;
+        await F.api(page, "bots.save", {
+            id: F.FX.coder,
+            subscriptions: probeLine.subs,
+        });
+        if (probeLine.botId)
+            await F.api(page, "bots.delete", probeLine.botId).catch(() => {});
+        await F.api(page, "bots.setWorkflowName", F.FX.probe, probeLine.name);
+        probeLine = null;
+    },
+};
+// BotUsedIn's "what a team adds" as the board draws it (DASH-338): Code
+// Factory works in dash-core and dash-electron, Probe in dash-registry,
+// both in ~/Code/dash (made under the app's hermetic home, as
+// workFolder does). Runs after coderOnProbe (which declares Probe's work
+// folder); put back after.
+let usedInWas = null;
+const REPOS_DECL = {
+    name: "repos",
+    label: "Repos",
+    type: "table",
+    columns: [{ name: "url", label: "URL", type: "url" }],
+};
+const repoRows = (names) =>
+    names.map((r) => ({ key: r, url: `https://github.com/trops/${r}` }));
+const usedInValues = {
+    prep: async (page, { electronApp } = {}) => {
+        // The folder itself, under the hermetic home (best effort: the
+        // rows only show its name; a reload can race the evaluate).
+        if (electronApp) {
+            try {
+                const home = await electronApp.evaluate(({ app }) =>
+                    app.getPath("home")
+                );
+                require("fs").mkdirSync(
+                    require("path").join(home, "Code", "dash"),
+                    { recursive: true }
+                );
+            } catch (_e) {
+                // the value is still set below
+            }
+        }
+        usedInWas = {};
+        for (const [ws, repos] of [
+            [F.FX.cf, ["dash-core", "dash-electron"]],
+            [F.FX.probe, ["dash-registry"]],
+        ]) {
+            const t = (await F.api(page, "bots.getTeamValues", ws)) || {};
+            const declared = (t.declared || []).map((d) => d.name);
+            usedInWas[ws] = {
+                hadRepos: declared.includes("repos"),
+                values: {
+                    workRoot: (t.values && t.values.workRoot) || "",
+                    ...(declared.includes("repos")
+                        ? { repos: (t.values && t.values.repos) || [] }
+                        : {}),
+                },
+            };
+            await F.api(page, "bots.setTeamValues", ws, {
+                declare: [REPOS_DECL],
+                values: { repos: repoRows(repos), workRoot: "~/Code/dash" },
+            });
+        }
+    },
+    undo: async (page) => {
+        for (const [ws, was] of Object.entries(usedInWas || {})) {
+            await F.api(page, "bots.setTeamValues", ws, { values: was.values });
+            if (!was.hadRepos)
+                await F.api(page, "bots.setTeamValues", ws, {
+                    remove: ["repos"],
+                });
+        }
+        usedInWas = null;
+    },
+};
+// The board's Coder reports Pull requests (BotResults, DASH-338): given
+// for the picture, put back after.
+const coderResults = {
+    prep: async (page) => {
+        const c = await F.bot(page, F.FX.coder);
+        coderPublishes = (c && c.publishes) || [];
+        await F.api(page, "bots.save", {
+            id: F.FX.coder,
+            publishes: [{ name: "pull_requests", label: "Pull requests" }],
+        });
+    },
+    undo: async (page) => {
+        await F.api(page, "bots.save", {
+            id: F.FX.coder,
+            publishes: coderPublishes,
+        });
     },
 };
 // The boards' paused team (Paused, Resume): every Code Factory bot, its
@@ -1431,7 +1559,13 @@ const STATES = [
         ticket: "DASH-336",
         go: (p) => S.botPage(p, null),
     },
-    { story: "BotWindow", ticket: "DASH-338", go: (p) => S.botPage(p, null) },
+    {
+        story: "BotWindow",
+        ticket: "DASH-338",
+        // The boards' Coder is on Code Factory and Probe (DASH-347).
+        ...coderOnProbe,
+        go: (p) => S.botPage(p, null),
+    },
     // ---- Setup and Dry run (DASH-337 marks 81–85, DASH-349 mark 86)
     {
         story: "WorkflowHowItRuns",
@@ -1867,13 +2001,32 @@ const STATES = [
     {
         story: "BotUsedIn",
         ticket: "DASH-338",
+        ...both(coderOnProbe, probeWeeklyTriage, usedInValues),
         go: screen("botsettings/Used in"),
+    },
+    {
+        story: "BotResults",
+        ticket: "DASH-338",
+        overlay: true,
+        ...both(coderOnProbe, coderResults),
+        go: screen("botsettings/Results it reports"),
     },
     {
         story: "BotUnsavedChange",
         ticket: "DASH-338",
-        go: (p) => S.botPage(p, null),
-        note: "The unsaved change isn't made (nothing is typed or saved): the bot window is compared.",
+        ...coderOnProbe,
+        go: seq(
+            (p) => S.botPage(p, null),
+            opt("an unsaved change in SOUL.md", async (p) => {
+                const box = p
+                    .locator('[data-testid="bot-page"]')
+                    .getByRole("textbox", { name: "SOUL.md" });
+                await box.click();
+                await box.press("End");
+                await box.type(" ");
+            })
+        ),
+        note: "One unsaved change typed in SOUL.md (never saved); Coder on Code Factory and Probe (coderOnProbe), so the footer says it saves on 2 teams (25).",
     },
     {
         story: "FolderClashOption",
