@@ -309,7 +309,9 @@ test("SM-L11 The lead's note on a stop, once, with the card; answered elsewhere 
     await open(page, "Lead");
     // The note Dash posted is the conversation's last (the fixture's own
     // note, on job #12, says it was stopped).
-    const card = rail(page).locator('[data-testid="job-waiting"]:visible').last();
+    const card = rail(page)
+        .locator('[data-testid="job-waiting"]:visible')
+        .last();
     await expect(card).toBeVisible();
     await expect(card.getByRole("button", { name: "Stop job" })).toBeVisible();
     // Answered on the Jobs screen: the chat's card says how, no buttons.
