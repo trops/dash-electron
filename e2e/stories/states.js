@@ -733,6 +733,45 @@ const aiOnApiKey = {
     },
 };
 
+// Connections' Code Factory as the board draws it (DASH-335): Pull requests
+// and Open tickets on the dashboard; Planner, Coder and Plan Reviewer on
+// trops (the default GitHub account), Reviewer on trops-reviewer, Triage on
+// databake and its own API key (Model source). Through the app's API; put
+// back after.
+let connWas = null;
+const CONN_BOTS = () => [
+    [F.FX.planner, { mcpServers: ["trops"] }],
+    [F.FX.coder, { mcpServers: ["trops"] }],
+    [F.FX.reviewer, { mcpServers: ["trops-reviewer"] }],
+    [F.FX.planreviewer, { mcpServers: ["trops"] }],
+    [F.FX.triage, { mcpServers: ["databake"], provider: "anthropic" }],
+];
+const connectionsCf = {
+    prep: async (page) => {
+        connWas = [];
+        for (const [id, patch] of CONN_BOTS()) {
+            const b = (await F.bot(page, id)) || {};
+            connWas.push([
+                id,
+                {
+                    mcpServers: b.mcpServers || [],
+                    toolSelections: b.toolSelections || {},
+                    ...("provider" in patch
+                        ? { provider: b.provider || null }
+                        : {}),
+                },
+            ]);
+            await F.api(page, "bots.save", { id, ...patch });
+        }
+        await F.seedCodeFactoryWidgets(page);
+    },
+    undo: async (page) => {
+        for (const [id, was] of connWas || [])
+            await F.api(page, "bots.save", { id, ...was });
+        connWas = null;
+    },
+};
+
 const DATA = {
     jobs: {
         name: "jobs",
@@ -1523,8 +1562,9 @@ const STATES = [
     {
         story: "DashboardSettingsConnections",
         ticket: "DASH-335",
+        ...connectionsCf,
         go: (p) => S.dashSettings(p, "Providers", CF),
-        note: "The app's Providers page is what Connections replaces.",
+        note: "Code Factory's widgets and bots on the board's accounts (connectionsCf). Connections is the Providers key (DASH-335).",
     },
     {
         story: "ConnectionsLlmConnector",
@@ -1534,8 +1574,9 @@ const STATES = [
     {
         story: "ConnectionsLlmOnApiKey",
         ticket: "DASH-335",
+        ...aiOnApiKey,
         go: (p) => S.dashSettings(p, "Providers", INBOX),
-        note: "The story's AI models are on an API key; the fixture's aren't, so the app shows its default.",
+        note: "The main LLM on an API key (aiOnApiKey): Mail summarizer's Gmail (Claude) says Won't run.",
     },
     {
         story: "DashboardSettingsWiring",
