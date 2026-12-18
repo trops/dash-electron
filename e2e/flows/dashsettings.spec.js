@@ -1250,3 +1250,44 @@ test("SM-C11 Connect: Cancel saves nothing", async ({ app }) => {
             .sort()
     ).toEqual(["trops", "trops-reviewer"]);
 });
+
+test("SM-C12 Connect from a Required row clears Required", async ({ app }) => {
+    const { page } = app;
+    await stubConnServer(app.electronApp, {
+        match: { commandIncludes: "slack-mcp-server" },
+        tools: CONN_TOOLS,
+        callResults: {},
+    });
+    await openConnections(app);
+    // Triage's package needs Slack; there's no Slack account yet.
+    await service(page, "slack").click();
+    const row = conn(page)
+        .locator('[data-testid="provider-bot-row"]')
+        .filter({ hasText: "Triage" });
+    await expect(row.getByText("Required")).toBeVisible();
+    await conn(page)
+        .getByRole("button", { name: "+ Connect a Slack account" })
+        .click();
+    const setup = conn(page).locator('[data-testid="connect-account"]');
+    await setup
+        .getByRole("textbox", { name: "Provider Name" })
+        .fill("slack-flow");
+    await setup
+        .getByLabel("Bot Token (xoxb-)")
+        .fill("xoxb-fixture-not-a-token");
+    await setup.getByRole("button", { name: "Next", exact: true }).click();
+    await setup.getByRole("button", { name: "Fetch Tools" }).click();
+    await expect(
+        setup.getByRole("checkbox", { name: "list_issues" })
+    ).toBeVisible({ timeout: 30000 });
+    await setup.getByRole("button", { name: "Save MCP Server" }).click();
+    await expect(setup).toHaveCount(0);
+    // It's the dashboard's Slack account now: Triage follows it.
+    await expect(dashAccount(page, "Slack")).toHaveValue("slack-flow");
+    await expect(row.getByText("Required")).toHaveCount(0);
+    await save(page);
+    await until(async () => {
+        const ws = await F.workspace(page, FX.cf);
+        return (ws.serviceAccounts || {}).slack === "slack-flow";
+    }, "Code Factory's Slack account is slack-flow");
+});
