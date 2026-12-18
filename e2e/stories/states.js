@@ -1512,6 +1512,12 @@ const boardNeeds = {
 // W3: Code Factory's lead starts a job while Probe's works in the folder.
 const folderWait = {
     prep: async (page) => {
+        // The board's folder words: both teams' work folder as "~/Code/dash"
+        // (the fixture's is a long temp path that wraps the card's line).
+        for (const ws of [F.FX.cf, F.FX.probe])
+            await F.api(page, "bots.setTeamValues", ws, {
+                values: { workRoot: "~/Code/dash" },
+            });
         await F.folderWaitStart(page);
     },
 };
