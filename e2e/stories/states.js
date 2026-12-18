@@ -1445,19 +1445,31 @@ const tropsUsedBy = {
     },
 };
 
+// DASH-330's own part of the screen: the lead's panel (400px) and the thin
+// right sidebar (48px) at the right edge. The dashboard beside it is
+// DASH-329's story (Dashboard) and is compared there.
+const LEAD_SIDE = [1440 - 448, 0, 448, 900];
+const LEAD_NOTE =
+    "Only the lead's panel and right sidebar (the right 448px) are compared; the dashboard beside them is DASH-329's (story Dashboard).";
+
 const STATES = [
     // ---- 1. Dashboard
     { story: "Dashboard", ticket: "DASH-329", go: screen("dashboard") },
     {
         story: "LeadOpen",
         ticket: "DASH-330",
+        ...both(busyJobs),
         go: screen("rail/lead"),
         dataRegions: [DATA.ai],
+        scope: { mock: LEAD_SIDE, app: LEAD_SIDE },
+        note: LEAD_NOTE,
     },
     {
         story: "NewDashboardLeadRunning",
         ticket: "DASH-330",
         go: (p) => S.railTab(p, "Running", INBOX),
+        scope: { mock: LEAD_SIDE, app: LEAD_SIDE },
+        note: LEAD_NOTE,
     },
     {
         story: "WidgetSettingsCall3A",
@@ -2031,8 +2043,11 @@ const STATES = [
     {
         story: "FolderClashOption",
         ticket: "DASH-330",
+        ...both(busyJobs),
         go: screen("rail/inbox"),
         dataRegions: [DATA.ai],
+        scope: { mock: LEAD_SIDE, app: LEAD_SIDE },
+        note: `${LEAD_NOTE} W3 (Wait for it / Start anyway) is the owner's call and needs engine work: not built.`,
     },
 ];
 
