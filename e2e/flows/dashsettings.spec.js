@@ -1035,13 +1035,26 @@ const dashAccount = (page, label) =>
     });
 const botPick = (page, bot, label) =>
     conn(page).getByRole("combobox", { name: `${bot} ${label} account` });
+// A bot picker that lists LLM connectors is dash-react's custom dropdown
+// (its options have a description): a button, then a listbox of options.
+const botMenu = (page, bot, label) =>
+    conn(page).getByRole("button", { name: `${bot} ${label} account` });
+async function pickFromMenu(page, bot, label, option) {
+    await botMenu(page, bot, label).click();
+    await page
+        .getByRole("listbox", { name: `${bot} ${label} account` })
+        .getByRole("option", {
+            name: new RegExp(`^${option.replace(/[()]/g, "\\$&")}`),
+        })
+        .click();
+}
 
 test("SM-C1 Pick a service: its account, widgets and bots", async ({ app }) => {
     const { page } = app;
     await openConnections(app);
     await service(page, "jira").click();
     await expect(dashAccount(page, "Jira")).toBeVisible();
-    await expect(botPick(page, "Triage", "Jira")).toBeVisible();
+    await expect(botMenu(page, "Triage", "Jira")).toBeVisible();
     await service(page, "github").click();
     await expect(dashAccount(page, "GitHub")).toHaveValue("trops");
     await expect(botPick(page, "Coder", "GitHub")).toHaveValue("");
@@ -1098,17 +1111,21 @@ test("SM-C4 LLM connector for a bot; widgets never list one", async ({
     const { page } = app;
     await openConnections(app);
     await service(page, "jira").click();
-    const triage = botPick(page, "Triage", "Jira");
-    await expect(
-        triage.locator("option", { hasText: "Atlassian (Claude)" })
-    ).toHaveCount(1);
     await expect(
         conn(page)
             .locator('[data-testid="provider-row"]')
-            .locator("option", { hasText: "(Claude)" }),
+            .getByText("(Claude)"),
         "a widget's picker has no LLM connectors"
     ).toHaveCount(0);
-    await triage.selectOption({ label: "Atlassian (Claude)" });
+    await botMenu(page, "Triage", "Jira").click();
+    await expect(
+        page
+            .getByRole("listbox", { name: "Triage Jira account" })
+            .getByRole("group", { name: "LLM connectors" })
+            .getByRole("option", { name: /^Atlassian \(Claude\)/ })
+    ).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await pickFromMenu(page, "Triage", "Jira", "Atlassian (Claude)");
     await save(page);
     await until(async () => {
         const ws = await F.workspace(page, FX.cf);
@@ -1130,17 +1147,20 @@ test("SM-C5 On an API key: a connector can't be picked, one in use Won't run", a
         .locator('[data-testid="provider-bot-row"]')
         .filter({ hasText: "Mail summarizer" });
     await expect(row.getByText("Won't run")).toBeVisible();
-    await botPick(page, "Mail summarizer", "Gmail").selectOption("personal");
+    await pickFromMenu(page, "Mail summarizer", "Gmail", "personal");
     await expect(row.getByText("Won't run")).toHaveCount(0);
-    // The connector stays listed, but picking it isn't taken.
-    const pick = botPick(page, "Mail summarizer", "Gmail");
-    await expect(
-        pick.locator("option", { hasText: "Gmail (Claude)" })
-    ).toHaveCount(1);
-    await pick
-        .selectOption({ label: "Gmail (Claude)" }, { timeout: 3000 })
-        .catch(() => {});
-    await expect(pick).toHaveValue("personal");
+    // The connector stays listed, with why, but picking it isn't taken.
+    await botMenu(page, "Mail summarizer", "Gmail").click();
+    const opt = page
+        .getByRole("listbox", { name: "Mail summarizer Gmail account" })
+        .getByRole("option", { name: /^Gmail \(Claude\)/ });
+    await expect(opt).toContainText(
+        "Mail summarizer runs on an API key, which has no connectors"
+    );
+    await opt.click();
+    await expect(botMenu(page, "Mail summarizer", "Gmail")).toContainText(
+        "personal"
+    );
     await expect(
         modal(page).getByTestId("dashboard-settings-changes")
     ).toHaveText("1 unsaved change");

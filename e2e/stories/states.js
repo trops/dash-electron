@@ -764,6 +764,29 @@ const connectionsCf = {
             await F.api(page, "bots.save", { id, ...patch });
         }
         await F.seedCodeFactoryWidgets(page);
+        // The installed widgets (@trops/jira, @trops/github), so their
+        // providers are known: the seeded ones are stand-ins by name.
+        const ws = await F.workspace(page, F.FX.cf);
+        const real = (c) =>
+            String(c || "").replace(/^fixture\.(jira|github)\./, "trops.$1.");
+        const fix = (layout) =>
+            (layout || []).map((i) =>
+                i && i.component
+                    ? {
+                          ...i,
+                          component: real(i.component),
+                          componentName: real(i.componentName),
+                      }
+                    : i
+            );
+        await F.api(page, "workspace.saveWorkspaceForApplication", F.APP_ID, {
+            ...ws,
+            layout: fix(ws.layout),
+            pages: (ws.pages || []).map((pg) => ({
+                ...pg,
+                layout: fix(pg.layout),
+            })),
+        });
     },
     undo: async (page) => {
         for (const [id, was] of connWas || [])
