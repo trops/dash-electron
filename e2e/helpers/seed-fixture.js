@@ -1644,15 +1644,18 @@ function seedFixture(ud, opts = {}) {
                 {
                     who: "lead",
                     by: "Code Factory lead",
-                    text: "Morning. DASH-251 came in overnight.",
+                    text: "Morning. DASH-251 came in overnight. Triage sized it and Planner wrote a plan. It needs your OK.",
                     meta: "fixture · no model ran",
                 },
                 { who: "you", text: "What's left on DASH-264?" },
                 {
                     who: "lead",
                     by: "Code Factory lead",
-                    text: "Nothing started yet.",
+                    text: "Nothing started yet. Want me to queue it after #12, or run it tonight?",
                     meta: "fixture · no model ran",
+                    // The replies it offers (dash-core DASH-330): buttons
+                    // under it, as the screen map's LeadOpen draws them.
+                    replies: ["Queue after #12", "Tonight"],
                 },
             ],
         },

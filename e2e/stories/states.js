@@ -1445,16 +1445,34 @@ const tropsUsedBy = {
     },
 };
 
-// DASH-330: one real job waiting on you per app (the three lead stories
-// share one Dash): Planner stays on after it, as the job waits.
-const waited = new WeakSet();
-const waitingOnce = {
+// DASH-330: the board's Inbox, from real jobs, once per app (the three
+// lead stories share one Dash): a plan waiting for your OK (Planner's "You
+// approve the plan") and a question (the fake CLI's Planner asks in its
+// handoff): the Inbox counts 2, as the board does. Left as they are.
+const QUESTION = "Which branch should the probe run against?";
+const needed = new WeakSet();
+const boardNeeds = {
     prep: async (page, ctx) => {
-        if (waited.has(ctx.electronApp)) return;
-        waited.add(ctx.electronApp);
-        await waitingJob.prep(page, ctx);
+        if (needed.has(ctx.electronApp)) return;
+        needed.add(ctx.electronApp);
+        const ud = await userDataOf(ctx.electronApp);
+        await F.planStop(page, ud);
+        await F.planStop(page, ud, { asks: QUESTION });
     },
 };
+// W3: Code Factory's job waiting for the folder Probe's job works in.
+let clash = null;
+const folderWait = {
+    prep: async (page, ctx) => {
+        const ud = await userDataOf(ctx.electronApp);
+        clash = await F.folderClash(page, ud);
+    },
+    undo: async () => {
+        if (clash) await clash.undo();
+        clash = null;
+    },
+};
+
 // DASH-330's own part of the screen: the lead's panel (400px) and the thin
 // right sidebar (48px) at the right edge. The dashboard beside it is
 // DASH-329's story (Dashboard) and is compared there.
@@ -1470,7 +1488,7 @@ const STATES = [
         ticket: "DASH-330",
         // A real job waiting on you (Planner's "You approve the plan"):
         // the Inbox lists it and its tab counts it (the board's Job #12).
-        ...both(waitingOnce),
+        ...both(boardNeeds),
         go: screen("rail/lead"),
         dataRegions: [DATA.ai],
         scope: { mock: LEAD_SIDE, app: LEAD_SIDE },
@@ -1479,7 +1497,7 @@ const STATES = [
     {
         story: "NewDashboardLeadRunning",
         ticket: "DASH-330",
-        ...both(waitingOnce),
+        ...both(boardNeeds),
         go: (p) => S.railTab(p, "Running", INBOX),
         scope: { mock: LEAD_SIDE, app: LEAD_SIDE },
         note: LEAD_NOTE,
@@ -2058,11 +2076,11 @@ const STATES = [
         ticket: "DASH-330",
         // A real job waiting on you (Planner's "You approve the plan"):
         // the Inbox lists it and its tab counts it (the board's Job #12).
-        ...both(waitingOnce),
+        ...both(boardNeeds, folderWait),
         go: screen("rail/inbox"),
         dataRegions: [DATA.ai],
         scope: { mock: LEAD_SIDE, app: LEAD_SIDE },
-        note: `${LEAD_NOTE} W3 (Wait for it / Start anyway) is the owner's call and needs engine work: not built.`,
+        note: `${LEAD_NOTE} W3 built (John 2026-12-18): Code Factory's lead job waits for the folder Probe's lead job works in.`,
     },
 ];
 

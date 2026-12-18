@@ -1,3 +1,11 @@
 # Differences John approved by name, one per line:
 #   <Story> :: <difference line exactly as report.md prints it> :: <TICKET>
 # Only read for blocking tickets (stories.blocking.json).
+# DASH-330 (John 2026-12-18, "Keep for now"; call 4 moves it in DASH-340):
+# Pause all stays in the lead panel's head, so the head's title is narrower.
+LeadOpen :: EXTRA in app (not in the story): "Pause all" at 1258,13 :: DASH-330
+LeadOpen :: RESIZED: "CL Code Factory lead" story 1009,11 334×32 → app 1009,11 241×32 :: DASH-330
+NewDashboardLeadRunning :: EXTRA in app (not in the story): "Pause all" at 1258,13 :: DASH-330
+NewDashboardLeadRunning :: RESIZED: "IL Inbox summary lead" story 1009,11 334×32 → app 1009,11 241×32 :: DASH-330
+FolderClashOption :: EXTRA in app (not in the story): "Pause all" at 1258,13 :: DASH-330
+FolderClashOption :: RESIZED: "CL Code Factory lead" story 1009,11 334×32 → app 1009,11 241×32 :: DASH-330

@@ -244,3 +244,133 @@ test("SM-L5 Empty Running and History stay, with empty states", async ({
         page.locator('[data-testid="planner-history-filter"]')
     ).toBeVisible();
 });
+
+// ---- The Inbox's cards and the chat's replies (DASH-330, John 2026-12-18) ----
+const NEED_CARDS = "the screen map's Inbox cards (DASH-330)";
+const card = (page, badge) =>
+    page.locator('[data-testid="inbox-board-card"]').filter({ hasText: badge });
+const jobsOpenOn = async (page) => {
+    await expect(page.locator('section[aria-label="Jobs list"]')).toBeVisible();
+    await expect(
+        page.locator('[data-testid="job-row"] [aria-current="true"]')
+    ).toHaveCount(1);
+};
+
+test("SM-L4 Open plan opens the Jobs screen at the plan's step", async ({
+    app: { page, ud },
+}) => {
+    F.core.need("inbox-cards", NEED_CARDS);
+    await F.planStop(page, ud);
+    await open(page, "Inbox");
+    await card(page, "Plan").getByRole("button", { name: "Open plan" }).click();
+    await jobsOpenOn(page);
+});
+
+test("SM-L4b Approve on the Inbox's Plan card approves the plan", async ({
+    app: { page, ud },
+}) => {
+    F.core.need("inbox-cards", NEED_CARDS);
+    const job = await F.planStop(page, ud);
+    await open(page, "Inbox");
+    await card(page, "Plan").getByRole("button", { name: "Approve" }).click();
+    await until(
+        async () =>
+            ((await F.api(page, "bots.getJob", job.id)) || {}).status !==
+            "needs-you",
+        "the plan approved: the job goes on",
+        30000
+    );
+});
+
+const QUESTION = "Which branch should the probe run against?";
+
+test("SM-L6 Answer here opens the Jobs screen at the question", async ({
+    app: { page, ud },
+}) => {
+    F.core.need("inbox-cards", NEED_CARDS);
+    await F.planStop(page, ud, { asks: QUESTION });
+    await open(page, "Inbox");
+    const q = card(page, "Question");
+    await expect(q).toContainText(QUESTION);
+    await q.getByRole("button", { name: "Answer here" }).click();
+    await jobsOpenOn(page);
+    await expect(
+        page.getByRole("button", { name: "Send answer" }).first()
+    ).toBeVisible();
+});
+
+test("SM-L7 Go to <dashboard> from the Inbox", async ({
+    app: { page, ud },
+}) => {
+    F.core.need("inbox-cards", NEED_CARDS);
+    await F.planStop(page, ud, { asks: QUESTION });
+    await open(page, "Inbox", "Probe");
+    await card(page, "Question")
+        .getByRole("button", { name: "Go to Code Factory" })
+        .click();
+    await expect(
+        page.getByRole("button", { name: "Code Factory", exact: true }).first()
+    ).toHaveAttribute("aria-current", "page");
+    await expect(rail(page)).toBeVisible();
+});
+
+test("SM-L8 Wait for it: the job starts when the folder frees up", async ({
+    app: { page, ud },
+}) => {
+    F.core.need("inbox-cards", NEED_CARDS);
+    const clash = await F.folderClash(page, ud);
+    await open(page, "Inbox");
+    const c = card(page, "Same folder");
+    await expect(c).toContainText("wants to start");
+    await c.getByRole("button", { name: "Wait for it" }).click();
+    await expect(c).toHaveCount(0);
+    let j = await F.api(page, "bots.getJob", clash.jobId);
+    expect(j.queued, "still waiting for the folder").toBe(true);
+    expect(j.waitsFor.chosen).toBe("wait");
+    clash.release();
+    await until(
+        async () => {
+            j = await F.api(page, "bots.getJob", clash.jobId);
+            return j && !j.queued;
+        },
+        "it started once Probe's job ended",
+        30000
+    );
+    await clash.undo();
+});
+
+test("SM-L9 Start anyway: the job starts now", async ({
+    app: { page, ud },
+}) => {
+    F.core.need("inbox-cards", NEED_CARDS);
+    const clash = await F.folderClash(page, ud);
+    await open(page, "Inbox");
+    await card(page, "Same folder")
+        .getByRole("button", { name: "Start anyway" })
+        .click();
+    await until(
+        async () => {
+            const j = await F.api(page, "bots.getJob", clash.jobId);
+            return j && !j.queued;
+        },
+        "it started at once",
+        15000
+    );
+    const probe = await F.api(page, "bots.getJob", clash.probeJobId);
+    expect(probe.status, "Probe's job still going").toBe("running");
+    await clash.undo();
+});
+
+test("SM-L10 A reply the lead offers sends it", async ({ app }) => {
+    F.core.need("inbox-cards", NEED_CARDS);
+    const { page } = app;
+    await open(page, "Lead");
+    const replies = rail(page).locator('[data-testid="lead-replies"]');
+    await expect(replies).toBeVisible();
+    await replies.getByRole("button", { name: "Tonight" }).click();
+    await until(
+        () => app.runs().some((r) => /Tonight/.test(JSON.stringify(r))) || null,
+        "the reply was sent to the lead (fake CLI)",
+        30000
+    );
+});
