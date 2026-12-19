@@ -875,6 +875,7 @@ const EDITOR_WIDGET_DATA = {
         /^Open tickets$/,
         /^Pull requests$/,
         /^No (bot )?activity/,
+        /^No bot runs yet/,
         /activity/i,
     ],
 };
@@ -1737,6 +1738,8 @@ const STATES = [
         ...both(editorGrid),
         go: screen("layout/edit"),
         dataRegions: [EDITOR_WIDGET_DATA],
+        // The board's Runs this week is Dash's Bot activity here (editorGrid).
+        aliases: [["Runs this week", "Bot activity"]],
         note: "Code Factory's grid as the board draws it (editorGrid: 2 × 2, Open tickets, Pull requests, Runs this week and an empty cell), then Edit layout.",
     },
     // ---- 3. Dashboard settings

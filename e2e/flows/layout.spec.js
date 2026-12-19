@@ -375,8 +375,9 @@ test("L26 Cancel with changes asks, Discard keeps the stored dashboard", async (
 // ---- DASH-331: the screen map's Layout Editor (ACTIONS.md › Layout editor)
 const lib = (page) => page.locator('[data-testid="widget-library"]');
 const countOf = async (page) => {
+    // "15 widgets", or with a filter on "4 of 15 widgets".
     const t = await lib(page)
-        .getByText(/^\d+ widgets?$/)
+        .getByText(/^(\d+ of )?\d+ widgets?$/)
         .first()
         .innerText();
     return Number(t.split(" ")[0]);
@@ -457,7 +458,7 @@ test("SM-E6 Add tab › Packages, Providers, Events, Handlers", async ({
         ["Providers", "No Providers"],
     ]) {
         await pickSize(page, menu, option);
-        narrowed.push(await countOf(page).catch(() => 0));
+        narrowed.push(await countOf(page));
     }
     expect(narrowed.every((n) => n <= all)).toBe(true);
     expect(
