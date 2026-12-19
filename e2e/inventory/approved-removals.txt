@@ -317,3 +317,10 @@ layout/* :: select · All Packages Bots (built in) fsprobeNfilm fsprobeNread fsp
 layout/* :: select · All Providers No Providers github jira slack :: DASH-331
 layout/* :: select · Events: Any Has Events No Events :: DASH-331
 layout/* :: select · Handlers: Any Has Handlers No Handlers :: DASH-331
+
+# DASH-341 (John 2026-12-19, confirming 2026-12-11 "A bot works only on a
+# team"): Talk to a bot talks only to the dashboard's lead; its Bot setting
+# (the bot picker) goes, so its row lists no field. Bots on no dashboard
+# have no conversation (the lead workspace's "Bots on no dashboard"
+# contacts and their Open conversation go; not on an inventory screen).
+dashsettings/Widgets :: button · Talk to a bot @dash/bots · N field :: DASH-341
