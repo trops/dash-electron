@@ -297,3 +297,23 @@ rail/history :: button · Done N :: DASH-330
 rail/history :: button · Failed N :: DASH-330
 rail/history :: button · Stopped N :: DASH-330
 rail/history :: button · Tests :: DASH-330
+
+# DASH-331 (the ticket's "Approved removals"): the tinted Editing bar with
+# its + Row / + Column (the gutters add rows and columns, mark 19), and the
+# side panel's Dashboard tab (its fields are in Dashboard settings › General,
+# DASH-333; mark 22).
+layout/* :: button · + Row :: DASH-331
+layout/* :: button · + Column :: DASH-331
+layout/* :: tab · Dashboard :: DASH-331
+layout/dashboard-tab :: * :: DASH-331
+# DASH-331 (John 2026-12-18, "Yes, approve them"): renamed as the board
+# draws them, nothing taken away. The merge pick is a checkbox "Select
+# <widget or cell N.N> for merge"; the Add tab's search is "Search widgets";
+# its filters are named Packages, Providers, Events and Handlers (same
+# choices). The compact size picker keeps its old names (John: keep it).
+layout/* :: button · Select cell for merge :: DASH-331
+layout/* :: input:search · Search widgets... :: DASH-331
+layout/* :: select · All Packages Bots (built in) fsprobeNfilm fsprobeNread fsprobeNtext github jira  :: DASH-331
+layout/* :: select · All Providers No Providers github jira slack :: DASH-331
+layout/* :: select · Events: Any Has Events No Events :: DASH-331
+layout/* :: select · Handlers: Any Has Handlers No Handlers :: DASH-331

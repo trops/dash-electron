@@ -795,6 +795,144 @@ const connectionsCf = {
     },
 };
 
+// The Layout Editor board (DASH-331): Code Factory's grid is 2 × 2, row 1
+// Open tickets and Pull requests, row 2 Runs this week and an empty cell,
+// every row 1× and every column Grow. The installed widgets (@trops/jira,
+// @trops/github), as connectionsCf uses. Put back after.
+let editorWas = null;
+const editorGrid = {
+    prep: async (page) => {
+        editorWas = await F.workspace(page, F.FX.cf);
+        await F.seedCodeFactoryWidgets(page);
+        const ws = await F.workspace(page, F.FX.cf);
+        const real = (c) =>
+            String(c || "").replace(/^fixture\.(jira|github)\./, "trops.$1.");
+        const grid = ws.layout.find((i) => i.parent === 0);
+        // Runs this week: the fixture's dash.bots.RunsThisWeek isn't a
+        // widget Dash has, so it's Dash's Bot activity under the board's
+        // name. Listeners follow the renamed components.
+        const renamed = (c) =>
+            c === "dash.bots.RunsThisWeek" ? "dash.bots.BotActivity" : real(c);
+        const items = ws.layout
+            .filter((i) => i.type === "widget")
+            .map((i) => ({
+                ...i,
+                component: renamed(i.component),
+                componentName: renamed(i.componentName),
+                // The board's names on the cards. The app builds a card's
+                // userPrefs from userConfigValues (LayoutModel), so the
+                // stand-in's title goes there: "Runs this week".
+                ...(i.component === "dash.bots.RunsThisWeek"
+                    ? {
+                          userConfigValues: {
+                              ...(i.userConfigValues || {}),
+                              title: "Runs this week",
+                          },
+                          userPrefsSet: ["title"],
+                      }
+                    : {}),
+                listeners: Object.fromEntries(
+                    Object.entries(i.listeners || {}).map(([k, v]) => [
+                        k,
+                        (v || []).map((ref) =>
+                            String(ref).replace(
+                                /^fixture\.(jira|github)\./,
+                                "trops.$1."
+                            )
+                        ),
+                    ])
+                ),
+            }));
+        const at = (n) => items[n] && items[n].id;
+        const g = {
+            cols: 2,
+            rows: 2,
+            gap: "gap-2",
+            1.1: { component: at(0), hide: false },
+            1.2: { component: at(1), hide: false },
+            2.1: { component: at(2), hide: false },
+            2.2: { component: null, hide: false },
+        };
+        const layout = [{ ...grid, grid: g, hasChildren: 1 }, ...items];
+        await F.api(page, "workspace.saveWorkspaceForApplication", F.APP_ID, {
+            ...ws,
+            layout,
+            pages: (ws.pages || []).map((pg, i) =>
+                i === 0 ? { ...pg, layout } : pg
+            ),
+        });
+        await F.reload(page);
+    },
+    undo: async (page) => {
+        if (!editorWas) return;
+        await F.api(
+            page,
+            "workspace.saveWorkspaceForApplication",
+            F.APP_ID,
+            editorWas
+        );
+        editorWas = null;
+        await F.reload(page);
+    },
+};
+
+// The Layout Editor board's Add tab (DASH-331): Recently created lists Fs
+// Probe 2 Text, Read and Film first ("Show 2 more" after them). The seed
+// registers every package at the same moment, so the app orders them by
+// key (Sprint burndown first). Reinstalling the three from copies of their
+// own folders, Film then Read then Text, makes them the newest, in the
+// board's order. Undo reinstalls them Text, Read, Film, so Film, Read, Text
+// keep their seed order among themselves (the ticket's app is thrown away
+// after its stories; the seed's shared registered time can't be written
+// back through the app).
+const BOARD_RECENT = [
+    "@ai-built/fsprobe2film",
+    "@ai-built/fsprobe2read",
+    "@ai-built/fsprobe2text",
+];
+async function reinstallInOrder(page, ids) {
+    const fs = require("fs");
+    const os = require("os");
+    const path = require("path");
+    const list = (await F.api(page, "widgets.list")) || [];
+    for (const id of ids) {
+        const entry = list.find((e) => (e.packageId || e.name) === id);
+        if (!entry || !entry.path) throw new Error(`no installed ${id}`);
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "dash331-"));
+        fs.cpSync(entry.path, tmp, { recursive: true });
+        await F.api(page, "widgets.installLocal", id, tmp);
+        // Distinct registered times, newest last.
+        await page.waitForTimeout(50);
+    }
+}
+const boardRecent = {
+    prep: async (page) => {
+        await reinstallInOrder(page, BOARD_RECENT);
+        await F.reload(page);
+    },
+    undo: async (page) => {
+        await reinstallInOrder(page, [...BOARD_RECENT].reverse());
+        await F.reload(page);
+    },
+};
+
+// The Layout Editor board's widgets draw made-up tickets, pull requests
+// and runs; the app's are the fixture's stand-ins (no data) and Dash's Bot
+// activity: what's inside a card is data, compared for presence only.
+const EDITOR_WIDGET_DATA = {
+    name: "Layout editor: what the widgets show (data)",
+    mock: [/^DASH-\d+ · /, /^fix\/DASH-\d+/, /jobs · \d+ done/],
+    app: [
+        /Fixture widget: no data/,
+        /^Open tickets$/,
+        /^Pull requests$/,
+        // The stand-in's own body (Dash's Bot activity) heads it so.
+        /^Bot activity$/,
+        /^No bot runs yet/,
+        /^No bot runs on this dashboard yet/,
+    ],
+};
+
 const DATA = {
     jobs: {
         name: "jobs",
@@ -1647,7 +1785,14 @@ const STATES = [
         go: (p) => F.home(p, INBOX),
     },
     // ---- 2. Layout editor
-    { story: "LayoutEditor", ticket: "DASH-331", go: screen("layout/edit") },
+    {
+        story: "LayoutEditor",
+        ticket: "DASH-331",
+        ...both(editorGrid, boardRecent),
+        go: screen("layout/edit"),
+        dataRegions: [EDITOR_WIDGET_DATA],
+        note: "Code Factory's grid as the board draws it (editorGrid: 2 × 2, Open tickets, Pull requests, Runs this week and an empty cell), then Edit layout.",
+    },
     // ---- 3. Dashboard settings
     {
         story: "DashboardSettingsGeneral",

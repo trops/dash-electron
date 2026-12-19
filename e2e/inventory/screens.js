@@ -144,13 +144,19 @@ const SCREENS = [
     // layout editor
     { name: "layout/edit", go: (p) => editMode(p) },
     { name: "layout/edit-widgets", go: (p) => editMode(p, WIDGETS) },
-    {
-        name: "layout/dashboard-tab",
-        go: async (p) => {
-            await editMode(p);
-            await click(role(p, "tab", "Dashboard"));
-        },
-    },
+    // DASH-331: no Dashboard tab (its fields are in Dashboard settings ›
+    // General); approved removal, the whole screen.
+    ...(F.core.has("layout-editor-board")
+        ? []
+        : [
+              {
+                  name: "layout/dashboard-tab",
+                  go: async (p) => {
+                      await editMode(p);
+                      await click(role(p, "tab", "Dashboard"));
+                  },
+              },
+          ]),
     {
         name: "layout/theme-tab",
         go: async (p) => {

@@ -9,3 +9,50 @@ NewDashboardLeadRunning :: - EXTRA in app (not in the story): "Pause all" at 125
 NewDashboardLeadRunning :: - RESIZED: "IL Inbox summary lead" story 1009,11 334×32 → app 1009,11 241×32 :: DASH-330
 FolderClashOption :: - EXTRA in app (not in the story): "Pause all" at 1258,13 :: DASH-330
 FolderClashOption :: - RESIZED: "CL Code Factory lead" story 1009,11 334×32 → app 1009,11 241×32 :: DASH-330
+# DASH-331 (John 2026-12-18): the edit title stays the theme's 22px ("Keep
+# 22px"); the empty cell keeps its merge checkbox and ⋮ ("Keep them").
+LayoutEditor :: - RESIZED: "Code Factory" story 24,21 149×33 → app 28,17 139×30 :: DASH-331
+LayoutEditor :: - STYLE: "Code Factory": font-size 24px → 22px :: DASH-331
+LayoutEditor :: - EXTRA in app (not in the story): "Select cell 2.2 for merge" at 616,550 :: DASH-331
+LayoutEditor :: - EXTRA in app (not in the story): "Widget options" at 999,543 :: DASH-331
+# DASH-331 (John 2026-12-19, "Yes, the compact one"): the compact size picker
+# instead of the board's menus; the column + and trash sit closer to it.
+LayoutEditor :: - MOVED: "Add column before column 1" story 237,124 28×20 → app 285,118 28×20 :: DASH-331
+LayoutEditor :: - MISSING in app: "Grow" (story at 273,116 122×36) :: DASH-331
+LayoutEditor :: - MOVED: "Add column after column 1" story 403,124 28×20 → app 357,118 28×20 :: DASH-331
+LayoutEditor :: - MOVED: "Delete column 1" story 439,124 28×20 → app 393,118 28×20 :: DASH-331
+LayoutEditor :: - MOVED: "Add column before column 2" story 705,124 28×20 → app 755,118 28×20 :: DASH-331
+LayoutEditor :: - MISSING in app: "Grow" (story at 741,116 122×36) :: DASH-331
+LayoutEditor :: - MOVED: "Add column after column 2" story 871,124 28×20 → app 827,118 28×20 :: DASH-331
+LayoutEditor :: - MOVED: "Delete column 2" story 907,124 28×20 → app 863,118 28×20 :: DASH-331
+LayoutEditor :: - MISSING in app: "1×" (story at 24,282 88×36) :: DASH-331
+LayoutEditor :: - MISSING in app: "1×" (story at 24,590 88×36) :: DASH-331
+LayoutEditor :: - EXTRA in app (not in the story): "G" at 321,114 :: DASH-331
+LayoutEditor :: - EXTRA in app (not in the story): "G" at 791,114 :: DASH-331
+LayoutEditor :: - EXTRA in app (not in the story): "1x" at 54,311 :: DASH-331
+LayoutEditor :: - EXTRA in app (not in the story): "1x" at 54,681 :: DASH-331
+# DASH-331 (John 2026-12-19, "Keep the old rule"): fixed layouts share the
+# window's height between rows, so the row gutters sit lower.
+LayoutEditor :: - MOVED: "Add row above row 1" story 54,254 28×20 → app 54,283 28×20 :: DASH-331
+LayoutEditor :: - MOVED: "Add row below row 1" story 54,326 28×20 → app 54,347 28×20 :: DASH-331
+LayoutEditor :: - MOVED: "Delete row 1" story 54,354 28×20 → app 54,375 28×20 :: DASH-331
+LayoutEditor :: - MOVED: "Add row above row 2" story 54,562 28×20 → app 54,653 28×20 :: DASH-331
+LayoutEditor :: - MOVED: "Add row below row 2" story 54,634 28×20 → app 54,717 28×20 :: DASH-331
+LayoutEditor :: - MOVED: "Delete row 2" story 54,662 28×20 → app 54,745 28×20 :: DASH-331
+# DASH-331 (John 2026-12-19, "Keep it"): library rows are list rows, clickable
+# only once Add widget has picked a cell.
+LayoutEditor :: - MISSING in app: "Fs Probe 2 Text @ai-built/fsprobe2text" (story at 1098,360 269×52) :: DASH-331
+LayoutEditor :: - MISSING in app: "Fs Probe 2 Read @ai-built/fsprobe2read" (story at 1098,416 269×52) :: DASH-331
+LayoutEditor :: - MISSING in app: "Fs Probe 2 Film @ai-built/fsprobe2film" (story at 1098,472 269×52) :: DASH-331
+LayoutEditor :: - MISSING in app: "Bot activity @dash/bots" (story at 1098,588 269×52) :: DASH-331
+LayoutEditor :: - MISSING in app: "Bot results @dash/bots" (story at 1098,644 269×52) :: DASH-331
+LayoutEditor :: - MISSING in app: "Job run @dash/bots" (story at 1098,700 269×52) :: DASH-331
+# DASH-331 (John 2026-12-19): row 2's contents sit lower under the old row rule
+# (two 1x rows share the window); Bot results' row keeps "· 1 handler" ("Keep it");
+# the next package group shows below Bots (built in) ("Accept").
+LayoutEditor :: - MOVED: "Select Runs this week for merge" story 142,490 18×18 → app 146,552 18×18 :: DASH-331
+LayoutEditor :: - MOVED: "Runs this week options" story 531,483 32×32 → app 529,545 32×32 :: DASH-331
+LayoutEditor :: - MOVED: "Add widget" story 763,584 114×34 → app 766,695 115×34 :: DASH-331
+LayoutEditor :: - MOVED: "Build with AI" story 760,626 120×34 → app 763,737 121×34 :: DASH-331
+LayoutEditor :: - RESIZED: "Bot results" story 1110,652 67×20 → app 1109,659 129×20 :: DASH-331
+LayoutEditor :: - EXTRA in app (not in the story): "Fs Probe 2 Film" at 1109,831 :: DASH-331
