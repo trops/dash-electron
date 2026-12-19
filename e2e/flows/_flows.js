@@ -326,6 +326,12 @@ const FEATURES = {
     // filters and each group's Show N more.
     "layout-editor-board": () =>
         coreFile("dist/index.js").includes('"Editing layout"'),
+    // dash-core DASH-340 (screen map 17, 24, 26–28, call 4 A, C5): Settings
+    // › Bots & teams lists every bot once with a picked bot's summary,
+    // Pause all bots at its top (not in the lead's panel), and the Dash
+    // team's Team page.
+    "bots-directory": () =>
+        coreFile("dist/index.js").includes('"dash-team-team-page"'),
 };
 const core = {
     get version() {

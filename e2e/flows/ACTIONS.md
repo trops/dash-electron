@@ -748,16 +748,22 @@ Kept from above: S1 (every page in the menu), S2 (Search settings), S3 (closing 
 
 ### Settings › Bots & teams (DASH-340)
 
-Kept from above: S14 (Edit bot: now on the picked bot's summary), AB1 ("New bot" opens New bot), R5 and CB6 (Pause all bots: call 4 A puts it in this page's header [4A]; call 4 B drops it here).
-Not kept: "+ New team" and the Team leads page [17, 27, 28].
+`bots-and-teams.spec.js`. John's answers 2026-12-19: call 4 A (Pause all bots here, in the tray menu and ⌘K; not in the lead's panel), C5 (the Dash team's Team page, story Bots And Teams Dash Team).
+Kept from above: S14 (Edit bot: now on the picked bot's summary), AB1 ("New bot" opens New bot), CB6 (⌘K Pause all). R5 (the lead panel's Pause all) moved here as SM-BT7.
+Not kept: "+ New team", today's "Edit Dash Lead", the Team leads page and its "Create team leads automatically" switch, a lead window's Duplicate / Remove from team / Turn off lead / Delete bot, the Dash team roles' model picker [17, 26, 27, 28, C5].
 
-| ID     | Action                             | Where on the screen                                              | What it saves                                                                                                       | Test                | John's call |
-| ------ | ---------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------- | ----------- |
-| SM-BT1 | Search bots                        | "Search bots"                                                    | the list narrows (from `bots.list`)                                                                                 | not built: DASH-340 |             |
-| SM-BT2 | Team                               | "Team" → a dashboard / Not on a dashboard / Built into Dash [17] | only that team's bots (`bots.list` by `workspaceId`), each bot once                                                 | not built: DASH-340 |             |
-| SM-BT3 | Pick a bot                         | a bot row                                                        | its summary (SOUL.md, Skills, Tools, Model, Spending cap) and "On these teams" with what each team adds [24]        | not built: DASH-340 |             |
-| SM-BT4 | On these teams › Open              | a team row "Open"                                                | that dashboard's Workflow opens                                                                                     | not built: DASH-340 |             |
-| SM-BT5 | Bots built into Dash are view only | "Built into Dash", a Dash team bot (Builder) [26]                | "Built into Dash · view only"; Edit bot disabled, saying "Built into Dash; it can't be edited"; no "Edit Dash Lead" | not built: DASH-340 |             |
+| ID      | Action                             | Where on the screen                                              | What it saves                                                                                                       | Test | John's call |
+| ------- | ---------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---- | ----------- |
+| SM-BT1  | Search bots                        | "Search bots"                                                    | the list narrows (from `bots.list`)                                                                                 |      |             |
+| SM-BT2  | Team                               | "Team" → a dashboard / Not on a dashboard / Built into Dash [17] | only that team's bots, each bot once                                                                                |      |             |
+| SM-BT3  | Pick a bot                         | a bot row                                                        | its summary (SOUL.md, Skills, Tools, Model, Spending cap) and "On these teams" with what each team adds [24]        |      |             |
+| SM-BT4  | On these teams › Open              | a team row "Open"                                                | that dashboard's Workflow opens                                                                                     |      |             |
+| SM-BT5  | Bots built into Dash are view only | "Built into Dash", a Dash team bot (Builder) [26]                | "Built into Dash · view only"; Edit bot disabled, saying "Built into Dash; it can't be edited"; no "Edit Dash Lead" |      |             |
+| SM-BT6  | The Dash team's Team page          | Builder › On these teams › Dash team "Open"; a role's "Pause"    | the role's `paused` in `bots.listDashTeam`; Resume puts it back; "← Bots & teams" back [C5]                         |      | C5          |
+| SM-BT6b | Pause team / Resume team           | the Dash team's Team page, Bots card header                      | every role paused, then resumed (`bots.listDashTeam`) [C5]                                                          |      | C5          |
+| SM-BT7  | Pause all bots / Resume all bots   | the page's heading row [4A]                                      | `bots.getPauseState().global` true, then false                                                                      |      | call 4 A    |
+| SM-BT8  | A lead's window                    | Code Factory lead › Edit bot                                     | no Duplicate, Delete bot or Turn off lead in its window [28]                                                        |      |             |
+| SM-BT9  | New bot                            | the page's heading row "New bot" [67]                            | the Create window on Making a bot                                                                                   |      |             |
 
 ### Settings › Providers & tools (DASH-342)
 

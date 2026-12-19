@@ -24,6 +24,8 @@ const SCREENS = [
     // DASH-350: the workflow checks library.
     "checks",
     "multiteam",
+    // DASH-340: Settings › Bots & teams.
+    "bots-and-teams",
 ];
 
 const SHARDS = [
@@ -32,7 +34,10 @@ const SHARDS = [
     { name: "dashboard", screens: ["dashboard"] },
     { name: "layout", screens: ["layout"] },
     { name: "botsettings", screens: ["botsettings"] },
-    { name: "settings", screens: ["settings", "dashsettings", "addbot"] },
+    {
+        name: "settings",
+        screens: ["settings", "dashsettings", "addbot", "bots-and-teams"],
+    },
     { name: "widgets", screens: ["widgets"] },
     { name: "create", screens: ["create"] },
     { name: "aimodels", screens: ["aimodels"] },

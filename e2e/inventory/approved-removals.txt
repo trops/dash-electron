@@ -317,3 +317,14 @@ layout/* :: select · All Packages Bots (built in) fsprobeNfilm fsprobeNread fsp
 layout/* :: select · All Providers No Providers github jira slack :: DASH-331
 layout/* :: select · Events: Any Has Events No Events :: DASH-331
 layout/* :: select · Handlers: Any Has Handlers No Handlers :: DASH-331
+
+# DASH-340 Settings › Bots & teams (ticket's approved removals; John's
+# answers 2026-12-19: call 4 A, C5).
+# "+ New team": a team comes with its dashboard (17).
+settings/Bots & teams :: button · + New team :: DASH-340
+# Today's "Edit Dash Lead" (26).
+settings/Bots & teams :: button · Edit Dash Lead :: DASH-340
+# The Team leads page and its "Create team leads automatically" switch (27, 28).
+settings/Bots & teams :: button · Team leads :: DASH-340
+# Call 4 A: Pause all bots leaves the lead's panel for Settings › Bots & teams.
+rail/* :: button · Pause all bots :: DASH-340
