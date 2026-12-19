@@ -819,6 +819,16 @@ const editorGrid = {
                 ...i,
                 component: renamed(i.component),
                 componentName: renamed(i.componentName),
+                // The board's names on the cards (Runs this week included).
+                userPrefs: {
+                    ...(i.userPrefs || {}),
+                    title:
+                        (i.userPrefs && i.userPrefs.title) ||
+                        (i.userConfig && i.userConfig.title) ||
+                        (i.component === "dash.bots.RunsThisWeek"
+                            ? "Runs this week"
+                            : undefined),
+                },
                 listeners: Object.fromEntries(
                     Object.entries(i.listeners || {}).map(([k, v]) => [
                         k,
@@ -874,9 +884,8 @@ const EDITOR_WIDGET_DATA = {
         /Fixture widget: no data/,
         /^Open tickets$/,
         /^Pull requests$/,
-        /^No (bot )?activity/,
         /^No bot runs yet/,
-        /activity/i,
+        /^No bot runs on this dashboard yet/,
     ],
 };
 
@@ -1738,8 +1747,6 @@ const STATES = [
         ...both(editorGrid),
         go: screen("layout/edit"),
         dataRegions: [EDITOR_WIDGET_DATA],
-        // The board's Runs this week is Dash's Bot activity here (editorGrid).
-        aliases: [["Runs this week", "Bot activity"]],
         note: "Code Factory's grid as the board draws it (editorGrid: 2 × 2, Open tickets, Pull requests, Runs this week and an empty cell), then Edit layout.",
     },
     // ---- 3. Dashboard settings

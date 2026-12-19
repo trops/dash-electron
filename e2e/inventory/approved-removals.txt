@@ -306,3 +306,14 @@ layout/* :: button · + Row :: DASH-331
 layout/* :: button · + Column :: DASH-331
 layout/* :: tab · Dashboard :: DASH-331
 layout/dashboard-tab :: * :: DASH-331
+# DASH-331 (John 2026-12-18, "Yes, approve them"): renamed as the board
+# draws them, nothing taken away. The merge pick is a checkbox "Select
+# <widget or cell N.N> for merge"; the Add tab's search is "Search widgets";
+# its filters are named Packages, Providers, Events and Handlers (same
+# choices). The compact size picker keeps its old names (John: keep it).
+layout/* :: button · Select cell for merge :: DASH-331
+layout/* :: input:search · Search widgets... :: DASH-331
+layout/* :: select · All Packages Bots (built in) fsprobeNfilm fsprobeNread fsprobeNtext github jira  :: DASH-331
+layout/* :: select · All Providers No Providers github jira slack :: DASH-331
+layout/* :: select · Events: Any Has Events No Events :: DASH-331
+layout/* :: select · Handlers: Any Has Handlers No Handlers :: DASH-331

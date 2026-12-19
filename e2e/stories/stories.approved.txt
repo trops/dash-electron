@@ -9,3 +9,9 @@ NewDashboardLeadRunning :: - EXTRA in app (not in the story): "Pause all" at 125
 NewDashboardLeadRunning :: - RESIZED: "IL Inbox summary lead" story 1009,11 334×32 → app 1009,11 241×32 :: DASH-330
 FolderClashOption :: - EXTRA in app (not in the story): "Pause all" at 1258,13 :: DASH-330
 FolderClashOption :: - RESIZED: "CL Code Factory lead" story 1009,11 334×32 → app 1009,11 241×32 :: DASH-330
+# DASH-331 (John 2026-12-18): the edit title stays the theme's 22px ("Keep
+# 22px"); the empty cell keeps its merge checkbox and ⋮ ("Keep them").
+LayoutEditor :: - RESIZED: "Code Factory" story 24,21 149×33 → app 28,17 139×30 :: DASH-331
+LayoutEditor :: - STYLE: "Code Factory": font-size 24px → 22px :: DASH-331
+LayoutEditor :: - EXTRA in app (not in the story): "Select cell 2.2 for merge" at 616,550 :: DASH-331
+LayoutEditor :: - EXTRA in app (not in the story): "Widget options" at 999,543 :: DASH-331

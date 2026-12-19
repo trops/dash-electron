@@ -175,13 +175,7 @@ const SCREENS = [
         name: "layout/row-sizing",
         go: async (p) => {
             await editMode(p, WIDGETS);
-            // DASH-331: the row's size menu in words (a select; was the S / G /
-            // 1x pop-over).
-            await click(
-                F.core.has("layout-editor-board")
-                    ? role(p, "combobox", "Row 1 size")
-                    : p.getByTitle("Row sizing (click to change)")
-            );
+            await click(p.getByTitle("Row sizing (click to change)"));
         },
     },
     // workflow

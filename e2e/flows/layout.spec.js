@@ -30,8 +30,8 @@ const widgetsOf = (ws) =>
 const cells = (g) =>
     Object.keys(g).filter((k) => /^\d+\.\d+$/.test(k) && !g[k].hide);
 // DASH-331 (screen map Layout Editor, marks 19–22): the title row is the
-// edit bar (no + Row / + Column), the gutters' size menus are in words
-// ("Row N size", "Column N size"), and a card's merge pick is a checkbox
+// edit bar (no + Row / + Column); the gutters keep the compact size picker
+// (John 2026-12-18) with its old names; a card's merge pick is a checkbox
 // ("Select <widget|cell N> for merge"). No Dashboard tab (General has it).
 const BOARD = "layout-editor-board";
 const board = () => F.core.has(BOARD);
@@ -76,22 +76,16 @@ test("L4 Row gutter: delete row", async ({ app: { page } }) => {
 
 test("L5 Row sizing 2x", async ({ app: { page } }) => {
     await edit(page);
-    if (board()) await pickSize(page, "Row 1 size", "2×");
-    else {
-        await page.getByTitle("Row sizing (click to change)").first().click();
-        await btn(page, "2x").click();
-    }
+    await page.getByTitle("Row sizing (click to change)").first().click();
+    await btn(page, "2x").click();
     await save(page);
     expect(String((await grid(page)).rowHeights?.["1"])).toBe("2");
 });
 
 test("L6 Row sizing S", async ({ app: { page } }) => {
     await edit(page);
-    if (board()) await pickSize(page, "Row 1 size", "Shrink to fit");
-    else {
-        await page.getByTitle("Row sizing (click to change)").first().click();
-        await btn(page, "S").click();
-    }
+    await page.getByTitle("Row sizing (click to change)").first().click();
+    await btn(page, "S").click();
     await save(page);
     expect((await grid(page)).rowModes?.["1"]).toBe("shrink");
 });
@@ -114,14 +108,8 @@ test("L8 Column gutter: delete column", async ({ app: { page } }) => {
 test("L9 Column sizing 1/3", async ({ app: { page } }) => {
     await edit(page);
     await btn(page, "Add column after column 1").click();
-    if (board()) await pickSize(page, "Column 1 size", "1/3");
-    else {
-        await page
-            .getByTitle("Column sizing (click to change)")
-            .first()
-            .click();
-        await btn(page, "1/3").click();
-    }
+    await page.getByTitle("Column sizing (click to change)").first().click();
+    await btn(page, "1/3").click();
     await save(page);
     expect((await grid(page)).colModes?.["1"]).toBe("1/3");
 });
@@ -409,15 +397,19 @@ test("SM-E2 Column gutter: add column before", async ({ app: { page } }) => {
     ).toBe(widgetAt(g0, "1.1"));
 });
 
-test("SM-E3 Column size in words", async ({ app: { page } }) => {
-    F.core.need(BOARD, "the column size menu in words (DASH-331)");
+// The board's column menu in words wasn't kept (John 2026-12-18): the
+// compact picker stays, so this checks two of its choices on two columns.
+test("SM-E3 Column sizes", async ({ app: { page } }) => {
     await edit(page);
     await btn(page, "Add column after column 1").click();
-    await pickSize(page, "Column 1 size", "2×");
-    await pickSize(page, "Column 2 size", "Shrink to fit");
+    const pick = page.getByTitle("Column sizing (click to change)");
+    await pick.nth(0).click();
+    await btn(page, "1/2").click();
+    await pick.nth(1).click();
+    await btn(page, "S").click();
     await save(page);
     const g = await grid(page);
-    expect(g.colModes?.["1"]).toBe("2x");
+    expect(g.colModes?.["1"]).toBe("1/2");
     expect(g.colModes?.["2"]).toBe("shrink");
 });
 
