@@ -825,3 +825,13 @@ Kept from above: S6 (+ New skill › Write one), S7 (Delete skill). The stories 
 ### Settings › Widgets (DASH-345)
 
 Built: the rows moved to Settings › Widgets (`widgets.spec.js`) above.
+
+## Leads (dash-core DASH-341, screen map 27–29)
+
+Engine side; John's answers 2026-12-19: a lead can't be deleted through any API (Turn off lead stays on the Team page's lead tile, D8c); you talk only to leads. Unit tests in dash-core `electron/bots/leadsMandatory.test.js` (models mocked). The flows that touch leads (`rail`, `dashboard`, `workflow` D8c, `create`) run unchanged.
+
+| ID  | Action                                    | Where on the screen                   | What it saves                                             | Test                                  | John's call |
+| --- | ----------------------------------------- | ------------------------------------- | --------------------------------------------------------- | ------------------------------------- | ----------- |
+| LD1 | A new dashboard has its lead              | New dashboard (Create's ways, C11)    | a `role: "lead"` bot on it in `bots.list` once it's saved | dash-core leadsMandatory.test.js      | C11         |
+| LD2 | Talk to a bot talks only to the lead      | Dashboard settings › Widgets, its row | no Bot setting; its chat is the lead's                    | inventory (approved removal DASH-341) | 2026-12-19  |
+| LD3 | A bot on no dashboard has no conversation | its window (Docs helper)              | no Open conversation; not a contact in the lead workspace | dash-core BotPage / workspaceContacts | 2026-12-19  |
