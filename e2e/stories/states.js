@@ -819,16 +819,18 @@ const editorGrid = {
                 ...i,
                 component: renamed(i.component),
                 componentName: renamed(i.componentName),
-                // The board's names on the cards (Runs this week included).
-                userPrefs: {
-                    ...(i.userPrefs || {}),
-                    title:
-                        (i.userPrefs && i.userPrefs.title) ||
-                        (i.userConfig && i.userConfig.title) ||
-                        (i.component === "dash.bots.RunsThisWeek"
-                            ? "Runs this week"
-                            : undefined),
-                },
+                // The board's names on the cards. The app builds a card's
+                // userPrefs from userConfigValues (LayoutModel), so the
+                // stand-in's title goes there: "Runs this week".
+                ...(i.component === "dash.bots.RunsThisWeek"
+                    ? {
+                          userConfigValues: {
+                              ...(i.userConfigValues || {}),
+                              title: "Runs this week",
+                          },
+                          userPrefsSet: ["title"],
+                      }
+                    : {}),
                 listeners: Object.fromEntries(
                     Object.entries(i.listeners || {}).map(([k, v]) => [
                         k,
@@ -870,6 +872,46 @@ const editorGrid = {
             editorWas
         );
         editorWas = null;
+        await F.reload(page);
+    },
+};
+
+// The Layout Editor board's Add tab (DASH-331): Recently created lists Fs
+// Probe 2 Text, Read and Film first ("Show 2 more" after them). The seed
+// registers every package at the same moment, so the app orders them by
+// key (Sprint burndown first). Reinstalling the three from copies of their
+// own folders, Film then Read then Text, makes them the newest, in the
+// board's order. Undo reinstalls them Text, Read, Film, so Film, Read, Text
+// keep their seed order among themselves (the ticket's app is thrown away
+// after its stories; the seed's shared registered time can't be written
+// back through the app).
+const BOARD_RECENT = [
+    "@ai-built/fsprobe2film",
+    "@ai-built/fsprobe2read",
+    "@ai-built/fsprobe2text",
+];
+async function reinstallInOrder(page, ids) {
+    const fs = require("fs");
+    const os = require("os");
+    const path = require("path");
+    const list = (await F.api(page, "widgets.list")) || [];
+    for (const id of ids) {
+        const entry = list.find((e) => (e.packageId || e.name) === id);
+        if (!entry || !entry.path) throw new Error(`no installed ${id}`);
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "dash331-"));
+        fs.cpSync(entry.path, tmp, { recursive: true });
+        await F.api(page, "widgets.installLocal", id, tmp);
+        // Distinct registered times, newest last.
+        await page.waitForTimeout(50);
+    }
+}
+const boardRecent = {
+    prep: async (page) => {
+        await reinstallInOrder(page, BOARD_RECENT);
+        await F.reload(page);
+    },
+    undo: async (page) => {
+        await reinstallInOrder(page, [...BOARD_RECENT].reverse());
         await F.reload(page);
     },
 };
@@ -1744,7 +1786,7 @@ const STATES = [
     {
         story: "LayoutEditor",
         ticket: "DASH-331",
-        ...both(editorGrid),
+        ...both(editorGrid, boardRecent),
         go: screen("layout/edit"),
         dataRegions: [EDITOR_WIDGET_DATA],
         note: "Code Factory's grid as the board draws it (editorGrid: 2 × 2, Open tickets, Pull requests, Runs this week and an empty cell), then Edit layout.",
