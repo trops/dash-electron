@@ -926,6 +926,8 @@ const EDITOR_WIDGET_DATA = {
         /Fixture widget: no data/,
         /^Open tickets$/,
         /^Pull requests$/,
+        // The stand-in's own body (Dash's Bot activity) heads it so.
+        /^Bot activity$/,
         /^No bot runs yet/,
         /^No bot runs on this dashboard yet/,
     ],
