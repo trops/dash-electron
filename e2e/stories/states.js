@@ -66,14 +66,60 @@ const clickText = (text) => (page) =>
     S.click(page.getByText(text, { exact: true }));
 const clickButton = (name) => (page) =>
     S.click(page.getByRole("button", { name }));
-// Settings › Bots & teams (DASH-340): pick a bot in the directory's list.
-const pickDirectoryBot = (name) => (page) =>
-    S.click(
+// Settings › Bots & teams (DASH-340): pick a bot in the directory's list,
+// then scroll the page back to its top (the boards draw it unscrolled).
+const pickDirectoryBot = (name) => async (page) => {
+    await S.click(
         page
             .locator('[data-testid="bots-directory"]')
             .getByRole("button", { name, exact: true })
             .first()
     );
+    await page.evaluate(() => {
+        for (const el of document.querySelectorAll("*"))
+            if (el.scrollTop) el.scrollTop = 0;
+    });
+};
+// The directory's rows are the user's bots (data): the boards' sample bots
+// (Algolia lead, Dash widgets lead, …) against the fixture's (its leads
+// are named for their dashboards; Inbox summary's team; the prep's Probe
+// triage). Checked for presence, not words.
+const DIRECTORY_DATA = {
+    name: "Bots & teams: the user's bots (data)",
+    mock: [
+        /^Algolia lead/,
+        /^Dash widgets lead/,
+        /^Catalog che/,
+        /^Merchandiser/,
+        /^Algolia merchandising$/,
+    ],
+    app: [
+        /^Algolia merchandising Lead/,
+        /^Code Factory \(Dash widgets\) Lead/,
+        /^Inbox summary Lead/,
+        /^Mail summarizer/,
+        /^Probe triage/,
+        /^Catalog che/,
+        /^Merchandiser/,
+        /^Algolia merchandising$/,
+        /^Inbox summary$/,
+    ],
+};
+// The Dash team's Routed via MCP: the boards' sample tasks; the fixture
+// has none routed (its empty state).
+const ROUTED_DATA = {
+    name: "Routed via MCP (data)",
+    mock: [
+        /^Add a stock ticker widget/,
+        /^Make a bot for my reading list/,
+        /^Book a table for Friday/,
+        /^Claude (Desktop|Code) · /,
+        /^Sent to /,
+        /^Asked back/,
+        /^No team$/,
+    ],
+    app: [/^Nothing routed via MCP yet/],
+};
 // With nothing picked in the line: How it runs (the app opens with its
 // start picked, as the boards do).
 const nothingPicked = (page) => F.nothingPicked(page);
@@ -2199,20 +2245,22 @@ const STATES = [
     {
         story: "BotsAndTeamsCall4A",
         ticket: "DASH-340",
-        ...coderOnProbe,
+        ...both(coderOnProbe, probeWeeklyTriage),
         go: seq(screen("settings/Bots & teams"), pickDirectoryBot("Coder")),
-        note: "Call 4 A (John 2026-12-19). Coder picked, on Code Factory and Probe (coderOnProbe).",
+        dataRegions: [DIRECTORY_DATA],
+        note: "Call 4 A (John 2026-12-19). Coder picked, on Code Factory and Probe and Probe's Weekly triage, step 2 (coderOnProbe, probeWeeklyTriage).",
     },
     {
         story: "BotsAndTeamsAppBot",
         ticket: "DASH-340",
-        ...coderOnProbe,
+        ...both(coderOnProbe, probeWeeklyTriage),
+        dataRegions: [DIRECTORY_DATA],
         go: seq(screen("settings/Bots & teams"), pickDirectoryBot("Builder")),
     },
     {
         story: "BotsAndTeamsDashTeam",
         ticket: "DASH-340",
-        ...coderOnProbe,
+        dataRegions: [ROUTED_DATA],
         go: seq(
             screen("settings/Bots & teams"),
             pickDirectoryBot("Builder"),
@@ -2223,6 +2271,7 @@ const STATES = [
     {
         story: "LeadWindow",
         ticket: "DASH-340",
+        fullFrame: true,
         // The board draws Code Factory's lead's window over its dashboard,
         // on SOUL.md: opened the way the app's notifications open a bot.
         go: async (page) => {
@@ -2255,7 +2304,8 @@ const STATES = [
         // Call 4 B wasn't chosen (John picked A): report only.
         story: "BotsAndTeamsCall4B",
         ticket: "DASH-340-call4B",
-        ...coderOnProbe,
+        ...both(coderOnProbe, probeWeeklyTriage),
+        dataRegions: [DIRECTORY_DATA],
         go: seq(screen("settings/Bots & teams"), pickDirectoryBot("Coder")),
         note: "Call 4 B, not chosen (John picked A): report only.",
     },

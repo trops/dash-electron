@@ -33,7 +33,12 @@ async function dashTeam(page) {
 
 test("SM-BT1 Search bots narrows the list", async ({ app: { page } }) => {
     await open(page);
-    await page.getByRole("textbox", { name: "Search bots" }).fill("Coder");
+    await page
+        .getByRole("searchbox", { name: "Search bots" })
+        .or(page.getByRole("textbox", { name: "Search bots" }))
+        .or(page.getByPlaceholder("Search bots"))
+        .first()
+        .fill("Coder");
     await expect(
         yours(page).getByRole("button", { name: "Coder", exact: true })
     ).toBeVisible();
@@ -122,7 +127,7 @@ test("SM-BT6 The Dash team's Team page: pause a role, then resume it (C5)", asyn
         "the Scout resumed"
     );
     // ← Bots & teams goes back to the list.
-    await page.getByRole("button", { name: /Bots & teams/ }).first().click();
+    await team.getByRole("button", { name: "\u2190 Bots & teams" }).click();
     await expect(list(page)).toBeVisible();
 });
 
