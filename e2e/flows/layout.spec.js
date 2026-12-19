@@ -77,6 +77,18 @@ test("L4 Row gutter: delete row", async ({ app: { page } }) => {
 test("L5 Row sizing 2x", async ({ app: { page } }) => {
     await edit(page);
     await page.getByTitle("Row sizing (click to change)").first().click();
+    // A picture of the open picker for the owner (DASH-331, kept compact
+    // picker vs the board's menu); kept with the report.
+    await page
+        .screenshot({
+            path: require("path").join(
+                __dirname,
+                "report",
+                "layout-row-picker-open.png"
+            ),
+            clip: { x: 0, y: 60, width: 720, height: 520 },
+        })
+        .catch(() => {});
     await btn(page, "2x").click();
     await save(page);
     expect(String((await grid(page)).rowHeights?.["1"])).toBe("2");
