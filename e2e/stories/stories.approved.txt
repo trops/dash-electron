@@ -47,3 +47,12 @@ LayoutEditor :: - MISSING in app: "Fs Probe 2 Film @ai-built/fsprobe2film" (stor
 LayoutEditor :: - MISSING in app: "Bot activity @dash/bots" (story at 1098,588 269×52) :: DASH-331
 LayoutEditor :: - MISSING in app: "Bot results @dash/bots" (story at 1098,644 269×52) :: DASH-331
 LayoutEditor :: - MISSING in app: "Job run @dash/bots" (story at 1098,700 269×52) :: DASH-331
+# DASH-331 (John 2026-12-19): row 2's contents sit lower under the old row rule
+# (two 1x rows share the window); Bot results' row keeps "· 1 handler" ("Keep it");
+# the next package group shows below Bots (built in) ("Accept").
+LayoutEditor :: - MOVED: "Select Runs this week for merge" story 142,490 18×18 → app 146,552 18×18 :: DASH-331
+LayoutEditor :: - MOVED: "Runs this week options" story 531,483 32×32 → app 529,545 32×32 :: DASH-331
+LayoutEditor :: - MOVED: "Add widget" story 763,584 114×34 → app 766,695 115×34 :: DASH-331
+LayoutEditor :: - MOVED: "Build with AI" story 760,626 120×34 → app 763,737 121×34 :: DASH-331
+LayoutEditor :: - RESIZED: "Bot results" story 1110,652 67×20 → app 1109,659 129×20 :: DASH-331
+LayoutEditor :: - EXTRA in app (not in the story): "Fs Probe 2 Film" at 1109,831 :: DASH-331
