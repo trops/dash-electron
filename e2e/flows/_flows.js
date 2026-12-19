@@ -326,6 +326,14 @@ const FEATURES = {
     // filters and each group's Show N more.
     "layout-editor-board": () =>
         coreFile("dist/index.js").includes('"Editing layout"'),
+    // dash-core DASH-341 (screen map 27–29): every dashboard has its lead
+    // (made with it; can't be deleted), a lead passes build requests to
+    // the Dash Lead, and you talk only to leads (no conversation with a
+    // bot on no dashboard; Talk to a bot has no Bot setting).
+    "leads-only": () =>
+        coreFile("dist/electron/index.js").includes(
+            "pass it to the Dash Lead with team_ask_dash_team"
+        ),
 };
 const core = {
     get version() {
