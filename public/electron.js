@@ -1103,6 +1103,23 @@ function createWindow() {
     if (!ipcHandlersRegistered) {
         ipcHandlersRegistered = true;
 
+        // Connector gateway spike (DASH-351). Registers nothing unless
+        // DASH_EXPERIMENTAL_CONNECTORS=1; the sidecar starts on first use.
+        // A dash-core without the spike has no setupConnectorIpc: skip it.
+        dashCore.setupConnectorIpc?.({
+            ipcMain,
+            app,
+            safeStorage: require("electron").safeStorage,
+            binaryPath: app.isPackaged
+                ? path.join(process.resourcesPath, "open-connector-sidecar")
+                : path.join(
+                      __dirname,
+                      "..",
+                      "build-sidecar",
+                      "open-connector-sidecar"
+                  ),
+        });
+
         // --- Dialog ---
         logger.loggedHandle(CHOOSE_FILE, async (e, message) => {
             return showDialog(

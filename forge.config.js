@@ -33,6 +33,15 @@ module.exports = {
                 "{Contents/Resources/app.asar.unpacked/node_modules/@esbuild/**,Contents/Resources/app.asar.unpacked/node_modules/esbuild/**}",
         },
         name: process.env.REACT_APP_PACKAGE_NAME,
+        // Connector gateway spike (DASH-351): bundle the OpenConnector
+        // sidecar only when built with DASH_EXPERIMENTAL_CONNECTORS=1 (run
+        // `npm run build:open-connector` first). A normal build is unchanged.
+        ...(process.env.DASH_EXPERIMENTAL_CONNECTORS === "1"
+            ? { extraResource: ["./build-sidecar/open-connector-sidecar"] }
+            : {}),
+        // Never pack the sidecar build folder into app.asar (it ships once,
+        // as the extra resource above, and only in a flagged build).
+        ignore: [/^\/build-sidecar($|\/)/],
         icon: "./assets/icons/icon",
         // macOS asks before an app reaches devices on the local network
         // (a Home Assistant MCP server at 10.0.0.x, a NAS…). Without this

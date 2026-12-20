@@ -139,7 +139,8 @@
         "link-core": "bash scripts/link-pkg.sh link @trops/dash-core",
         "unlink-core": "bash scripts/link-pkg.sh unlink @trops/dash-core",
         "link-react": "bash scripts/link-pkg.sh link @trops/dash-react",
-        "unlink-react": "bash scripts/link-pkg.sh unlink @trops/dash-react"
+        "unlink-react": "bash scripts/link-pkg.sh unlink @trops/dash-react",
+        "build:open-connector": "bun scripts/build-open-connector.mjs"
     },
     "browser": {
         "fs": false,
@@ -191,8 +192,10 @@
         "@electron-forge/maker-zip": "^7.11.0",
         "@electron-forge/publisher-github": "^7.11.0",
         "@electron/rebuild": "^3.6.0",
+        "@hono/node-server": "2.1.13",
         "@noble/ed25519": "^3.1.0",
         "@noble/hashes": "^2.2.0",
+        "@oomol-lab/open-connector": "1.12.1",
         "@playwright/test": "^1.58.2",
         "@rollup/plugin-alias": "^4.0.3",
         "@rollup/plugin-commonjs": "^24.0.1",
@@ -207,6 +210,7 @@
         "babel-plugin-transform-import-css": "^1.0.0-alpha.11",
         "babel-plugin-transform-remove-console": "^6.9.4",
         "buffer": "^6.0.3",
+        "bun": "1.5.0",
         "concurrently": "^7.1.0",
         "electron": "^39.8.9",
         "events": "^3.3.0",
