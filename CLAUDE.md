@@ -224,7 +224,7 @@ When a task touches dash-core or dash-react AND dash-electron:
 
 ## ci.sh — The Only Approved Release Path
 
-The `scripts/ci.sh` script handles the full pipeline: Node 20 via nvm, Prettier, Tailwind CSS,
+The `scripts/ci.sh` script handles the full pipeline: Node 24 via nvm, Prettier, Tailwind CSS,
 CI build with ESLint errors, widget tests, commit, version bump, push, PR, merge, tag, and cleanup.
 
 ```bash

@@ -426,7 +426,7 @@ npm run ci:release -- -m "feat(widgets): add Slack integration"
 
 **What it does:**
 
-1. Ensure Node 20 via nvm
+1. Ensure Node 24 via nvm
 2. Update @trops deps to latest
 3. Run Prettier
 4. Build Tailwind CSS (if changed)

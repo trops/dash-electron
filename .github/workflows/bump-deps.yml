@@ -39,7 +39,7 @@ jobs:
                   token: ${{ secrets.DASH_BOT_TOKEN || github.token }}
             - uses: actions/setup-node@v5
               with:
-                  node-version: 20
+                  node-version: 24
             - name: Anything newer on npm?
               id: check
               run: |

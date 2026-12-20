@@ -1,0 +1,127 @@
+# DASH-352 Electron 45 upgrade: does the universal (x64 + arm64) build still
+# package, sign and notarize, as release-app.yml does it?
+#
+# Runs only on pushes to the upgrade branch. Same steps and secrets as
+# release-app.yml's macOS job (esbuild for both archs included), but named
+# "Dash Electron 45 Check" with its own identity, and the .dmg is kept as a
+# 7-day build artifact only: no tag, no release.
+name: Check — Electron 45 universal build (sign + notarize)
+
+on:
+    push:
+        branches:
+            - feat/DASH-352-electron-upgrade
+
+permissions:
+    contents: read
+    packages: read
+
+jobs:
+    sign-notarize:
+        runs-on: macos-latest
+        env:
+            REACT_APP_PACKAGE_NAME: Dash Electron 45 Check
+            REACT_APP_APP_NAME: Dash Electron 45 Check
+        steps:
+            - uses: actions/checkout@v5
+
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: "22"
+                  registry-url: "https://npm.pkg.github.com"
+
+            - name: Install dependencies
+              run: npm ci --legacy-peer-deps
+              env:
+                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN || secrets.GITHUB_TOKEN }}
+
+            - name: Electron is the pinned one
+              run: |
+                  ELECTRON_RUN_AS_NODE=1 npx electron -e 'console.log("electron", process.versions.electron, "node", process.versions.node)'
+
+            # Same as release-app.yml: both esbuild binaries, pinned to the
+            # installed version, for the universal stitcher.
+            - name: Install cross-arch esbuild binaries for universal build
+              run: |
+                  ESBUILD_VERSION=$(node -p "require('esbuild/package.json').version")
+                  npm install --no-save --force \
+                    "@esbuild/darwin-arm64@$ESBUILD_VERSION" \
+                    "@esbuild/darwin-x64@$ESBUILD_VERSION"
+
+            - name: Prepare environment
+              run: |
+                  cp .env.default .env
+                  # Its own identity, so it never shares a real Dash's data.
+                  echo "REACT_APP_IDENTIFIER=dash-electron-45-check" >> .env
+
+            - name: Install Apple certificate
+              env:
+                  APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+                  APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+                  KEYCHAIN_PASSWORD: ${{ github.run_id }}
+              run: |
+                  CERTIFICATE_PATH=$RUNNER_TEMP/certificate.p12
+                  KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
+                  echo -n "$APPLE_CERTIFICATE_BASE64" | base64 --decode -o $CERTIFICATE_PATH
+                  security create-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+                  security set-keychain-settings -lut 21600 $KEYCHAIN_PATH
+                  security unlock-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+                  security import $CERTIFICATE_PATH -P "$APPLE_CERTIFICATE_PASSWORD" \
+                      -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
+                  security set-key-partition-list -S apple-tool:,apple: \
+                      -k "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+                  security list-keychain -d user -s $KEYCHAIN_PATH
+
+            - name: Build Tailwind CSS
+              run: npm run build:css
+
+            - name: Build React app
+              run: npx craco build
+
+            - name: Build, sign and notarize the app (universal)
+              run: |
+                  sudo sysctl -w kern.maxfiles=524288
+                  sudo sysctl -w kern.maxfilesperproc=524288
+                  ulimit -n 524288
+                  npx electron-forge make --arch=universal
+              env:
+                  NODE_ENV: production
+                  REACT_APP_APPLE_CERT_ID: ${{ secrets.APPLE_CERT_ID }}
+                  REACT_APP_APPLE_ID: ${{ secrets.APPLE_ID }}
+                  REACT_APP_APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+                  REACT_APP_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
+            - name: Verify signature and architectures
+              run: |
+                  APP_PATH=$(find out -name "*.app" -maxdepth 3 | head -1)
+                  codesign --verify --deep --strict "$APP_PATH" && echo "App signature: OK"
+                  spctl --assess --type execute "$APP_PATH" && echo "App assessment: OK"
+                  lipo -archs "$APP_PATH/Contents/MacOS/"* 
+                  find "$APP_PATH/Contents/Resources/app.asar.unpacked" -name esbuild -type f -exec lipo -archs {} \; -print
+                  du -sh "$APP_PATH"
+
+            - name: Notarize and staple DMG
+              env:
+                  REACT_APP_APPLE_ID: ${{ secrets.APPLE_ID }}
+                  REACT_APP_APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+                  REACT_APP_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+              run: |
+                  DMG_PATH=$(find out/make -name "*.dmg" | head -1)
+                  xcrun notarytool submit "$DMG_PATH" \
+                      --apple-id "$REACT_APP_APPLE_ID" \
+                      --password "$REACT_APP_APPLE_PASSWORD" \
+                      --team-id "$REACT_APP_APPLE_TEAM_ID" \
+                      --wait
+                  xcrun stapler staple "$DMG_PATH"
+                  du -sh "$DMG_PATH"
+
+            - name: Upload DMG (build artifact only, no release)
+              uses: actions/upload-artifact@v6
+              with:
+                  name: dash-electron-45-check-macos-universal
+                  path: out/make/**/*.dmg
+                  retention-days: 7
+
+            - name: Clean up keychain
+              if: always()
+              run: security delete-keychain $RUNNER_TEMP/app-signing.keychain-db
