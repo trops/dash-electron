@@ -307,6 +307,39 @@ const checksOf = (...steps) => ({
 });
 const NOTE = "\n\n(Fixture bot: it never acts outside Dash.)";
 
+// Today at 10:42 and 09:15, and yesterday (the boards' times).
+function boardRoutes() {
+    const at = (days, h, m) => {
+        const d = new Date();
+        d.setDate(d.getDate() - days);
+        d.setHours(h, m, 0, 0);
+        return d.toISOString();
+    };
+    return [
+        {
+            id: "route_fx_1",
+            task: "Add a stock ticker widget",
+            from: "Claude Desktop",
+            at: at(0, 10, 42),
+            team: { id: String(DASH.widgets.id), name: DASH.widgets.name },
+        },
+        {
+            id: "route_fx_2",
+            task: "Make a bot for my reading list",
+            from: "Claude Code",
+            at: at(0, 9, 15),
+            ambiguous: [DASH.cf.name, DASH.probe.name],
+        },
+        {
+            id: "route_fx_3",
+            task: "Book a table for Friday",
+            from: "Claude Desktop",
+            at: at(1, 18, 30),
+            none: true,
+        },
+    ];
+}
+
 function bots(workRoot) {
     const out = {};
     const bot = (id, def) => {
@@ -495,6 +528,11 @@ function bots(workRoot) {
         store: {
             bots: out,
             runs: {},
+            // The Dash Lead's Routed via MCP, as the Dash team's Team page
+            // board draws it (DASH-340, C5): sent, asked back, no team.
+            // Kept as plain JSON (the store opens plain values as they are).
+            // Stored oldest first; the app lists newest first.
+            mcpRoutes: JSON.stringify(boardRoutes().reverse()),
             settings: {
                 autoLeads: true,
                 background: false,

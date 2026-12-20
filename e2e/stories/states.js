@@ -66,6 +66,83 @@ const clickText = (text) => (page) =>
     S.click(page.getByText(text, { exact: true }));
 const clickButton = (name) => (page) =>
     S.click(page.getByRole("button", { name }));
+// Settings › Bots & teams (DASH-340): pick a bot in the directory's list,
+// then scroll the page back to its top (the boards draw it unscrolled).
+const pickDirectoryBot = (name) => async (page) => {
+    await S.click(
+        page
+            .locator('[data-testid="bots-directory"]')
+            .getByRole("button", { name, exact: true })
+            .first()
+    );
+    await page.evaluate(() => {
+        for (const el of document.querySelectorAll("*"))
+            if (el.scrollTop) el.scrollTop = 0;
+    });
+};
+// The boards' bots in Settings › Bots & teams (DASH-340): the leads named
+// as the boards name them (through the app's API; put back after), and
+// the fixture's bots the boards don't have (Inbox summary's team, the
+// prep's Probe triage) left out of the picture.
+let leadNamesWas = null;
+const boardLeadNames = {
+    prep: async (page) => {
+        leadNamesWas = {};
+        for (const [id, name] of [
+            [F.FX.algoliaLead, "Algolia lead"],
+            [F.FX.widgetsLead, "Dash widgets lead"],
+            [F.FX.probeLead, "Probe lead"],
+        ]) {
+            const b = await F.bot(page, id);
+            if (!b) continue;
+            leadNamesWas[id] = b.name;
+            await F.api(page, "bots.save", { id, name });
+        }
+    },
+    undo: async (page) => {
+        for (const [id, name] of Object.entries(leadNamesWas || {}))
+            await F.api(page, "bots.save", { id, name });
+        leadNamesWas = null;
+    },
+};
+// The boards' Triage and Tester are on Code Factory and Probe too.
+let probeTeamsWas = null;
+const triageTesterOnProbe = {
+    prep: async (page) => {
+        probeTeamsWas = {};
+        for (const id of [F.FX.triage, F.FX.tester]) {
+            const b = await F.bot(page, id);
+            if (!b) continue;
+            probeTeamsWas[id] = b.teams || [F.FX.cf];
+            await F.api(page, "bots.save", {
+                id,
+                teams: [F.FX.cf, F.FX.probe],
+            });
+        }
+    },
+    undo: async (page) => {
+        for (const [id, teams] of Object.entries(probeTeamsWas || {}))
+            await F.api(page, "bots.save", { id, teams });
+        probeTeamsWas = null;
+    },
+};
+const NOT_ON_BOARD = ["Inbox summary Lead", "Mail summarizer", "Probe triage"];
+const leaveOutRows = async (page) => {
+    await page.evaluate((names) => {
+        for (const row of document.querySelectorAll(
+            '[data-testid="bots-directory"] [role="listitem"]'
+        )) {
+            const b = row.querySelector("button");
+            const label = b && b.getAttribute("aria-label");
+            if (
+                names.some(
+                    (n) => label && label.toLowerCase() === n.toLowerCase()
+                )
+            )
+                row.remove();
+        }
+    }, NOT_ON_BOARD);
+};
 // With nothing picked in the line: How it runs (the app opens with its
 // start picked, as the boards do).
 const nothingPicked = (page) => F.nothingPicked(page);
@@ -2186,33 +2263,100 @@ const STATES = [
         note: "Job #10 on the Jobs screen: Coder's step open on its own (failed), with the boards' steps (boardJobs) and the fixture's Lint passes checks job (seed-fixture FX10_GOAL).",
     },
     // ---- App Settings
+    // DASH-340 (John 2026-12-19: call 4 A, C5 the Dash team's Team page).
+    // The boards pick Coder (on Code Factory and Probe: coderOnProbe, W2).
     {
         story: "BotsAndTeamsCall4A",
         ticket: "DASH-340",
-        go: screen("settings/Bots & teams"),
-        note: "Open call 4 (A).",
+        ...both(
+            coderOnProbe,
+            probeWeeklyTriage,
+            triageTesterOnProbe,
+            usedInValues,
+            boardLeadNames
+        ),
+        go: seq(
+            screen("settings/Bots & teams"),
+            pickDirectoryBot("Coder"),
+            leaveOutRows
+        ),
+        note: "Call 4 A (John 2026-12-19). Coder picked, on Code Factory and Probe and Probe's Weekly triage, step 2 (coderOnProbe, probeWeeklyTriage).",
     },
     {
         story: "BotsAndTeamsAppBot",
         ticket: "DASH-340",
+        ...both(
+            coderOnProbe,
+            probeWeeklyTriage,
+            triageTesterOnProbe,
+            usedInValues,
+            boardLeadNames
+        ),
         go: seq(
             screen("settings/Bots & teams"),
-            opt("Builder", clickText("Builder"))
+            pickDirectoryBot("Builder"),
+            leaveOutRows
         ),
+    },
+    {
+        story: "BotsAndTeamsDashTeam",
+        ticket: "DASH-340",
+        go: seq(
+            screen("settings/Bots & teams"),
+            pickDirectoryBot("Builder"),
+            opt("Open the Dash team", clickButton("Open Builder on Dash team"))
+        ),
+        note: "C5 (John 2026-12-19): Builder's On these teams › Dash team › Open.",
     },
     {
         story: "LeadWindow",
         ticket: "DASH-340",
-        go: seq(
-            screen("settings/Bots & teams"),
-            opt("Planner (Code Factory's lead)", clickText("Planner"))
-        ),
+        fullFrame: true,
+        // The board draws Code Factory's lead's window over its dashboard,
+        // on SOUL.md: opened the way the app's notifications open a bot.
+        go: async (page) => {
+            await F.home(page, CF);
+            const bots = await F.api(page, "bots.list");
+            const ws = (await F.workspaces(page)).find((w) => w.name === CF);
+            const lead = (bots || []).find(
+                (b) =>
+                    b.role === "lead" &&
+                    ws &&
+                    String(b.workspaceId) === String(ws.id)
+            );
+            if (!lead) throw new Error("Code Factory has no lead");
+            await page.evaluate(
+                (botId) =>
+                    window.dispatchEvent(
+                        new CustomEvent("dash:open-bot", {
+                            detail: { botId, tab: "settings" },
+                        })
+                    ),
+                lead.id
+            );
+            await page
+                .locator('[data-testid="bot-page"]')
+                .first()
+                .waitFor({ state: "visible", timeout: 15000 });
+        },
     },
     {
+        // Call 4 B wasn't chosen (John picked A): report only.
         story: "BotsAndTeamsCall4B",
-        ticket: "DASH-340",
-        go: screen("settings/Bots & teams"),
-        note: "Open call 4 (B).",
+        ticket: "DASH-340-call4B",
+        ...both(
+            coderOnProbe,
+            probeWeeklyTriage,
+            triageTesterOnProbe,
+            usedInValues,
+            boardLeadNames
+        ),
+        go: seq(
+            screen("settings/Bots & teams"),
+            pickDirectoryBot("Coder"),
+            leaveOutRows
+        ),
+        note: "Call 4 B, not chosen (John picked A): report only.",
     },
     {
         story: "SettingsProviders",
