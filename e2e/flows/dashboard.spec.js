@@ -27,6 +27,9 @@ async function newWindow(app, act) {
     const p = app.electronApp.waitForEvent("window", { timeout: 10000 });
     await act();
     const w = await p;
+    // Electron 45 reports the new window before its page starts loading, so
+    // its url is empty at the "window" event (DASH-352): wait for the load.
+    await w.waitForLoadState("domcontentloaded").catch(() => {});
     const url = w.url();
     await w.close().catch(() => {});
     return url;

@@ -111,6 +111,14 @@ test("MT3 Run it from each team: each run is for that team, sessions kept per te
         "a Coder run for Code Factory",
         60000
     );
+    // Wait for it to finish, as for Probe's run: its prompt reaches the CLI
+    // and its session is saved only then. Checking sooner raced the run
+    // (Electron 45 starts the CLI a little later, DASH-352).
+    await until(
+        async () => !(await coderRunning(page)),
+        "Coder's Code Factory run over",
+        90000
+    );
     // Both runs reached the (fake) CLI.
     const prompts = app.runs().map((r) => r.prompt || "");
     expect(prompts.some((p) => p.includes("From Probe."))).toBe(true);
