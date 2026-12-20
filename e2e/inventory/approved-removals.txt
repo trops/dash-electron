@@ -346,3 +346,4 @@ settings/Bots & teams :: button · Set up Code Factory (Dash widgets) team :: DA
 settings/Bots & teams :: button · Set up Inbox summary team :: DASH-340
 settings/Bots & teams :: button · Set up Probe team :: DASH-340
 botsettings/* :: button · Open conversation :: DASH-340
+settings/Bots & teams :: button · Set up Algolia merchandising team :: DASH-340

@@ -105,6 +105,27 @@ const boardLeadNames = {
         leadNamesWas = null;
     },
 };
+// The boards' Triage and Tester are on Code Factory and Probe too.
+let probeTeamsWas = null;
+const triageTesterOnProbe = {
+    prep: async (page) => {
+        probeTeamsWas = {};
+        for (const id of [F.FX.triage, F.FX.tester]) {
+            const b = await F.bot(page, id);
+            if (!b) continue;
+            probeTeamsWas[id] = b.teams || [F.FX.cf];
+            await F.api(page, "bots.save", {
+                id,
+                teams: [F.FX.cf, F.FX.probe],
+            });
+        }
+    },
+    undo: async (page) => {
+        for (const [id, teams] of Object.entries(probeTeamsWas || {}))
+            await F.api(page, "bots.save", { id, teams });
+        probeTeamsWas = null;
+    },
+};
 const NOT_ON_BOARD = ["Inbox summary Lead", "Mail summarizer", "Probe triage"];
 const leaveOutRows = async (page) => {
     await page.evaluate((names) => {
@@ -2247,7 +2268,12 @@ const STATES = [
     {
         story: "BotsAndTeamsCall4A",
         ticket: "DASH-340",
-        ...both(coderOnProbe, probeWeeklyTriage, boardLeadNames),
+        ...both(
+            coderOnProbe,
+            probeWeeklyTriage,
+            triageTesterOnProbe,
+            boardLeadNames
+        ),
         go: seq(
             screen("settings/Bots & teams"),
             pickDirectoryBot("Coder"),
@@ -2258,7 +2284,12 @@ const STATES = [
     {
         story: "BotsAndTeamsAppBot",
         ticket: "DASH-340",
-        ...both(coderOnProbe, probeWeeklyTriage, boardLeadNames),
+        ...both(
+            coderOnProbe,
+            probeWeeklyTriage,
+            triageTesterOnProbe,
+            boardLeadNames
+        ),
         go: seq(
             screen("settings/Bots & teams"),
             pickDirectoryBot("Builder"),
@@ -2311,7 +2342,12 @@ const STATES = [
         // Call 4 B wasn't chosen (John picked A): report only.
         story: "BotsAndTeamsCall4B",
         ticket: "DASH-340-call4B",
-        ...both(coderOnProbe, probeWeeklyTriage, boardLeadNames),
+        ...both(
+            coderOnProbe,
+            probeWeeklyTriage,
+            triageTesterOnProbe,
+            boardLeadNames
+        ),
         go: seq(
             screen("settings/Bots & teams"),
             pickDirectoryBot("Coder"),
