@@ -3,7 +3,7 @@
 // update or a change to an exemplar widget (DASH-201).
 
 /** The dash-react these props were read from. */
-export const DASH_REACT_VERSION = "1.0.142";
+export const DASH_REACT_VERSION = "1.0.144";
 
 /**
  * Component → { props, defaults, forwards }: the props it reads,
@@ -1245,6 +1245,7 @@ export const DASH_REACT_PROPS = {
         props: [
             "children",
             "className",
+            "help",
             "hint",
             "hintBelow",
             "label",
@@ -1252,6 +1253,7 @@ export const DASH_REACT_PROPS = {
         ],
         defaults: {
             className: '""',
+            help: "null",
             hint: "null",
             hintBelow: "false",
             label: "null",
@@ -1399,6 +1401,13 @@ export const DASH_REACT_PROPS = {
             onClick: "null",
             padding: "true",
             textColor: "null",
+        },
+        forwards: false,
+    },
+    HelpTip: {
+        props: ["children", "testId", "title"],
+        defaults: {
+            title: '""',
         },
         forwards: false,
     },
@@ -1724,12 +1733,14 @@ export const DASH_REACT_PROPS = {
             "height",
             "isOpen",
             "setIsOpen",
+            "size",
             "width",
         ],
         defaults: {
             closeOnOutsideClick: "true",
-            height: '"h-auto"',
-            width: '"w-5/6"',
+            height: "null",
+            size: "null",
+            width: "null",
         },
         forwards: false,
     },
@@ -2463,14 +2474,16 @@ export const DASH_REACT_PROPS = {
             "inline",
             "isOpen",
             "setIsOpen",
+            "size",
             "width",
         ],
         defaults: {
             className: '""',
             closeOnOutsideClick: "true",
-            height: '"h-5/6"',
+            height: "null",
             inline: "false",
-            width: '"w-11/12 xl:w-5/6"',
+            size: "null",
+            width: "null",
         },
         forwards: false,
     },
