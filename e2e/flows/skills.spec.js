@@ -166,13 +166,19 @@ test("SM-K5 + New skill › From a bot…: tick a paragraph, Next, Save as skill
     await newSkillMenu(page, "From a bot");
     const picker = page.locator('[data-testid="from-bot"]');
     await expect(picker).toBeVisible();
-    await picker.getByRole("button", { name: /^Bot/ }).click();
-    await page
-        .getByRole("listbox")
-        .last()
-        .getByRole("option", { name: /^Coder/ })
-        .first()
-        .click();
+    // "Bot": a native select (dash-react's SelectInput), or its listbox.
+    const combo = picker.getByRole("combobox", { name: "Bot" });
+    if (await combo.count())
+        await combo.selectOption({ label: "Coder · Code Factory" });
+    else {
+        await picker.getByRole("button", { name: /^Bot/ }).click();
+        await page
+            .getByRole("listbox")
+            .last()
+            .getByRole("option", { name: /^Coder/ })
+            .first()
+            .click();
+    }
     // Coder's first paragraph (its instructions, then the fixture's note).
     const para = "Make the planned change";
     const first = picker.getByRole("checkbox").first();
