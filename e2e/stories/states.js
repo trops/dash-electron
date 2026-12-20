@@ -1688,6 +1688,219 @@ const providersConnected = {
         }, CONNECTORS);
     },
 };
+// Settings › Skills (DASH-344): the board's skills (AppSkills.js SKILLS).
+// Yours are the board's eight, each with the board's "When to use it" and
+// instructions (ticket-sizing has none, so it needs a fix); the fixture's
+// other four are set aside. Who has each is the board's: Code Factory has
+// code-review-checklist as a team, and only Plan Reviewer and Reviewer get
+// it from there (Planner, Triage, Coder and Tester are off the team while
+// the picture is taken); the rest are bots' own. Triage failed "Ticket has
+// a size and a label" and fixed it in three jobs, so the banner offers the
+// repeat fix as a skill. All put back after.
+const BOARD_SKILLS = [
+    [
+        "catalog-rules",
+        "When checking an Algolia catalog for products that break the merchandising rules",
+        "1. List the products in the index.\n2. Flag any that break a rule in the playbook.",
+    ],
+    [
+        "code-review-checklist",
+        "When reviewing a pull request or a plan in dash-core or dash-electron",
+        "- Tests cover the change.\n- No new lint problems.\n- The PR says what it changes for the user.",
+    ],
+    [
+        "dash-repo-map",
+        "When a task needs to find where something lives in the Dash repos",
+        "dash-core: the app's screens and electron side.\ndash-react: the components.\ndash-electron: the shell and e2e.",
+    ],
+    [
+        "jira-labels",
+        "When filing or triaging a ticket in the DASH project",
+        "Every ticket gets one of: bug, feature, chore. A UI ticket also gets ui.",
+    ],
+    [
+        "merch-playbook",
+        "When changing merchandising rules or boosting products in Algolia",
+        "Boost new arrivals for 14 days. Never bury a product that's on sale.",
+    ],
+    [
+        "release-notes",
+        "When writing release notes from merged pull requests",
+        "One line per change, in the user's words. Group by Added, Changed, Fixed.",
+    ],
+    [
+        "ticket-sizing",
+        "",
+        "Give every item a size (S, M, L) and one label: bug, feature or chore.",
+    ],
+    [
+        "writing-tests",
+        "When a change needs tests, or a test fails",
+        "Write the failing test first. Run npm test before you hand off.",
+    ],
+];
+const NOT_ON_SKILLS_BOARD = [
+    "security-review",
+    "spot-duplicates",
+    "summaries",
+    "write-docs",
+];
+// Each bot's own skills on the board.
+const BOARD_OWN_SKILLS = () => ({
+    [F.FX.catalog]: ["catalog-rules"],
+    [F.FX.merch]: ["merch-playbook"],
+    [F.FX.docs]: ["release-notes"],
+    [F.FX.planner]: ["dash-repo-map"],
+    [F.FX.triage]: ["ticket-sizing", "jira-ticket-work"],
+    [F.FX.coder]: ["writing-tests", "git-pr-workflow"],
+    [F.FX.tester]: ["writing-tests"],
+});
+const OFF_CF_FOR_SKILLS = () => [
+    F.FX.planner,
+    F.FX.triage,
+    F.FX.coder,
+    F.FX.tester,
+];
+// Three jobs where Triage's "Ticket has a size and a label" failed on the
+// first try and passed after one fix (dash-core failurePatterns.js).
+const repeatFixRuns = () => {
+    const out = [];
+    for (let i = 0; i < 3; i++) {
+        const goalId = `goal_fx_skills_${i}`;
+        const day = `2026-12-1${i + 1}`;
+        out.push(
+            {
+                startedAt: `${day}T09:00:00.000Z`,
+                endedAt: `${day}T09:02:00.000Z`,
+                at: `${day}T09:02:00.000Z`,
+                status: "completed",
+                prompt: "Take the next ticket.",
+                output: "Sized it.",
+                checks: { goalId, state: "failed" },
+            },
+            {
+                startedAt: `${day}T09:03:00.000Z`,
+                endedAt: `${day}T09:05:00.000Z`,
+                at: `${day}T09:05:00.000Z`,
+                status: "completed",
+                prompt: 'Take the next ticket.\n\n"Ticket has a size and a label" failed: the ticket has no size label.\nFix that, then answer again in full.',
+                output: "Added the size label.",
+                usage: { inputTokens: 9000, outputTokens: 1200 },
+                checks: { goalId, state: "passed" },
+            }
+        );
+    }
+    return out;
+};
+let skillsWas = null;
+const boardSkills = {
+    prep: async (page, { electronApp }) => {
+        const fs = require("fs");
+        const path = require("path");
+        const ud = await userDataOf(electronApp);
+        const dir = path.join(ud, "skills");
+        const aside = path.join(ud, "skills-set-aside-DASH-344");
+        skillsWas = { files: {}, bots: {}, team: null, aside, dir };
+        // The board's eight, as the fixture writes a skill (SKILL.md).
+        for (const [name, description, body] of BOARD_SKILLS) {
+            const file = path.join(dir, name, "SKILL.md");
+            skillsWas.files[file] = fs.existsSync(file)
+                ? fs.readFileSync(file, "utf8")
+                : null;
+            fs.mkdirSync(path.dirname(file), { recursive: true });
+            fs.writeFileSync(
+                file,
+                `---\nname: ${name}\ndescription: "${description}"\n---\n\n${body}\n`
+            );
+        }
+        fs.mkdirSync(aside, { recursive: true });
+        for (const name of NOT_ON_SKILLS_BOARD)
+            if (fs.existsSync(path.join(dir, name)))
+                fs.renameSync(path.join(dir, name), path.join(aside, name));
+        // Code Factory's team skills: code-review-checklist only.
+        const all = (await F.api(page, "skills.list")) || [];
+        skillsWas.team = all
+            .filter((s) =>
+                (s.teams || []).some(
+                    (t) => String(t.workspaceId) === String(F.FX.cf)
+                )
+            )
+            .map((s) => s.name);
+        await F.api(page, "skills.setTeamSkills", F.FX.cf, [
+            "code-review-checklist",
+        ]);
+        const own = BOARD_OWN_SKILLS();
+        const off = OFF_CF_FOR_SKILLS();
+        for (const id of new Set([...Object.keys(own), ...off])) {
+            const b = await F.bot(page, id);
+            if (!b) continue;
+            skillsWas.bots[id] = {
+                skills: b.skills || [],
+                teams: b.teams || (b.workspaceId ? [b.workspaceId] : []),
+            };
+            await F.api(page, "bots.save", {
+                id,
+                ...(own[id] ? { skills: own[id] } : {}),
+                ...(off.includes(id) ? { teams: [] } : {}),
+            });
+        }
+        // Triage's repeat fix (its runs live in dash-bots.json).
+        const file = path.join(ud, "dash-bots.json");
+        const saved = JSON.parse(fs.readFileSync(file, "utf8"));
+        const store = saved.store || saved;
+        store.runs = store.runs || {};
+        skillsWas.runs = store.runs[F.FX.triage] || null;
+        store.runs[F.FX.triage] = [
+            ...(store.runs[F.FX.triage] || []),
+            ...repeatFixRuns(),
+        ];
+        fs.writeFileSync(file, JSON.stringify(saved, null, 2));
+    },
+    undo: async (page, { electronApp }) => {
+        const fs = require("fs");
+        const path = require("path");
+        if (!skillsWas) return;
+        const was = skillsWas;
+        skillsWas = null;
+        for (const [file, text] of Object.entries(was.files)) {
+            if (text == null)
+                fs.rmSync(path.dirname(file), { recursive: true, force: true });
+            else fs.writeFileSync(file, text);
+        }
+        for (const name of NOT_ON_SKILLS_BOARD)
+            if (fs.existsSync(path.join(was.aside, name)))
+                fs.renameSync(
+                    path.join(was.aside, name),
+                    path.join(was.dir, name)
+                );
+        fs.rmSync(was.aside, { recursive: true, force: true });
+        for (const [id, b] of Object.entries(was.bots))
+            await F.api(page, "bots.save", {
+                id,
+                skills: b.skills,
+                teams: b.teams,
+            });
+        await F.api(page, "skills.setTeamSkills", F.FX.cf, was.team || []);
+        const ud = await userDataOf(electronApp);
+        const file = path.join(ud, "dash-bots.json");
+        const saved = JSON.parse(fs.readFileSync(file, "utf8"));
+        const store = saved.store || saved;
+        if (store.runs) {
+            if (was.runs) store.runs[F.FX.triage] = was.runs;
+            else delete store.runs[F.FX.triage];
+        }
+        fs.writeFileSync(file, JSON.stringify(saved, null, 2));
+    },
+};
+// The board's open skill: code-review-checklist (useSkillsPage's default).
+const openBoardSkill = clickButton(/^code-review-checklist\b/);
+// + New skill ▾ › From a bot… (a menu item).
+const fromABot = seq(
+    opt("+ New skill", clickButton(/^\+ New skill/)),
+    opt("From a bot…", (page) =>
+        S.click(page.getByRole("menuitem", { name: /^From a bot/ }))
+    )
+);
 // The GitHub board's Used by (mark 39): Code Factory's Planner, Coder and
 // Reviewer and a bot on Probe use trops (the default), as Docs helper does
 // off every dashboard. Put back after.
@@ -2421,15 +2634,17 @@ const STATES = [
     {
         story: "SettingsSkills",
         ticket: "DASH-344",
-        go: screen("settings/Skills"),
+        ...boardSkills,
+        go: seq(
+            screen("settings/Skills"),
+            opt("code-review-checklist", openBoardSkill)
+        ),
     },
     {
         story: "SettingsSkillFromBot",
         ticket: "DASH-344",
-        go: seq(
-            screen("settings/Skills"),
-            opt("From a bot", clickButton(/From a bot/))
-        ),
+        ...boardSkills,
+        go: seq(screen("settings/Skills"), fromABot),
     },
     {
         story: "SettingsWidgets",

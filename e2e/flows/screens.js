@@ -26,6 +26,8 @@ const SCREENS = [
     "multiteam",
     // DASH-340: Settings › Bots & teams.
     "bots-and-teams",
+    // DASH-344: Settings › Skills.
+    "skills",
 ];
 
 const SHARDS = [
@@ -43,6 +45,7 @@ const SHARDS = [
     { name: "aimodels", screens: ["aimodels"] },
     { name: "checks", screens: ["checks"] },
     { name: "multiteam", screens: ["multiteam"] },
+    { name: "skills", screens: ["skills"] },
     {
         name: "bar-rail-jobs-team",
         screens: ["commandbar", "rail", "jobs", "teamsetup"],
