@@ -2272,6 +2272,7 @@ const STATES = [
             coderOnProbe,
             probeWeeklyTriage,
             triageTesterOnProbe,
+            usedInValues,
             boardLeadNames
         ),
         go: seq(
@@ -2288,6 +2289,7 @@ const STATES = [
             coderOnProbe,
             probeWeeklyTriage,
             triageTesterOnProbe,
+            usedInValues,
             boardLeadNames
         ),
         go: seq(
@@ -2346,6 +2348,7 @@ const STATES = [
             coderOnProbe,
             probeWeeklyTriage,
             triageTesterOnProbe,
+            usedInValues,
             boardLeadNames
         ),
         go: seq(
