@@ -80,45 +80,47 @@ const pickDirectoryBot = (name) => async (page) => {
             if (el.scrollTop) el.scrollTop = 0;
     });
 };
-// The directory's rows are the user's bots (data): the boards' sample bots
-// (Algolia lead, Dash widgets lead, …) against the fixture's (its leads
-// are named for their dashboards; Inbox summary's team; the prep's Probe
-// triage). Checked for presence, not words.
-const DIRECTORY_DATA = {
-    name: "Bots & teams: the user's bots (data)",
-    mock: [
-        /^Algolia lead/,
-        /^Dash widgets lead/,
-        /^Catalog che/,
-        /^Merchandiser/,
-        /^Algolia merchandising$/,
-    ],
-    app: [
-        /^Algolia merchandising Lead/,
-        /^Code Factory \(Dash widgets\) Lead/,
-        /^Inbox summary Lead/,
-        /^Mail summarizer/,
-        /^Probe triage/,
-        /^Catalog che/,
-        /^Merchandiser/,
-        /^Algolia merchandising$/,
-        /^Inbox summary$/,
-    ],
+// The boards' bots in Settings › Bots & teams (DASH-340): the leads named
+// as the boards name them (through the app's API; put back after), and
+// the fixture's bots the boards don't have (Inbox summary's team, the
+// prep's Probe triage) left out of the picture.
+let leadNamesWas = null;
+const boardLeadNames = {
+    prep: async (page) => {
+        leadNamesWas = {};
+        for (const [id, name] of [
+            [F.FX.algoliaLead, "Algolia lead"],
+            [F.FX.widgetsLead, "Dash widgets lead"],
+            [F.FX.probeLead, "Probe lead"],
+        ]) {
+            const b = await F.bot(page, id);
+            if (!b) continue;
+            leadNamesWas[id] = b.name;
+            await F.api(page, "bots.save", { id, name });
+        }
+    },
+    undo: async (page) => {
+        for (const [id, name] of Object.entries(leadNamesWas || {}))
+            await F.api(page, "bots.save", { id, name });
+        leadNamesWas = null;
+    },
 };
-// The Dash team's Routed via MCP: the boards' sample tasks; the fixture
-// has none routed (its empty state).
-const ROUTED_DATA = {
-    name: "Routed via MCP (data)",
-    mock: [
-        /^Add a stock ticker widget/,
-        /^Make a bot for my reading list/,
-        /^Book a table for Friday/,
-        /^Claude (Desktop|Code) · /,
-        /^Sent to /,
-        /^Asked back/,
-        /^No team$/,
-    ],
-    app: [/^Nothing routed via MCP yet/],
+const NOT_ON_BOARD = ["Inbox summary Lead", "Mail summarizer", "Probe triage"];
+const leaveOutRows = async (page) => {
+    await page.evaluate((names) => {
+        for (const row of document.querySelectorAll(
+            '[data-testid="bots-directory"] [role="listitem"]'
+        )) {
+            const b = row.querySelector("button");
+            const label = b && b.getAttribute("aria-label");
+            if (
+                names.some(
+                    (n) => label && label.toLowerCase() === n.toLowerCase()
+                )
+            )
+                row.remove();
+        }
+    }, NOT_ON_BOARD);
 };
 // With nothing picked in the line: How it runs (the app opens with its
 // start picked, as the boards do).
@@ -2245,22 +2247,27 @@ const STATES = [
     {
         story: "BotsAndTeamsCall4A",
         ticket: "DASH-340",
-        ...both(coderOnProbe, probeWeeklyTriage),
-        go: seq(screen("settings/Bots & teams"), pickDirectoryBot("Coder")),
-        dataRegions: [DIRECTORY_DATA],
+        ...both(coderOnProbe, probeWeeklyTriage, boardLeadNames),
+        go: seq(
+            screen("settings/Bots & teams"),
+            pickDirectoryBot("Coder"),
+            leaveOutRows
+        ),
         note: "Call 4 A (John 2026-12-19). Coder picked, on Code Factory and Probe and Probe's Weekly triage, step 2 (coderOnProbe, probeWeeklyTriage).",
     },
     {
         story: "BotsAndTeamsAppBot",
         ticket: "DASH-340",
-        ...both(coderOnProbe, probeWeeklyTriage),
-        dataRegions: [DIRECTORY_DATA],
-        go: seq(screen("settings/Bots & teams"), pickDirectoryBot("Builder")),
+        ...both(coderOnProbe, probeWeeklyTriage, boardLeadNames),
+        go: seq(
+            screen("settings/Bots & teams"),
+            pickDirectoryBot("Builder"),
+            leaveOutRows
+        ),
     },
     {
         story: "BotsAndTeamsDashTeam",
         ticket: "DASH-340",
-        dataRegions: [ROUTED_DATA],
         go: seq(
             screen("settings/Bots & teams"),
             pickDirectoryBot("Builder"),
@@ -2304,9 +2311,12 @@ const STATES = [
         // Call 4 B wasn't chosen (John picked A): report only.
         story: "BotsAndTeamsCall4B",
         ticket: "DASH-340-call4B",
-        ...both(coderOnProbe, probeWeeklyTriage),
-        dataRegions: [DIRECTORY_DATA],
-        go: seq(screen("settings/Bots & teams"), pickDirectoryBot("Coder")),
+        ...both(coderOnProbe, probeWeeklyTriage, boardLeadNames),
+        go: seq(
+            screen("settings/Bots & teams"),
+            pickDirectoryBot("Coder"),
+            leaveOutRows
+        ),
         note: "Call 4 B, not chosen (John picked A): report only.",
     },
     {

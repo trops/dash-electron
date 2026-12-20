@@ -328,3 +328,21 @@ settings/Bots & teams :: button · Edit Dash Lead :: DASH-340
 settings/Bots & teams :: button · Team leads :: DASH-340
 # Call 4 A: Pause all bots leaves the lead's panel for Settings › Bots & teams.
 rail/* :: button · Pause all bots :: DASH-340
+# DASH-341 (John 2026-12-19, confirming 2026-12-11 "A bot works only on a
+# team"): Talk to a bot talks only to the dashboard's lead; its Bot setting
+# (the bot picker) goes, so its row lists no field. Bots on no dashboard
+# have no conversation (the lead workspace's "Bots on no dashboard"
+# contacts and their Open conversation go; not on an inventory screen).
+dashsettings/Widgets :: button · Talk to a bot @dash/bots · N field :: DASH-341
+
+# DASH-340 (John 2026-12-19, "yes those three are ok"): a team row's Setup in
+# a bot's summary (team setup: Open, then Setup in the Workflow header), each
+# row's Edit <bot> (Edit bot on the picked bot's summary), and Open
+# conversation on the Dash team page and a lead's window (the lead's icon in
+# the right sidebar opens it).
+settings/Bots & teams :: button · Edit Docs helper :: DASH-340
+settings/Bots & teams :: button · Set up Code Factory team :: DASH-340
+settings/Bots & teams :: button · Set up Code Factory (Dash widgets) team :: DASH-340
+settings/Bots & teams :: button · Set up Inbox summary team :: DASH-340
+settings/Bots & teams :: button · Set up Probe team :: DASH-340
+botsettings/* :: button · Open conversation :: DASH-340

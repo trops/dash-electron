@@ -94,7 +94,10 @@ test("R4 A starter prompt starts a conversation", async ({ app }) => {
 test("R5 Pause all bots", async ({ app: { page } }) => {
     // DASH-340, call 4 A (John 2026-12-19): Pause all left the lead's
     // panel for Settings › Bots & teams (SM-BT7 there).
-    F.core.before("bots-directory", "Pause all bots is on Settings › Bots & teams (SM-BT7)");
+    F.core.before(
+        "bots-directory",
+        "Pause all bots is on Settings › Bots & teams (SM-BT7)"
+    );
     await open(page);
     await page.getByRole("button", { name: "Pause all bots" }).click();
     await until(

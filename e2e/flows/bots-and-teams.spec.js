@@ -87,9 +87,7 @@ test("SM-BT4 On these teams › Open opens that dashboard's Workflow", async ({
     await expect(F.wfHeader(page)).toBeVisible({ timeout: 15000 });
 });
 
-test("SM-BT5 A bot built into Dash is view only", async ({
-    app: { page },
-}) => {
+test("SM-BT5 A bot built into Dash is view only", async ({ app: { page } }) => {
     await open(page);
     await pick(page, "Builder");
     await expect(summary(page)).toContainText("Built into Dash · view only");
@@ -179,9 +177,9 @@ test("SM-BT8 A lead's window has no Duplicate or Delete bot (28)", async ({
     const win = page.locator('[data-testid="bot-page"]').first();
     await expect(win).toBeVisible();
     await expect(win.getByRole("button", { name: "Duplicate" })).toHaveCount(0);
-    await expect(
-        win.getByRole("button", { name: /^Delete bot/ })
-    ).toHaveCount(0);
+    await expect(win.getByRole("button", { name: /^Delete bot/ })).toHaveCount(
+        0
+    );
     await expect(
         win.getByRole("button", { name: "Turn off lead" })
     ).toHaveCount(0);
