@@ -28,9 +28,13 @@ async function newWindow(app, act) {
     await act();
     const w = await p;
     // Electron 45 reports the new window before its page starts loading, so
-    // its url is empty at the "window" event (DASH-352): wait for the load.
-    await w.waitForLoadState("domcontentloaded").catch(() => {});
-    const url = w.url();
+    // its url is empty at the "window" event (DASH-352), and its first blank
+    // page already counts as loaded: wait until it has a url.
+    let url = w.url();
+    for (let i = 0; !url && i < 50; i++) {
+        await new Promise((r) => setTimeout(r, 200));
+        url = w.url();
+    }
     await w.close().catch(() => {});
     return url;
 }

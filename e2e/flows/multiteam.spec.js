@@ -122,7 +122,18 @@ test("MT3 Run it from each team: each run is for that team, sessions kept per te
     // Both runs reached the (fake) CLI.
     const prompts = app.runs().map((r) => r.prompt || "");
     expect(prompts.some((p) => p.includes("From Probe."))).toBe(true);
-    expect(prompts.some((p) => p.includes("From Code Factory."))).toBe(true);
+    expect(
+        prompts.some((p) => p.includes("From Code Factory.")),
+        `Code Factory's prompt reached the CLI. Coder's runs: ${JSON.stringify(
+            ((await F.api(page, "bots.getRuns", FX.coder, 50)) || []).map(
+                (r) => ({
+                    team: r.workspaceId,
+                    status: r.status,
+                    error: r.error || r.errorMessage || null,
+                })
+            )
+        )}; CLI prompts: ${JSON.stringify(prompts.map((p) => p.slice(0, 80)))}`
+    ).toBe(true);
     // Its sessions are kept per team: its first team's in `session`,
     // Probe's in teamSessions.
     const coder = await F.bot(page, FX.coder);
