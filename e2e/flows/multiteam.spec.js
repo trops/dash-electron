@@ -52,8 +52,20 @@ async function coderRuns(page) {
     return runs.map((r) => ({
         team: r.workspaceId != null ? String(r.workspaceId) : null,
         status: r.status,
+        checks: (r.checks && r.checks.state) || null,
     }));
 }
+// Coder's work for a team is over: not running, and its checks job done.
+// Between tries its checks run and Coder isn't "running", so not running
+// alone can read as over while its work is about to come back (DASH-352).
+const coderDoneFor = async (page, team) =>
+    !(await coderRunning(page)) &&
+    (await coderRuns(page)).every(
+        (r) =>
+            r.team !== team ||
+            (r.status !== "running" &&
+                !["checking", "review"].includes(r.checks))
+    );
 
 test("MT1 Add a bot to a second team: the same bot, on both teams", async ({
     app: { page },
@@ -101,8 +113,8 @@ test("MT3 Run it from each team: each run is for that team, sessions kept per te
         60000
     );
     await until(
-        async () => !(await coderRunning(page)),
-        "Coder's Probe run over",
+        () => coderDoneFor(page, FX.probe),
+        "Coder's Probe work over",
         90000
     );
     await startCoder(page, "From Code Factory.", FX.cf);
@@ -115,8 +127,8 @@ test("MT3 Run it from each team: each run is for that team, sessions kept per te
     // and its session is saved only then. Checking sooner raced the run
     // (Electron 45 starts the CLI a little later, DASH-352).
     await until(
-        async () => !(await coderRunning(page)),
-        "Coder's Code Factory run over",
+        () => coderDoneFor(page, FX.cf),
+        "Coder's Code Factory work over",
         90000
     );
     // Both runs reached the (fake) CLI.
