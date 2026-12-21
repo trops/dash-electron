@@ -1,7 +1,7 @@
 {
     "name": "@trops/dash-electron",
     "productName": "Dash",
-    "version": "0.0.1227",
+    "version": "0.0.1229",
     "description": "A Dashboard Generator",
     "author": "John P. Giatropoulos",
     "publishConfig": {
@@ -20,8 +20,8 @@
         "@heroicons/react": "^2.0.16",
         "@modelcontextprotocol/sdk": "^1.26.0",
         "@tailwindcss/forms": "^0.5.0",
-        "@trops/dash-core": "^0.1.1167",
-        "@trops/dash-react": "^1.0.142",
+        "@trops/dash-core": "^0.1.1170",
+        "@trops/dash-react": "^1.0.144",
         "@uiw/react-textarea-code-editor": "^2.1.1",
         "acorn": "^8.16.0",
         "adm-zip": "^0.5.16",
@@ -140,7 +140,8 @@
         "unlink-core": "bash scripts/link-pkg.sh unlink @trops/dash-core",
         "link-react": "bash scripts/link-pkg.sh link @trops/dash-react",
         "unlink-react": "bash scripts/link-pkg.sh unlink @trops/dash-react",
-        "build:open-connector": "bun scripts/build-open-connector.mjs"
+        "build:open-connector": "bun scripts/build-open-connector.mjs",
+        "postinstall": "install-electron"
     },
     "browser": {
         "fs": false,
@@ -212,7 +213,7 @@
         "buffer": "^6.0.3",
         "bun": "1.5.0",
         "concurrently": "^7.1.0",
-        "electron": "^39.8.9",
+        "electron": "45.8.2",
         "events": "^3.3.0",
         "global": "^4.4.0",
         "null-loader": "^4.0.1",

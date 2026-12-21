@@ -93,6 +93,7 @@ export const DASH_REACT_COMPONENTS = new Set([
     "Heading",
     "Heading2",
     "Heading3",
+    "HelpTip",
     "Icon",
     "Icon2",
     "Icon3",

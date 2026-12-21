@@ -52,8 +52,20 @@ async function coderRuns(page) {
     return runs.map((r) => ({
         team: r.workspaceId != null ? String(r.workspaceId) : null,
         status: r.status,
+        checks: (r.checks && r.checks.state) || null,
     }));
 }
+// Coder's work for a team is over: not running, and its checks job done.
+// Between tries its checks run and Coder isn't "running", so not running
+// alone can read as over while its work is about to come back (DASH-352).
+const coderDoneFor = async (page, team) =>
+    !(await coderRunning(page)) &&
+    (await coderRuns(page)).every(
+        (r) =>
+            r.team !== team ||
+            (r.status !== "running" &&
+                !["checking", "review"].includes(r.checks))
+    );
 
 test("MT1 Add a bot to a second team: the same bot, on both teams", async ({
     app: { page },
@@ -101,8 +113,8 @@ test("MT3 Run it from each team: each run is for that team, sessions kept per te
         60000
     );
     await until(
-        async () => !(await coderRunning(page)),
-        "Coder's Probe run over",
+        () => coderDoneFor(page, FX.probe),
+        "Coder's Probe work over",
         90000
     );
     await startCoder(page, "From Code Factory.", FX.cf);
@@ -111,10 +123,41 @@ test("MT3 Run it from each team: each run is for that team, sessions kept per te
         "a Coder run for Code Factory",
         60000
     );
+    // Wait for it to finish, as for Probe's run: its prompt reaches the CLI
+    // and its session is saved only then. Checking sooner raced the run
+    // (Electron 45 starts the CLI a little later, DASH-352).
+    await until(
+        () => coderDoneFor(page, FX.cf),
+        "Coder's Code Factory work over",
+        90000
+    );
     // Both runs reached the (fake) CLI.
     const prompts = app.runs().map((r) => r.prompt || "");
     expect(prompts.some((p) => p.includes("From Probe."))).toBe(true);
-    expect(prompts.some((p) => p.includes("From Code Factory."))).toBe(true);
+    expect(
+        prompts.some((p) => p.includes("From Code Factory.")),
+        `Code Factory's prompt reached the CLI. Coder's runs: ${JSON.stringify(
+            ((await F.api(page, "bots.getRuns", FX.coder, 50)) || []).map(
+                (r) => ({
+                    team: r.workspaceId,
+                    status: r.status,
+                    trigger: r.trigger || null,
+                    goalId: r.goalId || null,
+                    checks: r.checks || null,
+                    skipped: r.skipped || null,
+                    prompt: String(r.prompt || "").slice(0, 60),
+                    error: r.error || r.errorMessage || null,
+                })
+            )
+        )}; CLI prompts: ${JSON.stringify(
+            prompts.map((p) => {
+                const asked = p.indexOf("What you were asked:");
+                return asked >= 0
+                    ? `${p.slice(0, 60)} … ${p.slice(asked, asked + 60)}`
+                    : p.slice(0, 80);
+            })
+        )}`
+    ).toBe(true);
     // Its sessions are kept per team: its first team's in `session`,
     // Probe's in teamSessions.
     const coder = await F.bot(page, FX.coder);

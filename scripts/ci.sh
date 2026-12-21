@@ -89,7 +89,7 @@ TREE_BEFORE="$(tree_fingerprint)"
 if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
     step "Using the runner's Node (GitHub Actions)"
 else
-    step "Ensuring Node 20 via nvm"
+    step "Ensuring Node 24 via nvm (DASH-352: Electron 45 needs Node >= 22.12 to install)"
     unset npm_config_prefix
     export NVM_DIR="$HOME/.nvm"
     if [[ ! -s "$NVM_DIR/nvm.sh" ]]; then
@@ -97,7 +97,7 @@ else
         exit 1
     fi
     source "$NVM_DIR/nvm.sh" --no-use
-    nvm use --delete-prefix v20.20.0
+    nvm use --delete-prefix 24
 fi
 echo "Node version: $(node -v)"
 echo "npm version: $(npm -v)"

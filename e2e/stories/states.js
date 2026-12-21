@@ -2481,6 +2481,9 @@ const STATES = [
     {
         story: "BotsAndTeamsCall4A",
         ticket: "DASH-340",
+        // The Settings window is the standard xl size, centred on the
+        // whole screen (batch 2, John 2026-12-20).
+        fullFrame: true,
         ...both(
             coderOnProbe,
             probeWeeklyTriage,
@@ -2498,6 +2501,9 @@ const STATES = [
     {
         story: "BotsAndTeamsAppBot",
         ticket: "DASH-340",
+        // The Settings window is the standard xl size, centred on the
+        // whole screen (batch 2, John 2026-12-20).
+        fullFrame: true,
         ...both(
             coderOnProbe,
             probeWeeklyTriage,
@@ -2514,6 +2520,9 @@ const STATES = [
     {
         story: "BotsAndTeamsDashTeam",
         ticket: "DASH-340",
+        // The Settings window is the standard xl size, centred on the
+        // whole screen (batch 2, John 2026-12-20).
+        fullFrame: true,
         go: seq(
             screen("settings/Bots & teams"),
             pickDirectoryBot("Builder"),
@@ -2551,12 +2560,18 @@ const STATES = [
                 .locator('[data-testid="bot-page"]')
                 .first()
                 .waitFor({ state: "visible", timeout: 15000 });
+            // The pointer off the window: the xl window's menu sits where
+            // the sidebar was clicked, and its hover isn't the board's.
+            await page.mouse.move(1, 1);
         },
     },
     {
         // Call 4 B wasn't chosen (John picked A): report only.
         story: "BotsAndTeamsCall4B",
         ticket: "DASH-340-call4B",
+        // The Settings window is the standard xl size, centred on the
+        // whole screen (batch 2, John 2026-12-20).
+        fullFrame: true,
         ...both(
             coderOnProbe,
             probeWeeklyTriage,
