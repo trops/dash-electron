@@ -63,6 +63,12 @@ const path = require("path");
 
 const NOW = "2026-12-08T09:00:00.000Z";
 const T = (min) => new Date(Date.parse(NOW) - min * 60000).toISOString();
+// When the seed's packages were installed. The Add panel's "Recently
+// created" keeps only packages installed in the last 14 days of the real
+// clock (recentlyCreated.js), so a fixed date ages out: T(60 * 24) dropped
+// every seed package from it on 2026-12-21 and failed DASH-331's stories.
+// A day before the run keeps them in, whatever day the run is.
+const INSTALLED_AT = new Date(Date.now() - 24 * 60 * 60000).toISOString();
 const APP_DIR = ["Dashboard", "@trops", "dash-electron"];
 // Bots run on a stand-in Claude Code CLI: canned answers, no model.
 const FAKE_CLI = path.join(__dirname, "fake-claude-cli.js");
@@ -1172,7 +1178,7 @@ function seedWidgets(ud) {
                 author: scope,
                 widgets,
                 componentNames: widgets.map((w) => w.name),
-                registeredAt: T(60 * 24),
+                registeredAt: INSTALLED_AT,
                 installSource: pkg.source === "registry" ? "registry" : "local",
                 ...(pkg.builtAt ? { builtAt: pkg.builtAt } : {}),
             },
