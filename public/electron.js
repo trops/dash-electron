@@ -101,6 +101,7 @@ const {
     Menu,
     autoUpdater,
     session,
+    clipboard,
 } = require("electron");
 const widgetDrafts = require("./widgetDrafts.cjs");
 const {
@@ -3534,6 +3535,15 @@ function createWindow() {
         // see public/widgetDrafts.cjs for the contract.
         // Settings › App info (dash-core mainApi.app.getVersion).
         logger.loggedHandle("app:get-version", () => app.getVersion());
+        // Copy buttons (dash-core mainApi.clipboard.writeText). Electron 44
+        // removed `clipboard` from renderers and preloads (DASH-352), so the
+        // copy happens here. Plain ipcMain.handle, like the profile phrase
+        // channels: loggedHandle's debug broadcast would show the copied
+        // text, and people copy keys.
+        ipcMain.handle("clipboard:write-text", (_e, text) => {
+            clipboard.writeText(typeof text === "string" ? text : "");
+            return true;
+        });
         // macOS: System Settings › Privacy & Security › Local Network — the
         // fix when macOS blocked Dash from a server on the local network.
         // The address is fixed here; the renderer can't name another.

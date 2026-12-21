@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 /**
- * Pin: Electron must be at >= 39.8.9.
+ * Pin: Electron must be at >= 45.8.2 (DASH-352: Electron 39 is out of
+ * support; 45 is the newest supported major, Node 24.24).
+ *
+ * Earlier pin: >= 39.8.9.
  *
  * Why: 39.6.1 (the prior pin) is exposed to ~18 HIGH-severity advisories
  * patched between 39.6.2 and 39.8.9, including:
@@ -35,7 +38,7 @@ const lock = JSON.parse(
     fs.readFileSync(path.join(repoRoot, "package-lock.json"), "utf8")
 );
 
-const minRequired = "39.8.9";
+const minRequired = "45.8.2";
 
 function semverGte(a, b) {
     const [aMajor, aMinor, aPatch] = a.split(".").map(Number);

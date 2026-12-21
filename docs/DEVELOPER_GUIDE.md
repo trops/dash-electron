@@ -865,7 +865,7 @@ npm run ci:release -- -m "feat(widgets): add Slack integration"
 
 ### What ci.sh Does
 
-1. Ensures Node 20 via nvm
+1. Ensures Node 24 via nvm
 2. Updates `@trops/dash-core` and `@trops/dash-react` to latest
 3. Runs Prettier (auto-formats)
 4. Rebuilds Tailwind CSS (if `src/index.css` or `tailwind.config.js` changed)
