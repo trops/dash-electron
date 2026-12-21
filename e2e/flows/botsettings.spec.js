@@ -4,6 +4,7 @@
  * spending caps, Pause, Turn on, Run and Delete save at once.
  * See ACTIONS.md › Bot settings window.
  */
+const path = require("path");
 const F = require("./_flows");
 const { test, expect, FX, until } = F;
 
@@ -191,6 +192,65 @@ test("BS6 Strict: only what's listed", async ({ app: { page } }) => {
         async () => (await coder(page)).strict === !was,
         `strict saved as ${!was}`
     );
+});
+
+// The fixture has two GitHub accounts, trops and trops-reviewer.
+test("BS28 One provider of each type", async ({
+    app: { page, electronApp },
+}) => {
+    F.core.need(
+        "one-provider-per-type",
+        "a second provider of a type can't be ticked (DASH-353)"
+    );
+    const {
+        plainKeychainIfMissing,
+        seedProviders,
+    } = require("../helpers/seed-fixture");
+    await plainKeychainIfMissing(electronApp);
+    await seedProviders(page);
+    const before = (await coder(page)).mcpServers || [];
+    await F.api(page, "bots.save", { id: FX.coder, mcpServers: [] });
+    await F.reload(page);
+    await open(page, "Coder", "Tools and permissions");
+    const row = (name) =>
+        win(page).locator(`[data-testid="service-${name}"]`).first();
+    const box = (name) => row(name).getByRole("checkbox").first();
+    await expect(box("trops-reviewer")).toBeEnabled();
+    await box("trops").click();
+    await expect(box("trops-reviewer")).toBeDisabled();
+    await expect(row("trops-reviewer")).toContainText("Already uses Trops");
+    // Another type isn't touched.
+    await expect(box("personal")).toBeEnabled();
+    await row("trops-reviewer").scrollIntoViewIfNeeded();
+    await page.screenshot({
+        path: path.join(__dirname, "report", "one-provider-per-type.png"),
+    });
+    await save(page);
+    await until(
+        async () => (await coder(page)).mcpServers.join() === "trops",
+        "mcpServers is trops only"
+    );
+
+    // One saved with two (an older bot): both ticked, the second not used.
+    await F.api(page, "bots.save", {
+        id: FX.coder,
+        mcpServers: ["trops", "trops-reviewer"],
+    });
+    await F.reload(page);
+    await open(page, "Coder", "Tools and permissions");
+    await expect(row("trops-reviewer")).toContainText(
+        "Not used: already uses Trops"
+    );
+    await page.screenshot({
+        path: path.join(__dirname, "report", "one-provider-per-type-two.png"),
+    });
+    await box("trops-reviewer").click();
+    await save(page);
+    await until(
+        async () => (await coder(page)).mcpServers.join() === "trops",
+        "the second one was unticked"
+    );
+    await F.api(page, "bots.save", { id: FX.coder, mcpServers: before });
 });
 
 test("BS7 Folders", async () => {
