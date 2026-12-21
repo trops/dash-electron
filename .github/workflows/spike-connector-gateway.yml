@@ -49,6 +49,12 @@ jobs:
                   cp .env.default .env
                   # Its own identity, so it never shares a real Dash's data.
                   echo "REACT_APP_IDENTIFIER=dash-connector-spike" >> .env
+                  # Electron names the data folder and the safeStorage
+                  # keychain item after package.json's productName, not the
+                  # bundle name: left as "Dash", the spike app would open a
+                  # real Dash's ~/Library/Application Support/Dash and its
+                  # "Dash Safe Storage" key (found 2026-12-21).
+                  node -e 'const f="package.json",p=require("./"+f);p.productName="Dash Connector Spike";require("fs").writeFileSync(f,JSON.stringify(p,null,4)+"\n")'
 
             - name: Install Apple certificate
               env:
