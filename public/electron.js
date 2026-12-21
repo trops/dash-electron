@@ -1107,18 +1107,31 @@ function createWindow() {
         // Connector gateway spike (DASH-351). Registers nothing unless
         // DASH_EXPERIMENTAL_CONNECTORS=1; the sidecar starts on first use.
         // A dash-core without the spike has no setupConnectorIpc: skip it.
+        // On Electron 45+ (Node 24.24) it runs on Dash's own binary as Node
+        // (`npm run build:open-connector-node`); on Electron 39 it needs the
+        // Bun helper (`npm run build:open-connector`).
+        const sidecarDir = app.isPackaged
+            ? process.resourcesPath
+            : path.join(__dirname, "..", "build-sidecar");
+        const nodeServer = path.join(
+            sidecarDir,
+            "open-connector-node",
+            "server.mjs"
+        );
+        const [major, minor] = process.versions.node.split(".").map(Number);
+        const nodeIsNewEnough = major > 24 || (major === 24 && minor >= 22);
         dashCore.setupConnectorIpc?.({
             ipcMain,
             app,
             safeStorage: require("electron").safeStorage,
-            binaryPath: app.isPackaged
-                ? path.join(process.resourcesPath, "open-connector-sidecar")
-                : path.join(
-                      __dirname,
-                      "..",
-                      "build-sidecar",
-                      "open-connector-sidecar"
-                  ),
+            ...(nodeIsNewEnough && require("fs").existsSync(nodeServer)
+                ? { scriptPath: nodeServer }
+                : {
+                      binaryPath: path.join(
+                          sidecarDir,
+                          "open-connector-sidecar"
+                      ),
+                  }),
         });
 
         // --- Dialog ---

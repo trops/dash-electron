@@ -141,6 +141,7 @@
         "link-react": "bash scripts/link-pkg.sh link @trops/dash-react",
         "unlink-react": "bash scripts/link-pkg.sh unlink @trops/dash-react",
         "build:open-connector": "bun scripts/build-open-connector.mjs",
+        "build:open-connector-node": "node scripts/build-open-connector-node.mjs",
         "postinstall": "install-electron"
     },
     "browser": {
