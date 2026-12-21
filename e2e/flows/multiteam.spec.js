@@ -141,10 +141,22 @@ test("MT3 Run it from each team: each run is for that team, sessions kept per te
                 (r) => ({
                     team: r.workspaceId,
                     status: r.status,
+                    trigger: r.trigger || null,
+                    goalId: r.goalId || null,
+                    checks: r.checks || null,
+                    skipped: r.skipped || null,
+                    prompt: String(r.prompt || "").slice(0, 60),
                     error: r.error || r.errorMessage || null,
                 })
             )
-        )}; CLI prompts: ${JSON.stringify(prompts.map((p) => p.slice(0, 80)))}`
+        )}; CLI prompts: ${JSON.stringify(
+            prompts.map((p) => {
+                const asked = p.indexOf("What you were asked:");
+                return asked >= 0
+                    ? `${p.slice(0, 60)} … ${p.slice(asked, asked + 60)}`
+                    : p.slice(0, 80);
+            })
+        )}`
     ).toBe(true);
     // Its sessions are kept per team: its first team's in `session`,
     // Probe's in teamSessions.
