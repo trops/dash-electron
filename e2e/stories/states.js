@@ -43,6 +43,10 @@ let coderPublishes = [];
 // little room around it.
 const WIDGET_WINDOW = [344, 44, 752, 620];
 const CF = "Code Factory";
+// DASH-351: Settings › Connections, "Providers & tools" before it.
+const PROVIDERS_PAGE = F.core.has("connections-page")
+    ? "settings/Connections"
+    : "settings/Providers & tools";
 const screen = (name) => {
     const s = S.SCREENS.find((x) => x.name === name);
     if (!s) throw new Error(`no inventory screen "${name}"`);
@@ -2590,7 +2594,7 @@ const STATES = [
         story: "SettingsProviders",
         ticket: "DASH-342",
         ...providersConnected,
-        go: screen("settings/Providers & tools"),
+        go: screen(PROVIDERS_PAGE),
     },
     {
         story: "SettingsProviderGithub",
@@ -2600,26 +2604,20 @@ const STATES = [
             await tropsUsedBy.prep(page, ctx);
         },
         undo: tropsUsedBy.undo,
-        go: seq(
-            screen("settings/Providers & tools"),
-            opt("trops", clickText("trops"))
-        ),
+        go: seq(screen(PROVIDERS_PAGE), opt("trops", clickText("trops"))),
     },
     {
         story: "SettingsProviderNeedsSetup",
         ticket: "DASH-342",
         ...providersConnected,
-        go: seq(
-            screen("settings/Providers & tools"),
-            opt("Algolia", clickText("Algolia"))
-        ),
+        go: seq(screen(PROVIDERS_PAGE), opt("Algolia", clickText("Algolia"))),
     },
     {
         story: "SettingsProviderLlmConnector",
         ticket: "DASH-342",
         ...providersConnected,
         go: seq(
-            screen("settings/Providers & tools"),
+            screen(PROVIDERS_PAGE),
             opt("Gmail (Claude)", clickText("Gmail (Claude)"))
         ),
     },
@@ -2628,7 +2626,7 @@ const STATES = [
         ticket: "DASH-342",
         ...providersConnected,
         go: seq(
-            screen("settings/Providers & tools"),
+            screen(PROVIDERS_PAGE),
             opt("+ New provider", clickButton("+ New provider"))
         ),
     },

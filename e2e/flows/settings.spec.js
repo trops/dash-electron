@@ -26,8 +26,12 @@ const footerSave = (page) =>
         .locator('[data-testid="settings-footer-actions"]')
         .getByRole("button", { name: /^(Save|Create)$/ });
 
+// DASH-351: Settings › Connections, "Providers & tools" before it.
+const PROVIDERS = F.core.has("connections-page")
+    ? "Connections"
+    : "Providers & tools";
 const PAGES = [
-    "Providers & tools",
+    PROVIDERS,
     "AI models",
     "Skills",
     "Bots & teams",
@@ -306,9 +310,13 @@ async function providersPage(app) {
         tools: PROV_TOOLS,
         callResults: {},
     });
-    await open(app.page, "Providers & tools");
+    await open(app.page, PROVIDERS);
     await expect(
-        app.page.locator('[data-testid="providers-page"]')
+        app.page.locator(
+            F.core.has("connections-page")
+                ? '[data-testid="connections-page"]'
+                : '[data-testid="providers-page"]'
+        )
     ).toBeVisible();
 }
 const provRow = (page, name) =>
@@ -331,7 +339,7 @@ const provSave = (page) =>
         .locator('[data-testid="provider-save-bar"]')
         .getByRole("button", { name: /^(Save|Create)$/ });
 
-test("SM-P2 Open a provider, then ← Providers & tools", async ({ app }) => {
+test("SM-P2 Open a provider, then back to the list", async ({ app }) => {
     const { page } = app;
     await providersPage(app);
     await openProvider(page, "trops");
@@ -339,7 +347,7 @@ test("SM-P2 Open a provider, then ← Providers & tools", async ({ app }) => {
         provDetail(page).getByRole("button", { name: "Rename trops" })
     ).toBeVisible();
     await page
-        .getByRole("button", { name: "← Providers & tools" })
+        .getByRole("button", { name: `← ${PROVIDERS}` })
         .first()
         .click();
     await expect(provRow(page, "trops").first()).toBeVisible();
@@ -350,9 +358,11 @@ test("SM-P1 Needs setup: Finish setup opens it at Finish setting it up", async (
 }) => {
     const { page } = app;
     await providersPage(app);
-    await page
-        .getByRole("button", { name: "Finish setting up Algolia" })
-        .click();
+    // On Connections the card itself opens it, and says Needs setup.
+    await (F.core.has("connections-page")
+        ? page.getByRole("button", { name: "Algolia: Needs setup" })
+        : page.getByRole("button", { name: "Finish setting up Algolia" })
+    ).click();
     await expect(
         provDetail(page).locator('[data-testid="provider-finish-setup"]')
     ).toBeVisible();
@@ -380,8 +390,17 @@ test("SM-P10 Finish setting it up: its key, Connect", async ({ app }) => {
         "Algolia's key saved",
         15000
     );
+    if (F.core.has("connections-page")) {
+        await page
+            .getByRole("button", { name: `← ${PROVIDERS}` })
+            .first()
+            .click();
+        await expect(provRow(page, "Algolia").first()).toBeVisible();
+    }
     await expect(
-        page.getByRole("button", { name: "Finish setting up Algolia" })
+        page.getByRole("button", {
+            name: /^(Finish setting up Algolia|Algolia: Needs setup)$/,
+        })
     ).toBeHidden({ timeout: 15000 });
 });
 
@@ -390,8 +409,15 @@ test("SM-P3 New provider › Credential: name, a field, Create", async ({
 }) => {
     const { page } = app;
     await providersPage(app);
-    await page.getByRole("button", { name: "+ New provider" }).click();
-    await page.locator('[data-testid="new-provider-credential"]').click();
+    if (F.core.has("connections-page")) {
+        await page
+            .locator('[data-testid="connections-page"]')
+            .getByRole("button", { name: "API key", exact: true })
+            .click();
+    } else {
+        await page.getByRole("button", { name: "+ New provider" }).click();
+        await page.locator('[data-testid="new-provider-credential"]').click();
+    }
     const form = page.locator('[data-testid="new-provider"]');
     await form.getByRole("textbox", { name: "Provider name" }).fill("Flow key");
     await form.getByRole("textbox", { name: "Provider type" }).fill("openai");
@@ -410,6 +436,30 @@ test("SM-P3 New provider › Credential: name, a field, Create", async ({
         const p = await providerNamed(page, "Flow key");
         return !!p && (p.credentials || {}).apiKey === "fixture-flow-key";
     }, "the new provider saved");
+});
+
+test("SM-P19 Connections: no apps with connectors off; the other ways open", async ({
+    app,
+}) => {
+    F.core.need("connections-page", "Settings › Connections (DASH-351)");
+    const { page } = app;
+    await providersPage(app);
+    const list = page.locator('[data-testid="connections-page"]');
+    await expect(list.locator('[data-testid^="app-"]')).toHaveCount(0);
+    for (const way of [
+        "MCP server",
+        "API key",
+        "Live data",
+        "Your Claude account",
+    ]) {
+        await list.getByRole("button", { name: way, exact: true }).click();
+        await expect(list).toBeHidden();
+        await page
+            .getByRole("button", { name: `← ${PROVIDERS}` })
+            .first()
+            .click();
+        await expect(list).toBeVisible();
+    }
 });
 
 test("S15 Providers: Delete provider", async ({ app }) => {
@@ -568,7 +618,7 @@ test("SM-P13 Used by › a bot's Open opens its window", async ({ app }) => {
     // counts in that dashboard's row, databake being Jira's default).
     await F.api(page, "bots.save", { id: FX.docs, mcpServers: ["databake"] });
     await F.reload(page);
-    await open(page, "Providers & tools");
+    await open(page, PROVIDERS);
     await openProvider(page, "databake");
     const row = provDetail(page)
         .locator('[data-testid="provider-used-by-row"]')

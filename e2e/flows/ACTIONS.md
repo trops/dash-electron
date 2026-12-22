@@ -766,7 +766,9 @@ Not kept: "+ New team", today's "Edit Dash Lead", the Team leads page and its "C
 | SM-BT8  | A lead's window                    | Code Factory lead › Edit bot                                     | no Duplicate, Delete bot or Turn off lead in its window [28]                                                        |      |             |
 | SM-BT9  | New bot                            | the page's heading row "New bot" [67]                            | the Create window on Making a bot                                                                                   |      |             |
 
-### Settings › Providers & tools (DASH-342)
+### Settings › Providers & tools (DASH-342), Settings › Connections from DASH-351
+
+On Connections: a card opens its connection (SM-P1, SM-P2), **API key** is New provider › Credential (SM-P3), and SM-P19 checks the four ways to add one and that no apps show with connectors off.
 
 Kept from above: S15 (+ New provider; Delete provider / Remove from Dash).
 
