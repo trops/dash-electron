@@ -2590,12 +2590,17 @@ const STATES = [
         ),
         note: "Call 4 B, not chosen (John picked A): report only.",
     },
-    {
-        story: "SettingsProviders",
-        ticket: "DASH-342",
-        ...providersConnected,
-        go: screen(PROVIDERS_PAGE),
-    },
+    // DASH-351: Settings › Connections replaces this screen.
+    ...(F.core.has("connections-page")
+        ? []
+        : [
+              {
+                  story: "SettingsProviders",
+                  ticket: "DASH-342",
+                  ...providersConnected,
+                  go: screen(PROVIDERS_PAGE),
+              },
+          ]),
     {
         story: "SettingsProviderGithub",
         ticket: "DASH-342",
@@ -2621,15 +2626,20 @@ const STATES = [
             opt("Gmail (Claude)", clickText("Gmail (Claude)"))
         ),
     },
-    {
-        story: "SettingsNewProvider",
-        ticket: "DASH-342",
-        ...providersConnected,
-        go: seq(
-            screen(PROVIDERS_PAGE),
-            opt("+ New provider", clickButton("+ New provider"))
-        ),
-    },
+    // DASH-351: Settings › Connections replaces this screen.
+    ...(F.core.has("connections-page")
+        ? []
+        : [
+              {
+                  story: "SettingsNewProvider",
+                  ticket: "DASH-342",
+                  ...providersConnected,
+                  go: seq(
+                      screen(PROVIDERS_PAGE),
+                      opt("+ New provider", clickButton("+ New provider"))
+                  ),
+              },
+          ]),
     {
         story: "SettingsAiModels",
         ticket: "DASH-343",

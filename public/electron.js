@@ -705,6 +705,7 @@ const {
     MCP_SERVER_STATUS,
     MCP_GET_CATALOG,
     MCP_GET_KNOWN_EXTERNAL,
+    MCP_SEARCH_APPS,
     MCP_RUN_AUTH,
     MCP_AUTHORIZE,
     REGISTRY_FETCH_INDEX,
@@ -2131,6 +2132,11 @@ function createWindow() {
         logger.loggedHandle(MCP_GET_KNOWN_EXTERNAL, () =>
             mcpController.getKnownExternalCatalog()
         );
+        // Not in a dash-core from before Connections (DASH-351).
+        if (MCP_SEARCH_APPS)
+            logger.loggedHandle(MCP_SEARCH_APPS, (e, message) =>
+                mcpController.searchApps(message.query)
+            );
         logger.loggedHandle(MCP_RUN_AUTH, (e, message) =>
             mcpController.runAuth(
                 getSenderWindow(e),

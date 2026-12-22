@@ -7,6 +7,7 @@
 const path = require("path");
 const F = require("./_flows");
 const { test, expect, FX, until } = F;
+const { stubMcpServer } = require("../helpers/mock-mcp-transport");
 
 const win = (page) => page.locator('[data-testid="bot-page"]');
 async function open(page, name = "Coder", item = null) {
@@ -251,6 +252,32 @@ test("BS28 One provider of each type", async ({
         "the second one was unticked"
     );
     await F.api(page, "bots.save", { id: FX.coder, mcpServers: before });
+});
+
+test("BS29 Connect an app from a bot's tools: that bot has it ticked", async ({
+    app: { page, electronApp },
+}) => {
+    F.core.need("connections-page", "the connect window (DASH-351)");
+    await stubMcpServer(electronApp, {
+        match: { commandIncludes: "server-brave-search" },
+        tools: [{ name: "search_web", inputSchema: { type: "object" } }],
+        callResults: {},
+    });
+    await open(page, "Coder", "Tools and permissions");
+    await win(page).getByPlaceholder("Find a service").fill("brave");
+    await win(page)
+        .getByRole("button", { name: "Connect Brave Search" })
+        .click();
+    const dialog = page.getByRole("dialog", { name: "Connect Brave Search" });
+    await dialog.locator('input[type="password"]').first().fill("fixture-key");
+    await dialog.getByRole("button", { name: "Connect", exact: true }).click();
+    await expect(dialog).toBeHidden({ timeout: 15000 });
+    await save(page).click();
+    await until(
+        async () =>
+            ((await coder(page)).mcpServers || []).includes("Brave Search"),
+        "Coder uses Brave Search"
+    );
 });
 
 test("BS7 Folders", async () => {

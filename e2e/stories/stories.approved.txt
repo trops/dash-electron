@@ -56,3 +56,29 @@ LayoutEditor :: - MOVED: "Add widget" story 763,584 114×34 → app 766,695 115�
 LayoutEditor :: - MOVED: "Build with AI" story 760,626 120×34 → app 763,737 121×34 :: DASH-331
 LayoutEditor :: - RESIZED: "Bot results" story 1110,652 67×20 → app 1109,659 129×20 :: DASH-331
 LayoutEditor :: - EXTRA in app (not in the story): "Fs Probe 2 Film" at 1109,831 :: DASH-331
+# DASH-351 (John 2026-12-22, approved mockup): "Providers & tools" is now
+# "Connections"; SettingsProviders and SettingsNewProvider are replaced.
+SetupConnectJira :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
+SetupConnectJira :: - MISSING in app: "← Providers & tools" (story at 297,118 129×28) :: DASH-351
+SetupConnectJira :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
+SetupConnectJira :: - EXTRA in app (not in the story): "← Connections" at 301,118 :: DASH-351
+SettingsProviderGithub :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
+SettingsProviderGithub :: - MISSING in app: "← Providers & tools" (story at 297,118 129×28) :: DASH-351
+SettingsProviderGithub :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
+SettingsProviderGithub :: - EXTRA in app (not in the story): "← Connections" at 301,118 :: DASH-351
+SettingsProviderNeedsSetup :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
+SettingsProviderNeedsSetup :: - MISSING in app: "← Providers & tools" (story at 297,118 129×28) :: DASH-351
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "← Connections" at 301,118 :: DASH-351
+SettingsProviderLlmConnector :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
+SettingsProviderLlmConnector :: - MISSING in app: "← Providers & tools" (story at 297,118 129×28) :: DASH-351
+SettingsProviderLlmConnector :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
+SettingsProviderLlmConnector :: - EXTRA in app (not in the story): "← Connections" at 301,118 :: DASH-351
+SettingsAiModels :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
+SettingsAiModels :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
+SettingsAiModelsApiKey :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
+SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
+SettingsSkills :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
+SettingsSkills :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
+SettingsSkillFromBot :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
+SettingsSkillFromBot :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
