@@ -27,7 +27,7 @@ const footerSave = (page) =>
         .getByRole("button", { name: /^(Save|Create)$/ });
 
 // DASH-351: Settings › Connections, "Providers & tools" before it.
-const PROVIDERS = F.core.has("connections-page")
+const PROVIDERS = F.core.has("connect-window")
     ? "Connections"
     : "Providers & tools";
 const PAGES = [
@@ -313,7 +313,7 @@ async function providersPage(app) {
     await open(app.page, PROVIDERS);
     await expect(
         app.page.locator(
-            F.core.has("connections-page")
+            F.core.has("connect-window")
                 ? '[data-testid="connections-page"]'
                 : '[data-testid="providers-page"]'
         )
@@ -359,7 +359,7 @@ test("SM-P1 Needs setup: Finish setup opens it at Finish setting it up", async (
     const { page } = app;
     await providersPage(app);
     // On Connections the card itself opens it, and says what it needs.
-    await (F.core.has("connections-page")
+    await (F.core.has("connect-window")
         ? page.getByRole("button", { name: /^Algolia: Needs/ })
         : page.getByRole("button", { name: "Finish setting up Algolia" })
     ).click();
@@ -390,7 +390,7 @@ test("SM-P10 Finish setting it up: its key, Connect", async ({ app }) => {
         "Algolia's key saved",
         15000
     );
-    if (F.core.has("connections-page")) {
+    if (F.core.has("connect-window")) {
         await page
             .getByRole("button", { name: `← ${PROVIDERS}` })
             .first()
@@ -409,7 +409,7 @@ test("SM-P3 New provider › Credential: name, a field, Create", async ({
 }) => {
     const { page } = app;
     await providersPage(app);
-    if (F.core.has("connections-page")) {
+    if (F.core.has("connect-window")) {
         await page
             .locator('[data-testid="connections-page"]')
             .getByRole("button", { name: "API key", exact: true })
@@ -445,7 +445,7 @@ const connectWindow = (page, app) =>
 test("SM-P22 Connections: apps A to Z, the switches, and by hand", async ({
     app,
 }) => {
-    F.core.need("connections-page", "Settings › Connections (DASH-351)");
+    F.core.need("connect-window", "Settings › Connections (DASH-351)");
     const { page } = app;
     await providersPage(app);
     const list = connections(page);
@@ -480,7 +480,7 @@ test("SM-P22 Connections: apps A to Z, the switches, and by hand", async ({
 test("SM-P23 Connections: connect an app with its key, pick its bot", async ({
     app,
 }) => {
-    F.core.need("connections-page", "Settings › Connections (DASH-351)");
+    F.core.need("connect-window", "Settings › Connections (DASH-351)");
     const { page, electronApp } = app;
     await providersPage(app);
     await stubMcpServer(electronApp, {
@@ -507,7 +507,7 @@ test("SM-P23 Connections: connect an app with its key, pick its bot", async ({
 test("SM-P24 Connections: sign in in the browser; Cancel saves nothing", async ({
     app,
 }) => {
-    F.core.need("connections-page", "Settings › Connections (DASH-351)");
+    F.core.need("connect-window", "Settings › Connections (DASH-351)");
     const { page, electronApp } = app;
     await providersPage(app);
     const signIn = (finishes) =>
@@ -538,7 +538,7 @@ test("SM-P24 Connections: sign in in the browser; Cancel saves nothing", async (
 test("SM-P25 Connections: a public server names its maker and links to it", async ({
     app,
 }) => {
-    F.core.need("connections-page", "Settings › Connections (DASH-351)");
+    F.core.need("connect-window", "Settings › Connections (DASH-351)");
     const { page, electronApp } = app;
     await providersPage(app);
     await electronApp.evaluate(({ ipcMain }) => {

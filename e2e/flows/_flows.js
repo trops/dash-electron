@@ -346,7 +346,7 @@ const FEATURES = {
             "a bot uses one provider of each type"
         ),
     // DASH-351: Settings › Connections in place of Providers & tools.
-    "connections-page": () =>
+    "connect-window": () =>
         coreFile("dist/index.js").includes("connections-page"),
 };
 const core = {

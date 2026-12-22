@@ -553,7 +553,7 @@ const SCREENS = [
     // settings, every page
     ...[
         // DASH-351: Connections replaces it.
-        F.core.has("connections-page") ? "Connections" : "Providers & tools",
+        F.core.has("connect-window") ? "Connections" : "Providers & tools",
         "AI models",
         "Skills",
         "Bots & teams",

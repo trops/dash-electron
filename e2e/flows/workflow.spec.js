@@ -1834,7 +1834,14 @@ test("SP3 A ticket source that isn't connected: its row fails; Connect opens Set
     ).toContainText(/\d+ to fix/);
     await row.getByRole("button", { name: "Connect" }).click();
     await expect(setupPanel(page)).toBeHidden();
-    await expect(page.getByText("Configure Linear")).toBeVisible();
+    if (!F.core.has("connect-window")) {
+        await expect(page.getByText("Configure Linear")).toBeVisible();
+        return;
+    }
+    const connect = page.getByRole("dialog", { name: "Connect Linear" });
+    await expect(connect).toBeVisible();
+    await connect.getByRole("button", { name: "Cancel" }).click();
+    await expect(connect).toHaveCount(0);
 });
 
 test("SP4 A bot's own empty setting: Fill in opens its bot's window", async ({

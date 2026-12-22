@@ -257,7 +257,7 @@ test("BS28 One provider of each type", async ({
 test("BS29 Connect an app from a bot's tools: that bot has it ticked", async ({
     app: { page, electronApp },
 }) => {
-    F.core.need("connections-page", "the connect window (DASH-351)");
+    F.core.need("connect-window", "the connect window (DASH-351)");
     await stubMcpServer(electronApp, {
         match: { commandIncludes: "server-brave-search" },
         tools: [{ name: "search_web", inputSchema: { type: "object" } }],

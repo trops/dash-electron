@@ -254,7 +254,7 @@ async function leadOpenNotSent(app, runsBefore, making = false) {
     expect(app.runs().length, "nothing sent to the lead").toBe(runsBefore);
 }
 // DASH-351: Settings › Connections, "Providers & tools" before it.
-const PROVIDERS = F.core.has("connections-page")
+const PROVIDERS = F.core.has("connect-window")
     ? "Connections"
     : "Providers & tools";
 const settingsPage = (page, name) =>
