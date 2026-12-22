@@ -207,6 +207,10 @@ const FEATURES = {
     // panel (Edit bot opens its window).
     "workflow-path": () =>
         coreFile("dist/index.js").includes('"workflow-run-status"'),
+    // dash-core #1165: a viewed dashboard's empty cell is blank but for a +
+    // that opens the layout editor (no "+ Add something here" picker).
+    "empty-cell-plus": () =>
+        coreFile("dist/index.js").includes("Add to this empty cell"),
     // dash-core #1165: "Add to <dashboard>" adds widgets only (no Bots
     // tab), with Clear in its search field.
     "gallery-widgets-only": () =>

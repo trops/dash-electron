@@ -20,7 +20,12 @@
  */
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Button, FontAwesomeIcon } from "@trops/dash-react";
+import {
+    Button,
+    Button2,
+    FontAwesomeIcon,
+    useDashTokens,
+} from "@trops/dash-react";
 import { ComponentManager, humanizeAction } from "@trops/dash-core";
 import { enqueueRequest, dequeueHead, removeRequest } from "./jitConsentQueue";
 import {
@@ -84,6 +89,7 @@ const WRITE_VERB =
     /(^|_)(write|create|edit|delete|remove|append|move|rename|chmod|chown|mkdir)/i;
 
 export const JitConsentModal = () => {
+    const t = useDashTokens();
     // Queue of pending requests instead of a single one — pre-fix the
     // modal stored `useState(null)` and overwrote on every IPC event,
     // silently dropping earlier prompts. See jitConsentQueue.js.
@@ -353,45 +359,51 @@ export const JitConsentModal = () => {
                 pass through; the inner card re-enables pointer events. */}
             <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none p-4">
                 <div
-                    className="flex flex-col w-full max-w-xl border-2 border-purple-500 rounded bg-gray-900 pointer-events-auto"
+                    className={`dr-modal-surface flex flex-col w-full max-w-xl border rounded-xl pointer-events-auto ${t.surface} ${t.hairline} ${t.text}`}
                     onClick={(e) => e.stopPropagation()}
                 >
                     {/* Header: small "Permission requested" eyebrow above
                         a centered, larger action sentence. The sentence
                         is the star — the user just wants to know "who
                         wants what" at a glance. */}
-                    <div className="flex flex-col items-center text-center gap-3 px-5 py-6 border-b border-gray-700">
+                    <div
+                        className={`flex flex-col items-center text-center gap-3 px-5 py-6 border-b ${t.hairline}`}
+                    >
                         <div className="flex items-center gap-2">
                             <FontAwesomeIcon
                                 icon="bolt"
-                                className="h-3 w-3 text-purple-400"
+                                className={`h-3 w-3 ${t.accent}`}
                             />
-                            <span className="text-xs uppercase tracking-wider text-purple-400 font-semibold">
+                            <span
+                                className={`text-xs font-semibold ${t.muted}`}
+                            >
                                 Permission requested
                                 {queue.length > 1
                                     ? ` (1 of ${queue.length})`
                                     : ""}
                             </span>
                         </div>
-                        <div className="text-lg text-gray-100 leading-relaxed">
+                        <div className="text-lg leading-relaxed">
                             {domain === "mcp" && (
                                 <>
-                                    <span className="font-semibold text-purple-300">
+                                    <span className="font-semibold">
                                         {_displayWidgetName(widgetId)}
                                     </span>{" "}
                                     wants to {humanizeAction("mcp", "callTool")}{" "}
-                                    <span className="font-semibold text-purple-300">
+                                    <span className="font-semibold">
                                         {toolName}
                                     </span>{" "}
                                     tool on{" "}
-                                    <span className="font-semibold text-purple-300">
+                                    <span className="font-semibold">
                                         {serverName}
                                     </span>
                                     .
                                     {folderRequest && (
-                                        <div className="text-sm text-gray-300 mt-2">
+                                        <div
+                                            className={`text-sm mt-2 ${t.muted}`}
+                                        >
                                             Allow this widget to read{" "}
-                                            <span className="font-mono text-purple-300">
+                                            <span className="font-mono">
                                                 {parentPath}
                                             </span>
                                             ? Only this widget on this dashboard
@@ -402,7 +414,7 @@ export const JitConsentModal = () => {
                             )}
                             {domain === "fs" && (
                                 <>
-                                    <span className="font-semibold text-purple-300">
+                                    <span className="font-semibold">
                                         {_displayWidgetName(widgetId)}
                                     </span>{" "}
                                     wants to {humanizeAction("fs", fsAction)}.
@@ -410,12 +422,12 @@ export const JitConsentModal = () => {
                             )}
                             {domain === "network" && (
                                 <>
-                                    <span className="font-semibold text-purple-300">
+                                    <span className="font-semibold">
                                         {_displayWidgetName(widgetId)}
                                     </span>{" "}
                                     wants to{" "}
                                     {humanizeAction("network", netAction)}{" "}
-                                    <span className="font-semibold text-purple-300">
+                                    <span className="font-semibold">
                                         {netHost}
                                     </span>
                                     .
@@ -425,27 +437,25 @@ export const JitConsentModal = () => {
                     </div>
 
                     <div className="flex flex-col gap-3 px-5 py-4 max-h-96 overflow-y-auto">
-                        <div className="text-xs uppercase tracking-wider text-gray-400">
+                        <div className={`text-xs font-semibold ${t.muted}`}>
                             Request details
                         </div>
-                        <div className="rounded bg-gray-950 border border-gray-700 p-3 text-xs font-mono text-gray-200 break-words">
+                        <div
+                            className={`rounded-lg border p-3 text-xs font-mono break-words ${t.well} ${t.hairline}`}
+                        >
                             {domain === "mcp" && (
                                 <>
                                     <div>
-                                        <span className="text-gray-500">
-                                            tool:
-                                        </span>{" "}
+                                        <span className={t.muted}>tool:</span>{" "}
                                         {toolName}
                                     </div>
                                     <div>
-                                        <span className="text-gray-500">
-                                            server:
-                                        </span>{" "}
+                                        <span className={t.muted}>server:</span>{" "}
                                         {serverName}
                                     </div>
                                     {pathArg && (
                                         <div>
-                                            <span className="text-gray-500">
+                                            <span className={t.muted}>
                                                 {pathArg.key}:
                                             </span>{" "}
                                             {pathArg.value}
@@ -456,20 +466,16 @@ export const JitConsentModal = () => {
                             {domain === "fs" && (
                                 <>
                                     <div>
-                                        <span className="text-gray-500">
-                                            domain:
-                                        </span>{" "}
+                                        <span className={t.muted}>domain:</span>{" "}
                                         filesystem
                                     </div>
                                     <div>
-                                        <span className="text-gray-500">
-                                            action:
-                                        </span>{" "}
+                                        <span className={t.muted}>action:</span>{" "}
                                         {fsAction} (
                                         {fsIsWrite ? "write" : "read"})
                                     </div>
                                     <div>
-                                        <span className="text-gray-500">
+                                        <span className={t.muted}>
                                             filename:
                                         </span>{" "}
                                         <FileName name={fsFileShown.text} />
@@ -477,7 +483,7 @@ export const JitConsentModal = () => {
                                     {fsFileShown.ownFile && (
                                         // The real name stays in view: it's
                                         // what the grant covers.
-                                        <div className="text-gray-500">
+                                        <div className={t.muted}>
                                             <FileName name={fsFilename} />
                                         </div>
                                     )}
@@ -486,43 +492,39 @@ export const JitConsentModal = () => {
                             {domain === "network" && (
                                 <>
                                     <div>
-                                        <span className="text-gray-500">
-                                            domain:
-                                        </span>{" "}
+                                        <span className={t.muted}>domain:</span>{" "}
                                         network
                                     </div>
                                     <div>
-                                        <span className="text-gray-500">
-                                            action:
-                                        </span>{" "}
+                                        <span className={t.muted}>action:</span>{" "}
                                         {netAction}
                                     </div>
                                     <div>
-                                        <span className="text-gray-500">
-                                            url:
-                                        </span>{" "}
+                                        <span className={t.muted}>url:</span>{" "}
                                         {netUrl}
                                     </div>
                                     <div>
-                                        <span className="text-gray-500">
-                                            host:
-                                        </span>{" "}
+                                        <span className={t.muted}>host:</span>{" "}
                                         {netHost}
                                     </div>
                                 </>
                             )}
                         </div>
 
-                        <div className="text-xs text-gray-400">
+                        <div className={`text-xs ${t.muted}`}>
                             Choose how broadly to grant this. The grant is saved
                             and applies to future calls until you revoke it in
-                            Settings → Privacy & Security.
+                            Settings → Permissions & approvals.
                         </div>
                     </div>
 
-                    <div className="flex flex-col gap-2 px-5 py-3 border-t border-gray-700">
+                    <div
+                        className={`flex flex-col gap-2 px-5 py-4 border-t ${t.hairline}`}
+                    >
                         {showSiblingCheckbox && (
-                            <label className="flex items-center gap-2 text-xs text-gray-300 cursor-pointer select-none pb-1">
+                            <label
+                                className={`flex items-center gap-2 text-xs cursor-pointer select-none pb-1 ${t.muted}`}
+                            >
                                 <input
                                     type="checkbox"
                                     checked={applyToSiblings}
@@ -550,11 +552,7 @@ export const JitConsentModal = () => {
                                 onClick={() =>
                                     handleAllowToolWithPath(pathArg.value)
                                 }
-                                textSize="text-xs"
-                                padding="py-1.5 px-3"
-                                backgroundColor="bg-purple-600"
-                                textColor="text-white"
-                                hoverBackgroundColor="hover:bg-purple-500"
+                                block
                                 disabled={isSubmitting}
                             />
                         )}
@@ -562,44 +560,32 @@ export const JitConsentModal = () => {
                             pathArg &&
                             parentPath &&
                             parentPath !== pathArg.value && (
-                                <Button
+                                <Button2
                                     title="Allow for any file in this folder"
                                     onClick={() =>
                                         handleAllowToolWithPath(parentPath)
                                     }
-                                    textSize="text-xs"
-                                    padding="py-1.5 px-3"
-                                    backgroundColor="bg-gray-700"
-                                    textColor="text-gray-100"
-                                    hoverBackgroundColor="hover:bg-gray-600"
+                                    block
                                     disabled={isSubmitting}
                                 />
                             )}
                         {domain === "mcp" && (
-                            <Button
+                            <Button2
                                 title={
                                     pathArg
                                         ? "Allow without restricting to a file (less safe)"
                                         : `Allow ${toolName}`
                                 }
                                 onClick={handleAllowToolOnly}
-                                textSize="text-xs"
-                                padding="py-1.5 px-3"
-                                backgroundColor="bg-gray-800"
-                                textColor="text-gray-200"
-                                hoverBackgroundColor="hover:bg-gray-700"
+                                block
                                 disabled={isSubmitting}
                             />
                         )}
                         {domain === "mcp" && toolPattern && !pathArg && (
-                            <Button
+                            <Button2
                                 title={`Allow all ${toolPattern} tools`}
                                 onClick={handleAllowToolPattern}
-                                textSize="text-xs"
-                                padding="py-1.5 px-3"
-                                backgroundColor="bg-gray-700"
-                                textColor="text-gray-100"
-                                hoverBackgroundColor="hover:bg-gray-600"
+                                block
                                 disabled={isSubmitting}
                             />
                         )}
@@ -608,21 +594,13 @@ export const JitConsentModal = () => {
                                 <Button
                                     title="Allow for this file"
                                     onClick={handleAllowFsFilename}
-                                    textSize="text-xs"
-                                    padding="py-1.5 px-3"
-                                    backgroundColor="bg-purple-600"
-                                    textColor="text-white"
-                                    hoverBackgroundColor="hover:bg-purple-500"
+                                    block
                                     disabled={isSubmitting}
                                 />
-                                <Button
+                                <Button2
                                     title="Allow for any file (less safe)"
                                     onClick={handleAllowFsAny}
-                                    textSize="text-xs"
-                                    padding="py-1.5 px-3"
-                                    backgroundColor="bg-gray-800"
-                                    textColor="text-gray-200"
-                                    hoverBackgroundColor="hover:bg-gray-700"
+                                    block
                                     disabled={isSubmitting}
                                 />
                             </>
@@ -632,45 +610,29 @@ export const JitConsentModal = () => {
                                 <Button
                                     title="Allow for this host"
                                     onClick={handleAllowNetHost}
-                                    textSize="text-xs"
-                                    padding="py-1.5 px-3"
-                                    backgroundColor="bg-purple-600"
-                                    textColor="text-white"
-                                    hoverBackgroundColor="hover:bg-purple-500"
+                                    block
                                     disabled={isSubmitting}
                                 />
                                 {subdomainPattern && (
-                                    <Button
+                                    <Button2
                                         title="Allow for this domain and subdomains"
                                         onClick={handleAllowNetSubdomain}
-                                        textSize="text-xs"
-                                        padding="py-1.5 px-3"
-                                        backgroundColor="bg-gray-700"
-                                        textColor="text-gray-100"
-                                        hoverBackgroundColor="hover:bg-gray-600"
+                                        block
                                         disabled={isSubmitting}
                                     />
                                 )}
-                                <Button
+                                <Button2
                                     title="Allow for any host (less safe)"
                                     onClick={handleAllowNetAny}
-                                    textSize="text-xs"
-                                    padding="py-1.5 px-3"
-                                    backgroundColor="bg-gray-800"
-                                    textColor="text-gray-200"
-                                    hoverBackgroundColor="hover:bg-gray-700"
+                                    block
                                     disabled={isSubmitting}
                                 />
                             </>
                         )}
-                        <Button
+                        <Button2
                             title="Deny"
                             onClick={handleDeny}
-                            textSize="text-xs"
-                            padding="py-1.5 px-3"
-                            backgroundColor="bg-red-700"
-                            textColor="text-white"
-                            hoverBackgroundColor="hover:bg-red-600"
+                            block
                             disabled={isSubmitting}
                         />
                     </div>

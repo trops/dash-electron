@@ -1,6 +1,6 @@
 /**
  * The dashboard in view mode: header, team strip, widget ⋯ menu and its
- * sheet, the empty cell's "+ Add something here", the add gallery, and the
+ * sheet, the empty cell's +, the add gallery, and the
  * sidebar. See ACTIONS.md › Dashboard, view mode.
  */
 const F = require("./_flows");
@@ -51,8 +51,22 @@ const openAdd = async (page) => {
     await expect(page.locator('[data-testid="add-in-place"]')).toBeVisible();
 };
 const openGallery = async (page) => {
-    await openAdd(page);
-    await page.getByRole("button", { name: "More choices…" }).click();
+    if (F.core.has("empty-cell-plus")) {
+        // Its door is the lead's suggestions, which need a model's answer:
+        // open it as they do.
+        await page.evaluate(
+            (workspaceId) =>
+                window.dispatchEvent(
+                    new CustomEvent("dash:add-widget", {
+                        detail: { workspaceId, open: "gallery" },
+                    })
+                ),
+            FX.cf
+        );
+    } else {
+        await openAdd(page);
+        await page.getByRole("button", { name: "More choices…" }).click();
+    }
     await expect(page.locator('[data-testid="add-gallery"]')).toBeVisible();
 };
 
@@ -577,16 +591,27 @@ test("DV18 Widget ⋯ → Remove from dashboard", async ({ app: { page } }) => {
 });
 
 // ---- add ----
-test("DV19 + Add something here opens the add picker", async ({
+test("DV19 An empty cell's + opens the layout editor", async ({
     app: { page },
 }) => {
     await F.home(page);
-    await openAdd(page);
+    if (!F.core.has("empty-cell-plus")) return openAdd(page);
+    await page
+        .getByRole("button", { name: "Add to this empty cell" })
+        .first()
+        .click();
+    await expect(
+        page.getByRole("toolbar", { name: "Layout editing" })
+    ).toBeVisible();
+    await expect(
+        page.getByRole("button", { name: "Add widget" }).first()
+    ).toBeVisible();
 });
 
 test("DV20 Add picker → Try → Add to Code Factory", async ({
     app: { page },
 }) => {
+    F.core.before("empty-cell-plus", "the cell's + opens the layout editor");
     await F.home(page);
     await openAdd(page);
     const choice = page.locator('[data-testid="add-in-place-choice"]').first();
@@ -604,9 +629,7 @@ test("DV20 Add picker → Try → Add to Code Factory", async ({
     }, "cell 1.1 holds the widget");
 });
 
-test("DV21 More choices… → gallery → Add a widget", async ({
-    app: { page },
-}) => {
+test("DV21 The gallery → Add a widget", async ({ app: { page } }) => {
     await F.home(page);
     await openGallery(page);
     const add = page
