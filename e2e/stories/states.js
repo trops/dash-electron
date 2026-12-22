@@ -68,6 +68,10 @@ const seq =
     };
 const clickText = (text) => (page) =>
     S.click(page.getByText(text, { exact: true }));
+// A connection's card: its app, then its name (DASH-351); before that, a row
+// with the name alone.
+const openConnection = (name, card) =>
+    F.core.has("connections-page") ? clickButton(card) : clickText(name);
 const clickButton = (name) => (page) =>
     S.click(page.getByRole("button", { name }));
 // Settings › Bots & teams (DASH-340): pick a bot in the directory's list,
@@ -2609,7 +2613,10 @@ const STATES = [
             await tropsUsedBy.prep(page, ctx);
         },
         undo: tropsUsedBy.undo,
-        go: seq(screen(PROVIDERS_PAGE), opt("trops", clickText("trops"))),
+        go: seq(
+            screen(PROVIDERS_PAGE),
+            opt("trops", openConnection("trops", /GitHub trops ·/))
+        ),
     },
     {
         story: "SettingsProviderNeedsSetup",
@@ -2623,7 +2630,10 @@ const STATES = [
         ...providersConnected,
         go: seq(
             screen(PROVIDERS_PAGE),
-            opt("Gmail (Claude)", clickText("Gmail (Claude)"))
+            opt(
+                "Gmail (Claude)",
+                openConnection("Gmail (Claude)", /Gmail \(Claude\) ·/)
+            )
         ),
     },
     // DASH-351: Settings › Connections replaces this screen.

@@ -739,8 +739,10 @@ test("SM-W17 Package › Publish…: Version bump, Allow remixes, Publish", asyn
         .click({ timeout: 20000 });
     // This machine's first publish: its signing key first.
     const keygen = page.getByRole("button", { name: "Generate Key" });
-    if (await keygen.isVisible({ timeout: 5000 }).catch(() => false))
-        await keygen.click();
+    await expect(keygen.or(page.getByText("Version Bump")).first()).toBeVisible(
+        { timeout: 30000 }
+    );
+    if (await keygen.isVisible()) await keygen.click();
     await expect(page.getByText("Version Bump")).toBeVisible({
         timeout: 30000,
     });

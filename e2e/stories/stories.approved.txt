@@ -82,3 +82,5 @@ SettingsSkills :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×
 SettingsSkills :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
 SettingsSkillFromBot :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
 SettingsSkillFromBot :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
+SettingsProviderNeedsSetup :: - MISSING in app: "Use for every dashboard that hasn't picked an Algolia account" (story at 353,757 411×20) :: DASH-351
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Make this your default Algolia connection" at 357,753 :: DASH-351

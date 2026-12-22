@@ -183,7 +183,7 @@ test("BS5 Built-in tools", async ({ app: { page } }) => {
     );
 });
 
-test("BS6 Strict: only what's listed", async ({ app: { page } }) => {
+test("BS6 Strict", async ({ app: { page } }) => {
     await open(page, "Coder", "Tools and permissions");
     const sw = win(page).getByRole("switch", { name: /^Strict/ });
     const was = (await sw.getAttribute("aria-checked")) === "true";
@@ -272,7 +272,7 @@ test("BS29 Connect an app from a bot's tools: that bot has it ticked", async ({
     await dialog.locator('input[type="password"]').first().fill("fixture-key");
     await dialog.getByRole("button", { name: "Connect", exact: true }).click();
     await expect(dialog).toBeHidden({ timeout: 15000 });
-    await save(page).click();
+    await save(page);
     await until(
         async () =>
             ((await coder(page)).mcpServers || []).includes("Brave Search"),
