@@ -57,14 +57,6 @@ async function snap(page, name) {
     fs.writeFileSync(path.join(DIR, `${name}.txt`), dump);
     console.log(`\n######## ${name}\n${dump}\n`);
 }
-async function savedBot(page, name) {
-    const b = await F.bot(page, FX.coder);
-    fs.mkdirSync(DIR, { recursive: true });
-    const s = JSON.stringify(b, null, 2);
-    fs.writeFileSync(path.join(DIR, `${name}.saved.json`), s);
-    console.log(`\n######## saved ${name}\n${s}\n`);
-    return b;
-}
 async function openCoder(page) {
     await F.openWorkflow(page);
     await F.openStepBot(
@@ -140,7 +132,16 @@ async function whatARunGets(app, name) {
         JSON.stringify({ r, runs: app.runs().slice(n) }, null, 2)
     );
     for (const x of app.runs().slice(n))
-        console.log("run args:", JSON.stringify(x.args).slice(0, 6000));
+        console.log(
+            "run servers:",
+            JSON.stringify((x.init || {}).sdkMcpServers),
+            "trops mentions:",
+            JSON.stringify(
+                (
+                    JSON.stringify(x.init || {}).match(/.{60}trops.{60}/g) || []
+                ).slice(0, 12)
+            )
+        );
 }
 
 test("T1 trops, then trops-reviewer, then personal", async ({ app }) => {
@@ -163,9 +164,31 @@ test("T1 trops, then trops-reviewer, then personal", async ({ app }) => {
         await snap(page, "t1-02-saved-trops");
     });
     await readBack(page, "t1-02");
+    await step(page, "why is trops-reviewer greyed", async () => {
+        const box = await use(page, "Trops Reviewer").boundingBox();
+        await page.mouse.move(box.x + 8, box.y + 8);
+        await page.waitForTimeout(1200);
+        await snap(page, "t1-03a-hover-reviewer");
+        await page.mouse.click(box.x + 8, box.y + 8);
+        await snap(page, "t1-03b-clicked-greyed-box");
+        await win(page)
+            .getByRole("button", { name: "Trops Reviewer", exact: true })
+            .click(T);
+        await snap(page, "t1-03c-clicked-name");
+        console.log(
+            "row html:",
+            await use(page, "Trops Reviewer").evaluate(
+                (e) => e.closest("label, li, div").parentElement.outerHTML
+            )
+        );
+    });
+    await step(page, "untick trops", async () => {
+        await use(page, "Trops").click(T);
+        await snap(page, "t1-03d-unticked-trops");
+    });
     await step(page, "pick trops-reviewer", async () => {
         await use(page, "Trops Reviewer").click(T);
-        await snap(page, "t1-03-picked-reviewer");
+        await snap(page, "t1-03e-picked-reviewer");
     });
     await step(page, "save trops-reviewer", async () => {
         await saveBtn(page).click(T);
@@ -211,10 +234,7 @@ for (const [id, both] of [
         // Through the saved data: the store on disk, not the app's save.
         const file = path.join(app.ud, "dash-bots.json");
         const store = JSON.parse(fs.readFileSync(file, "utf8"));
-        const holder = store[FX.coder]
-            ? store
-            : Object.values(store).find((v) => v && v[FX.coder]);
-        holder[FX.coder].mcpServers = both;
+        store.store.bots[FX.coder].mcpServers = both;
         fs.writeFileSync(file, JSON.stringify(store, null, 2));
         await reopen(page, true);
         await readBack(page, `${k}-00`);
@@ -229,4 +249,24 @@ for (const [id, both] of [
                 await snap(page, `${k}-02-details-${n.replace(" ", "_")}`);
             });
         await whatARunGets(app, `${k}-03`);
+        // The fix a user would try: untick Trops, keep Trops Reviewer.
+        await reopen(page, true);
+        await step(page, `${k} untick Trops`, async () => {
+            await use(page, "Trops").click(T);
+            await snap(page, `${k}-04-unticked-trops`);
+        });
+        await step(page, `${k} tick Trops Reviewer if it isn't`, async () => {
+            const r = use(page, "Trops Reviewer");
+            if (await r.isChecked()) return;
+            await r.click(T);
+            await snap(page, `${k}-05-ticked-reviewer`);
+        });
+        await step(page, `${k} save`, async () => {
+            await saveBtn(page).click(T);
+            await snap(page, `${k}-06-saved`);
+        });
+        await reopen(page, true);
+        await snap(page, `${k}-07-reloaded`);
+        await readBack(page, `${k}-07`);
+        await whatARunGets(app, `${k}-08`);
     });

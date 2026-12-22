@@ -102,6 +102,7 @@ function textOf(content) {
 const HANDOFF_RULES = "Hand-off: end every answer with one ```json block";
 // The SDK sends the system prompt in its initialize request on stdin.
 let systemPrompt = "";
+let initRequest = null;
 function withHandoff(said, prompt) {
     const asked = [String(prompt), systemPrompt, ...args].some((a) =>
         String(a).includes(HANDOFF_RULES)
@@ -143,7 +144,7 @@ function answer(prompt) {
         setTimeout(() => answer(prompt), 500);
         return;
     }
-    log({ prompt: String(prompt).slice(0, 2000), args });
+    log({ prompt: String(prompt).slice(0, 2000), args, init: initRequest });
     const said = withReplies(
         withHandoff(scripted(prompt) || ANSWER, prompt),
         prompt
@@ -247,6 +248,7 @@ rl.on("line", (line) => {
     if (m.type === "control_request") {
         const sub = m.request && m.request.subtype;
         if (sub === "initialize") {
+            initRequest = m.request;
             const sp = m.request.systemPrompt;
             const ap = m.request.appendSystemPrompt;
             systemPrompt = [
