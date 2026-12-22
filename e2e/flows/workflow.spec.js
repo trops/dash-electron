@@ -1815,9 +1815,13 @@ test("SP2 Setup: a card per step's bot in workflow order, no test item, test job
 });
 
 test("SP3 A ticket source that isn't connected: its row fails; Connect opens Settings at that service", async ({
-    app: { page },
+    app: { page, electronApp },
 }) => {
     F.core.need("setup-panel", "Connect (DASH-337, mark 83)");
+    // Connect starts Linear's sign-in: no real browser here.
+    await electronApp.evaluate(({ shell }) => {
+        shell.openExternal = async () => {};
+    });
     await F.home(page);
     await breakSetup(page);
     await F.openWorkflow(page);

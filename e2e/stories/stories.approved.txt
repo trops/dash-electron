@@ -84,3 +84,7 @@ SettingsSkillFromBot :: - MISSING in app: "Providers & tools 1" (story at 45,190
 SettingsSkillFromBot :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
 SettingsProviderNeedsSetup :: - MISSING in app: "Use for every dashboard that hasn't picked an Algolia account" (story at 353,757 411×20) :: DASH-351
 SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Make this your default Algolia connection" at 357,753 :: DASH-351
+SettingsProviderGithub :: - MISSING in app: "Use for every dashboard that hasn't picked a GitHub account" (story at 353,680 404×20) :: DASH-351
+SettingsProviderGithub :: - EXTRA in app (not in the story): "Make this your default GitHub connection" at 357,675 :: DASH-351
+SettingsProviderGithub :: - MOVED: "How it connects" story 297,736 1016×25 → app 301,755 1015×25 :: DASH-351
+SettingsProviderGithub :: - MOVED: "Edit…" story 1321,735 52×28 → app 1328,754 53×28 :: DASH-351

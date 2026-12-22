@@ -258,6 +258,8 @@ test("BS29 Connect an app from a bot's tools: that bot has it ticked", async ({
     app: { page, electronApp },
 }) => {
     F.core.need("connect-window", "the connect window (DASH-351)");
+    const { plainKeychainIfMissing } = require("../helpers/seed-fixture");
+    await plainKeychainIfMissing(electronApp);
     await stubMcpServer(electronApp, {
         match: { commandIncludes: "server-brave-search" },
         tools: [{ name: "search_web", inputSchema: { type: "object" } }],

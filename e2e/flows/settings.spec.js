@@ -451,6 +451,8 @@ test("SM-P22 Connections: apps A to Z, the switches, and by hand", async ({
     const list = connections(page);
     const names = () =>
         list.locator('[data-testid^="app-"] > b').allInnerTexts();
+    // Dash's own servers load after the page opens.
+    await expect(list.locator('[data-testid="app-filesystem"]')).toBeVisible();
     const all = await names();
     expect(all.length).toBeGreaterThan(20);
     expect(all).toEqual([...all].sort((a, b) => a.localeCompare(b)));
