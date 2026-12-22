@@ -1382,7 +1382,9 @@ async function jobsScreen(page, pick = null, skipped = null) {
     await page.keyboard.press("Escape");
     await S.click(
         page
-            .locator('[data-testid="team-strip"]')
+            .locator(
+                ':is([data-testid="team-strip"],[data-testid="team-actions"])'
+            )
             .getByRole("button", { name: /^Jobs/ })
     );
     await page

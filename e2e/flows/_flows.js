@@ -445,7 +445,11 @@ async function reload(page) {
 }
 async function openWorkflow(page, name = "Code Factory") {
     await home(page, name);
-    const bar = page.locator('[data-testid="team-strip"]');
+    // Workflow and Jobs are in the strip, or (the calmer dashboard) in the
+    // title row.
+    const bar = page.locator(
+        ':is([data-testid="team-strip"],[data-testid="team-actions"])'
+    );
     if (core.has("workflow-path"))
         await bar
             .getByRole("button", { name: "Workflow", exact: true })

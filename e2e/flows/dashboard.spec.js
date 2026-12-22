@@ -9,6 +9,11 @@ const { test, expect, FX, until } = F;
 const WIDGETS = "Code Factory (Dash widgets)";
 const frames = (page) => page.locator('[data-testid="widget-frame"]');
 const strip = (page) => page.locator('[data-testid="team-strip"]');
+// Workflow and Jobs: in the strip, or (the calmer dashboard) in the title row.
+const teamButtons = (page) =>
+    page.locator(
+        ':is([data-testid="team-strip"],[data-testid="team-actions"])'
+    );
 const sheet = (page) => page.locator('[data-testid="widget-sheet"]');
 const widgetsOf = (ws) =>
     (ws.pages && ws.pages.length
@@ -228,7 +233,7 @@ test("DV25 The team bar: labels, then Workflow and Jobs only", async ({
     );
     await expect(bar.getByTestId("team-state")).toHaveText("On");
     expect(
-        (await bar.getByRole("button").allInnerTexts()).map((t) =>
+        (await teamButtons(page).getByRole("button").allInnerTexts()).map((t) =>
             t
                 .replace(/\s+/g, " ")
                 .trim()
@@ -236,7 +241,9 @@ test("DV25 The team bar: labels, then Workflow and Jobs only", async ({
         )
     ).toEqual(["Workflow", "Jobs"]);
     for (const name of ["Run now", "Stop", "Test", "+ Add bot"])
-        await expect(bar.getByRole("button", { name })).toHaveCount(0);
+        await expect(
+            teamButtons(page).getByRole("button", { name })
+        ).toHaveCount(0);
 });
 
 test("SM-D1 Jobs opens this dashboard's Jobs, with its counts", async ({
@@ -249,7 +256,7 @@ test("SM-D1 Jobs opens this dashboard's Jobs, with its counts", async ({
     const label = page.locator('[data-testid="team-jobs"]');
     if (running) await expect(label).toContainText(`${running} running`);
     else await expect(label).not.toContainText("running");
-    await strip(page).getByRole("button", { name: /^Jobs/ }).click();
+    await teamButtons(page).getByRole("button", { name: /^Jobs/ }).click();
     await expect(page.getByText("Jobs", { exact: true }).first()).toBeVisible();
     await expect(
         page.getByRole("button", { name: "Back to Code Factory" })
@@ -268,7 +275,7 @@ test("SM-D2a A lead-only team's bar: just its lead, No workflow yet, Off", async
         "No workflow yet"
     );
     await expect(strip(page).getByTestId("team-state")).toHaveText("Off");
-    await strip(page)
+    await teamButtons(page)
         .getByRole("button", { name: "Workflow", exact: true })
         .click();
     await expect(page.locator('[data-testid="workflow-view"]')).toBeVisible();
