@@ -340,6 +340,11 @@ const FEATURES = {
         coreFile("dist/electron/index.js").includes(
             "pass it to the Dash Lead with team_ask_dash_team"
         ),
+    // dash-core DASH-353: a bot uses one provider of each type.
+    "one-provider-per-type": () =>
+        coreFile("dist/electron/index.js").includes(
+            "a bot uses one provider of each type"
+        ),
 };
 const core = {
     get version() {
