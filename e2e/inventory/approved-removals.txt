@@ -347,3 +347,12 @@ settings/Bots & teams :: button · Set up Inbox summary team :: DASH-340
 settings/Bots & teams :: button · Set up Probe team :: DASH-340
 botsettings/* :: button · Open conversation :: DASH-340
 settings/Bots & teams :: button · Set up Algolia merchandising team :: DASH-340
+
+# Add to <dashboard>: the topic categories went (John, 2026-12-22: they only
+# made sense to coders); Suggested became All, "Dash: jobs, bots, chat" Dash
+# (dash-core #1165).
+dashboard/add-gallery :: button · Suggested for this dashboard :: dash-core #1165
+dashboard/add-gallery :: button · Dash: jobs, bots, chat :: dash-core #1165
+dashboard/add-gallery :: button · Code & pull requests :: dash-core #1165
+dashboard/add-gallery :: button · Tickets :: dash-core #1165
+dashboard/add-gallery :: button · Charts & numbers :: dash-core #1165
