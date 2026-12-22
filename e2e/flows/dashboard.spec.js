@@ -624,38 +624,19 @@ test("DV21 More choices… → gallery → Add a widget", async ({
     );
 });
 
-test("DV22 Gallery › Bots › Add <bot> puts it on this team", async ({
+test("DV22 The gallery adds widgets only; Clear empties its search", async ({
     app: { page },
 }) => {
+    F.core.need("gallery-widgets-only", "the gallery adds widgets only");
     await F.home(page);
     await openGallery(page);
     const g = page.locator('[data-testid="add-gallery"]');
-    await g
-        .getByRole("radio", { name: "Bots" })
-        .or(g.getByRole("button", { name: "Bots", exact: true }))
-        .first()
-        .click();
-    const add = g.getByRole("button", { name: /^Add / }).first();
-    test.skip(
-        !(await add.isVisible().catch(() => false)),
-        "no bot from another dashboard to add"
-    );
-    // The bot's name is in the button's accessible name ("Add Docs
-    // helper"); its visible text can be just "Add".
-    const label = (
-        (await add.getAttribute("aria-label")) || (await add.innerText())
-    )
-        .replace(/^Add\s+/, "")
-        .trim();
-    expect(label, "the Add button names its bot").not.toBe("");
-    await add.click();
-    await until(
-        async () =>
-            (
-                await F.api(page, "bots.list")
-            ).some((b) => b.name === label && String(b.workspaceId) === FX.cf),
-        `${label} on Code Factory's team`
-    );
+    // A bot joins a team from the team (Dashboard settings › Team), not from a cell.
+    await expect(g.getByRole("radio", { name: "Bots" })).toHaveCount(0);
+    const search = g.getByRole("searchbox", { name: "Search or describe" });
+    await search.fill("job");
+    await g.getByRole("button", { name: "Clear", exact: true }).click();
+    await expect(search).toHaveValue("");
 });
 
 test("DV23 Describe and build opens the lead with my words", async ({

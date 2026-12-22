@@ -356,3 +356,6 @@ dashboard/add-gallery :: button · Dash: jobs, bots, chat :: dash-core #1165
 dashboard/add-gallery :: button · Code & pull requests :: dash-core #1165
 dashboard/add-gallery :: button · Tickets :: dash-core #1165
 dashboard/add-gallery :: button · Charts & numbers :: dash-core #1165
+# Widgets only: a bot joins from Dashboard settings › Team or Create.
+dashboard/add-gallery :: radio · Bots :: dash-core #1165
+dashboard/add-gallery :: radio · Widgets :: dash-core #1165

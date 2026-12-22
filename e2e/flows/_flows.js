@@ -207,6 +207,10 @@ const FEATURES = {
     // panel (Edit bot opens its window).
     "workflow-path": () =>
         coreFile("dist/index.js").includes('"workflow-run-status"'),
+    // dash-core #1165: "Add to <dashboard>" adds widgets only (no Bots
+    // tab), with Clear in its search field.
+    "gallery-widgets-only": () =>
+        coreFile("dist/index.js").includes("dash-own-clear"),
     // dash-core DASH-337 (lead-workspace release 8): every "make something"
     // door opens the Create window, not the Planner rail.
     "create-window": () =>
