@@ -253,6 +253,10 @@ async function leadOpenNotSent(app, runsBefore, making = false) {
     await app.page.waitForTimeout(1000);
     expect(app.runs().length, "nothing sent to the lead").toBe(runsBefore);
 }
+// DASH-351: Settings › Connections, "Providers & tools" before it.
+const PROVIDERS = F.core.has("connect-window")
+    ? "Connections"
+    : "Providers & tools";
 const settingsPage = (page, name) =>
     expect(
         nav(page)
@@ -620,7 +624,7 @@ test("SM-W13.2 Preview › Set up opens that provider's setup", async ({
     );
     await expect(prev).toContainText("Needs a slack provider");
     await prev.getByRole("button", { name: "Set up", exact: true }).click();
-    await settingsPage(page, "Providers & tools");
+    await settingsPage(page, PROVIDERS);
 });
 
 test("SM-W13.3 Preview › Start preview starts its server (a stand-in)", async ({
@@ -735,8 +739,10 @@ test("SM-W17 Package › Publish…: Version bump, Allow remixes, Publish", asyn
         .click({ timeout: 20000 });
     // This machine's first publish: its signing key first.
     const keygen = page.getByRole("button", { name: "Generate Key" });
-    if (await keygen.isVisible({ timeout: 5000 }).catch(() => false))
-        await keygen.click();
+    await expect(keygen.or(page.getByText("Version Bump")).first()).toBeVisible(
+        { timeout: 30000 }
+    );
+    if (await keygen.isVisible()) await keygen.click();
     await expect(page.getByText("Version Bump")).toBeVisible({
         timeout: 30000,
     });
@@ -854,7 +860,7 @@ test("SM-W21.2 Package › Needs providers › Set up: that provider's setup", a
     const need = pkgPage(page).locator('[data-testid="needed-provider"]');
     await expect(need).toContainText("Not set up");
     await need.getByRole("button", { name: "Set up slack" }).click();
-    await settingsPage(page, "Providers & tools");
+    await settingsPage(page, PROVIDERS);
 });
 
 test("SM-W21.3 Package › Needs providers › Open: that provider's page", async ({
@@ -868,7 +874,7 @@ test("SM-W21.3 Package › Needs providers › Open: that provider's page", asyn
         .locator('[data-testid="needed-provider"]')
         .getByRole("button", { name: "Open databake" })
         .click();
-    await settingsPage(page, "Providers & tools");
+    await settingsPage(page, PROVIDERS);
     await expect(page.getByText("databake").first()).toBeVisible();
 });
 

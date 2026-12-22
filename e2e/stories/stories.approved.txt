@@ -516,3 +516,36 @@ FolderClashOption :: - MOVED: "Message Code Factory lead" story 1009,851 300×36
 FolderClashOption :: - STYLE: "Message Code Factory lead": font-size 13px → 15px; background rgb(13, 16, 23) → rgb(35, 39, 50) :: HOME-LOOK
 FolderClashOption :: - MOVED: "Send" story 1317,853 58×34 → app 1306,836 56×38 :: HOME-LOOK
 FolderClashOption :: - EXTRA in app (not in the story): "CF Code Factory lead Haiku 5.5" at 977,13 :: HOME-LOOK
+
+# DASH-351 (John 2026-12-22, approved mockup): "Providers & tools" is now
+# "Connections"; SettingsProviders and SettingsNewProvider are replaced.
+SetupConnectJira :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
+SetupConnectJira :: - MISSING in app: "← Providers & tools" (story at 297,118 129×28) :: DASH-351
+SetupConnectJira :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
+SetupConnectJira :: - EXTRA in app (not in the story): "← Connections" at 301,118 :: DASH-351
+SettingsProviderGithub :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
+SettingsProviderGithub :: - MISSING in app: "← Providers & tools" (story at 297,118 129×28) :: DASH-351
+SettingsProviderGithub :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
+SettingsProviderGithub :: - EXTRA in app (not in the story): "← Connections" at 301,118 :: DASH-351
+SettingsProviderNeedsSetup :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
+SettingsProviderNeedsSetup :: - MISSING in app: "← Providers & tools" (story at 297,118 129×28) :: DASH-351
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "← Connections" at 301,118 :: DASH-351
+SettingsProviderLlmConnector :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
+SettingsProviderLlmConnector :: - MISSING in app: "← Providers & tools" (story at 297,118 129×28) :: DASH-351
+SettingsProviderLlmConnector :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
+SettingsProviderLlmConnector :: - EXTRA in app (not in the story): "← Connections" at 301,118 :: DASH-351
+SettingsAiModels :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
+SettingsAiModels :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
+SettingsAiModelsApiKey :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
+SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
+SettingsSkills :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
+SettingsSkills :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
+SettingsSkillFromBot :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
+SettingsSkillFromBot :: - EXTRA in app (not in the story): "Connections 1" at 45,190 :: DASH-351
+SettingsProviderNeedsSetup :: - MISSING in app: "Use for every dashboard that hasn't picked an Algolia account" (story at 353,757 411×20) :: DASH-351
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Make this your default Algolia connection" at 357,753 :: DASH-351
+SettingsProviderGithub :: - MISSING in app: "Use for every dashboard that hasn't picked a GitHub account" (story at 353,680 404×20) :: DASH-351
+SettingsProviderGithub :: - EXTRA in app (not in the story): "Make this your default GitHub connection" at 357,675 :: DASH-351
+SettingsProviderGithub :: - MOVED: "How it connects" story 297,736 1016×25 → app 301,755 1015×25 :: DASH-351
+SettingsProviderGithub :: - MOVED: "Edit…" story 1321,735 52×28 → app 1328,754 53×28 :: DASH-351

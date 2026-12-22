@@ -370,3 +370,10 @@ dashboard/add-gallery :: button · Cancel :: dash-core #1165
 dashboard/add-gallery :: button · Try :: dash-core #1165
 dashboard/add-gallery :: button · More choices… :: dash-core #1165
 dashboard/add-gallery :: input:text · What should go here? :: dash-core #1165
+
+# DASH-351 (John 2026-12-22, approved mockup): Settings › Connections takes
+# the place of Providers & tools; an app's tile, "Add your own" and "Add one
+# by hand" take the place of + New provider.
+settings/* :: button · Providers & tools :: DASH-351
+settings/Providers & tools :: button · + New provider :: DASH-351
+settings/Providers & tools :: button · New provider :: DASH-351

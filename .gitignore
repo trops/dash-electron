@@ -68,3 +68,6 @@ token.json
 /e2e/inventory/current.json
 /e2e/inventory/report/
 /e2e/stories/report/
+
+# DASH-351 spike: compiled OpenConnector sidecar
+/build-sidecar

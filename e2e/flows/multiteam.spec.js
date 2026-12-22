@@ -17,13 +17,15 @@ const NEED = "a bot on more than one team (dash-core DASH-347)";
 const settings = (page) => page.locator('[data-testid="dashboard-settings"]');
 
 // Dashboard settings › Team of a dashboard: its Bots card's tile names.
-async function teamTiles(page, dash) {
+async function teamTiles(page, dash, has = null) {
     await F.home(page, dash);
     await page.getByRole("button", { name: "Dashboard settings" }).click();
     await expect(settings(page)).toBeVisible();
     await settings(page).getByRole("button", { name: /^Team/ }).first().click();
     const card = settings(page).locator('[data-testid="team-bots"]');
     await expect(card).toBeVisible();
+    // The bots load after the page: wait for the one that should be there.
+    if (has) await expect(card).toContainText(has);
     const names = await card.innerText();
     await page.keyboard.press("Escape");
     await F.reload(page);
@@ -81,8 +83,8 @@ test("MT1 Add a bot to a second team: the same bot, on both teams", async ({
     expect(all.length).toBe(before);
     expect(all.filter((b) => b.name === "Coder").length).toBe(1);
     // Seen on both teams' Team pages.
-    expect(await teamTiles(page, "Code Factory")).toContain("Coder");
-    expect(await teamTiles(page, "Probe")).toContain("Coder");
+    expect(await teamTiles(page, "Code Factory", "Coder")).toContain("Coder");
+    expect(await teamTiles(page, "Probe", "Coder")).toContain("Coder");
 });
 
 test("MT2 A lead can't join a second team", async ({ app: { page } }) => {
@@ -202,7 +204,7 @@ test("MT5 Remove it from one team: still on the other, never deleted", async ({
     expect(coder.teams).toEqual([FX.probe]);
     expect(String(coder.workspaceId)).toBe(FX.probe);
     expect(await teamTiles(page, "Code Factory")).not.toContain("Coder");
-    expect(await teamTiles(page, "Probe")).toContain("Coder");
+    expect(await teamTiles(page, "Probe", "Coder")).toContain("Coder");
     // Off its last team: unassigned, still there.
     await F.api(page, "bots.save", { id: FX.coder, teams: [] });
     coder = await F.bot(page, FX.coder);

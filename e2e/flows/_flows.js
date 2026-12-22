@@ -353,6 +353,9 @@ const FEATURES = {
         coreFile("dist/electron/index.js").includes(
             "a bot uses one provider of each type"
         ),
+    // DASH-351: Settings › Connections in place of Providers & tools.
+    "connect-window": () =>
+        coreFile("dist/index.js").includes("connections-page"),
 };
 const core = {
     get version() {

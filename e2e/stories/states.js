@@ -43,6 +43,10 @@ let coderPublishes = [];
 // little room around it.
 const WIDGET_WINDOW = [344, 44, 752, 620];
 const CF = "Code Factory";
+// DASH-351: Settings › Connections, "Providers & tools" before it.
+const PROVIDERS_PAGE = F.core.has("connect-window")
+    ? "settings/Connections"
+    : "settings/Providers & tools";
 const screen = (name) => {
     const s = S.SCREENS.find((x) => x.name === name);
     if (!s) throw new Error(`no inventory screen "${name}"`);
@@ -64,6 +68,10 @@ const seq =
     };
 const clickText = (text) => (page) =>
     S.click(page.getByText(text, { exact: true }));
+// A connection's card: its app, then its name (DASH-351); before that, a row
+// with the name alone.
+const openConnection = (name, card) =>
+    F.core.has("connect-window") ? clickButton(card) : clickText(name);
 const clickButton = (name) => (page) =>
     S.click(page.getByRole("button", { name }));
 // Settings › Bots & teams (DASH-340): pick a bot in the directory's list,
@@ -2203,30 +2211,37 @@ const STATES = [
         go: seq(screen("workflow"), opt("Setup", openSetup)),
         note: "A just-downloaded team: Triage's ticket source is Jira · DASH and Jira isn't connected (prep).",
     },
-    {
-        story: "SetupConnectJira",
-        // The Providers create screen Connect opens is DASH-342's; the
-        // Workflow's side (the Setup row, its Connect, the screen it opens)
-        // is SetupJustDownloaded and flow SP3. The board draws Configure as
-        // the app does (John 2026-12-17, "Keep everything": the back, the
-        // description, the connection box, Advanced Configuration closed,
-        // the hints), so it blocks again.
-        ticket: "DASH-342",
-        ...both(pausedTeam, brokenTriage, githubSteps, downloaded),
-        go: seq(
-            screen("workflow"),
-            opt("Setup", openSetup),
-            opt("a failing row's Connect", (p) =>
-                S.click(
-                    p
-                        .locator('[data-testid="workflow-setup-panel"]')
-                        .getByRole("button", { name: "Connect" })
-                        .first()
-                )
-            )
-        ),
-        note: "Setup › Triage › Jira › Connect opens Settings › Providers & tools at Jira's setup.",
-    },
+    // DASH-351: Connect opens the app's connect window (flow SP3).
+    ...(F.core.has("connect-window")
+        ? []
+        : [
+              {
+                  story: "SetupConnectJira",
+                  // The Providers create screen Connect opens is DASH-342's; the
+                  // Workflow's side (the Setup row, its Connect, the screen it opens)
+                  // is SetupJustDownloaded and flow SP3. The board draws Configure as
+                  // the app does (John 2026-12-17, "Keep everything": the back, the
+                  // description, the connection box, Advanced Configuration closed,
+                  // the hints), so it blocks again.
+                  ticket: "DASH-342",
+                  ...both(pausedTeam, brokenTriage, githubSteps, downloaded),
+                  go: seq(
+                      screen("workflow"),
+                      opt("Setup", openSetup),
+                      opt("a failing row's Connect", (p) =>
+                          S.click(
+                              p
+                                  .locator(
+                                      '[data-testid="workflow-setup-panel"]'
+                                  )
+                                  .getByRole("button", { name: "Connect" })
+                                  .first()
+                          )
+                      )
+                  ),
+                  note: "Setup › Triage › Jira › Connect opens Settings › Providers & tools at Jira's setup.",
+              },
+          ]),
     {
         story: "DryRunWindow",
         ticket: "DASH-337",
@@ -2588,12 +2603,17 @@ const STATES = [
         ),
         note: "Call 4 B, not chosen (John picked A): report only.",
     },
-    {
-        story: "SettingsProviders",
-        ticket: "DASH-342",
-        ...providersConnected,
-        go: screen("settings/Providers & tools"),
-    },
+    // DASH-351: Settings › Connections replaces this screen.
+    ...(F.core.has("connect-window")
+        ? []
+        : [
+              {
+                  story: "SettingsProviders",
+                  ticket: "DASH-342",
+                  ...providersConnected,
+                  go: screen(PROVIDERS_PAGE),
+              },
+          ]),
     {
         story: "SettingsProviderGithub",
         ticket: "DASH-342",
@@ -2603,37 +2623,42 @@ const STATES = [
         },
         undo: tropsUsedBy.undo,
         go: seq(
-            screen("settings/Providers & tools"),
-            opt("trops", clickText("trops"))
+            screen(PROVIDERS_PAGE),
+            opt("trops", openConnection("trops", /^trops: /))
         ),
     },
     {
         story: "SettingsProviderNeedsSetup",
         ticket: "DASH-342",
         ...providersConnected,
-        go: seq(
-            screen("settings/Providers & tools"),
-            opt("Algolia", clickText("Algolia"))
-        ),
+        go: seq(screen(PROVIDERS_PAGE), opt("Algolia", clickText("Algolia"))),
     },
     {
         story: "SettingsProviderLlmConnector",
         ticket: "DASH-342",
         ...providersConnected,
         go: seq(
-            screen("settings/Providers & tools"),
-            opt("Gmail (Claude)", clickText("Gmail (Claude)"))
+            screen(PROVIDERS_PAGE),
+            opt(
+                "Gmail (Claude)",
+                openConnection("Gmail (Claude)", /^Gmail \(Claude\): /)
+            )
         ),
     },
-    {
-        story: "SettingsNewProvider",
-        ticket: "DASH-342",
-        ...providersConnected,
-        go: seq(
-            screen("settings/Providers & tools"),
-            opt("+ New provider", clickButton("+ New provider"))
-        ),
-    },
+    // DASH-351: Settings › Connections replaces this screen.
+    ...(F.core.has("connect-window")
+        ? []
+        : [
+              {
+                  story: "SettingsNewProvider",
+                  ticket: "DASH-342",
+                  ...providersConnected,
+                  go: seq(
+                      screen(PROVIDERS_PAGE),
+                      opt("+ New provider", clickButton("+ New provider"))
+                  ),
+              },
+          ]),
     {
         story: "SettingsAiModels",
         ticket: "DASH-343",

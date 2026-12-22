@@ -705,6 +705,7 @@ const {
     MCP_SERVER_STATUS,
     MCP_GET_CATALOG,
     MCP_GET_KNOWN_EXTERNAL,
+    MCP_SEARCH_APPS,
     MCP_RUN_AUTH,
     MCP_AUTHORIZE,
     REGISTRY_FETCH_INDEX,
@@ -1103,6 +1104,36 @@ function createWindow() {
     // Only register ipcMain.handle() once — they persist across window recreation
     if (!ipcHandlersRegistered) {
         ipcHandlersRegistered = true;
+
+        // Connector gateway spike (DASH-351). Registers nothing unless
+        // DASH_EXPERIMENTAL_CONNECTORS=1; the sidecar starts on first use.
+        // A dash-core without the spike has no setupConnectorIpc: skip it.
+        // On Electron 45+ (Node 24.24) it runs on Dash's own binary as Node
+        // (`npm run build:open-connector-node`); on Electron 39 it needs the
+        // Bun helper (`npm run build:open-connector`).
+        const sidecarDir = app.isPackaged
+            ? process.resourcesPath
+            : path.join(__dirname, "..", "build-sidecar");
+        const nodeServer = path.join(
+            sidecarDir,
+            "open-connector-node",
+            "server.mjs"
+        );
+        const [major, minor] = process.versions.node.split(".").map(Number);
+        const nodeIsNewEnough = major > 24 || (major === 24 && minor >= 22);
+        dashCore.setupConnectorIpc?.({
+            ipcMain,
+            app,
+            safeStorage: require("electron").safeStorage,
+            ...(nodeIsNewEnough && require("fs").existsSync(nodeServer)
+                ? { scriptPath: nodeServer }
+                : {
+                      binaryPath: path.join(
+                          sidecarDir,
+                          "open-connector-sidecar"
+                      ),
+                  }),
+        });
 
         // --- Dialog ---
         logger.loggedHandle(CHOOSE_FILE, async (e, message) => {
@@ -2101,6 +2132,11 @@ function createWindow() {
         logger.loggedHandle(MCP_GET_KNOWN_EXTERNAL, () =>
             mcpController.getKnownExternalCatalog()
         );
+        // Not in a dash-core from before Connections (DASH-351).
+        if (MCP_SEARCH_APPS)
+            logger.loggedHandle(MCP_SEARCH_APPS, (e, message) =>
+                mcpController.searchApps(message.query)
+            );
         logger.loggedHandle(MCP_RUN_AUTH, (e, message) =>
             mcpController.runAuth(
                 getSenderWindow(e),

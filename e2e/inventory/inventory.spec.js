@@ -23,6 +23,10 @@ const CURRENT = path.join(DIR, "current.json");
 const APPROVED = path.join(DIR, "approved-removals.txt");
 const REPORT = path.join(DIR, "report", "report.md");
 
+// A renamed screen is compared with its old name's list.
+const baseName = (name) =>
+    name === "settings/Connections" ? "settings/Providers & tools" : name;
+
 // Every visible control: what a user can press, type in, toggle or pick.
 const CONTROLS = () => {
     const SEL =
@@ -102,9 +106,11 @@ test("inventory: every baseline control is still there", async ({
                     ...new Set([...list, ...(await page.evaluate(CONTROLS))]),
                 ].sort();
             }
-            current[s.name] = list;
+            current[baseName(s.name)] = list;
         } catch (e) {
-            current[s.name] = { error: String(e.message).split("\n")[0] };
+            current[baseName(s.name)] = {
+                error: String(e.message).split("\n")[0],
+            };
         }
     }
     fs.writeFileSync(CURRENT, JSON.stringify(current, null, 1) + "\n");
