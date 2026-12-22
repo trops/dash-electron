@@ -347,3 +347,10 @@ settings/Bots & teams :: button · Set up Inbox summary team :: DASH-340
 settings/Bots & teams :: button · Set up Probe team :: DASH-340
 botsettings/* :: button · Open conversation :: DASH-340
 settings/Bots & teams :: button · Set up Algolia merchandising team :: DASH-340
+
+# DASH-351 (John 2026-12-22, approved mockup): Settings › Connections takes
+# the place of Providers & tools; an app's tile, "Add your own" and "Add one
+# by hand" take the place of + New provider.
+settings/* :: button · Providers & tools :: DASH-351
+settings/Providers & tools :: button · + New provider :: DASH-351
+settings/Providers & tools :: button · New provider :: DASH-351

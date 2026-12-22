@@ -26,8 +26,12 @@ const footerSave = (page) =>
         .locator('[data-testid="settings-footer-actions"]')
         .getByRole("button", { name: /^(Save|Create)$/ });
 
+// DASH-351: Settings › Connections, "Providers & tools" before it.
+const PROVIDERS = F.core.has("connect-window")
+    ? "Connections"
+    : "Providers & tools";
 const PAGES = [
-    "Providers & tools",
+    PROVIDERS,
     "AI models",
     "Skills",
     "Bots & teams",
@@ -306,9 +310,13 @@ async function providersPage(app) {
         tools: PROV_TOOLS,
         callResults: {},
     });
-    await open(app.page, "Providers & tools");
+    await open(app.page, PROVIDERS);
     await expect(
-        app.page.locator('[data-testid="providers-page"]')
+        app.page.locator(
+            F.core.has("connect-window")
+                ? '[data-testid="connections-page"]'
+                : '[data-testid="providers-page"]'
+        )
     ).toBeVisible();
 }
 const provRow = (page, name) =>
@@ -331,7 +339,7 @@ const provSave = (page) =>
         .locator('[data-testid="provider-save-bar"]')
         .getByRole("button", { name: /^(Save|Create)$/ });
 
-test("SM-P2 Open a provider, then ← Providers & tools", async ({ app }) => {
+test("SM-P2 Open a provider, then back to the list", async ({ app }) => {
     const { page } = app;
     await providersPage(app);
     await openProvider(page, "trops");
@@ -339,7 +347,7 @@ test("SM-P2 Open a provider, then ← Providers & tools", async ({ app }) => {
         provDetail(page).getByRole("button", { name: "Rename trops" })
     ).toBeVisible();
     await page
-        .getByRole("button", { name: "← Providers & tools" })
+        .getByRole("button", { name: `← ${PROVIDERS}` })
         .first()
         .click();
     await expect(provRow(page, "trops").first()).toBeVisible();
@@ -350,9 +358,11 @@ test("SM-P1 Needs setup: Finish setup opens it at Finish setting it up", async (
 }) => {
     const { page } = app;
     await providersPage(app);
-    await page
-        .getByRole("button", { name: "Finish setting up Algolia" })
-        .click();
+    // On Connections the card itself opens it, and says what it needs.
+    await (F.core.has("connect-window")
+        ? page.getByRole("button", { name: /^Algolia: Needs/ })
+        : page.getByRole("button", { name: "Finish setting up Algolia" })
+    ).click();
     await expect(
         provDetail(page).locator('[data-testid="provider-finish-setup"]')
     ).toBeVisible();
@@ -380,8 +390,17 @@ test("SM-P10 Finish setting it up: its key, Connect", async ({ app }) => {
         "Algolia's key saved",
         15000
     );
+    if (F.core.has("connect-window")) {
+        await page
+            .getByRole("button", { name: `← ${PROVIDERS}` })
+            .first()
+            .click();
+        await expect(provRow(page, "Algolia").first()).toBeVisible();
+    }
     await expect(
-        page.getByRole("button", { name: "Finish setting up Algolia" })
+        page.getByRole("button", {
+            name: /^(Finish setting up Algolia|Algolia: Needs .*)$/,
+        })
     ).toBeHidden({ timeout: 15000 });
 });
 
@@ -390,8 +409,15 @@ test("SM-P3 New provider › Credential: name, a field, Create", async ({
 }) => {
     const { page } = app;
     await providersPage(app);
-    await page.getByRole("button", { name: "+ New provider" }).click();
-    await page.locator('[data-testid="new-provider-credential"]').click();
+    if (F.core.has("connect-window")) {
+        await page
+            .locator('[data-testid="connections-page"]')
+            .getByRole("button", { name: "API key", exact: true })
+            .click();
+    } else {
+        await page.getByRole("button", { name: "+ New provider" }).click();
+        await page.locator('[data-testid="new-provider-credential"]').click();
+    }
     const form = page.locator('[data-testid="new-provider"]');
     await form.getByRole("textbox", { name: "Provider name" }).fill("Flow key");
     await form.getByRole("textbox", { name: "Provider type" }).fill("openai");
@@ -410,6 +436,157 @@ test("SM-P3 New provider › Credential: name, a field, Create", async ({
         const p = await providerNamed(page, "Flow key");
         return !!p && (p.credentials || {}).apiKey === "fixture-flow-key";
     }, "the new provider saved");
+});
+
+const connections = (page) => page.locator('[data-testid="connections-page"]');
+const connectWindow = (page, app) =>
+    page.getByRole("dialog", { name: `Connect ${app}` });
+
+test("SM-P22 Connections: apps A to Z, the switches, and by hand", async ({
+    app,
+}) => {
+    F.core.need("connect-window", "Settings › Connections (DASH-351)");
+    const { page } = app;
+    await providersPage(app);
+    const list = connections(page);
+    const names = () =>
+        list.locator('[data-testid^="app-"] > b').allInnerTexts();
+    // Dash's own servers load after the page opens.
+    await expect(list.locator('[data-testid="app-filesystem"]')).toBeVisible();
+    const all = await names();
+    expect(all.length).toBeGreaterThan(20);
+    expect(all).toEqual([...all].sort((a, b) => a.localeCompare(b)));
+    expect(new Set(all).size, "each app once").toBe(all.length);
+    await list.getByRole("button", { name: "No key", exact: true }).click();
+    const noKey = await names();
+    expect(noKey).toContain("Memory");
+    expect(noKey).not.toContain("GitHub");
+    await list.getByRole("button", { name: "No key", exact: true }).click();
+    expect(await names()).toEqual(all);
+    for (const way of [
+        "MCP server",
+        "API key",
+        "Live data",
+        "Your Claude account",
+    ]) {
+        await list.getByRole("button", { name: way, exact: true }).click();
+        await expect(list).toBeHidden();
+        await page
+            .getByRole("button", { name: `← ${PROVIDERS}` })
+            .first()
+            .click();
+        await expect(list).toBeVisible();
+    }
+});
+
+test("SM-P23 Connections: connect an app with its key, pick its bot", async ({
+    app,
+}) => {
+    F.core.need("connect-window", "Settings › Connections (DASH-351)");
+    const { page, electronApp } = app;
+    await providersPage(app);
+    await stubMcpServer(electronApp, {
+        match: { commandIncludes: "server-brave-search" },
+        tools: [{ name: "search_web", inputSchema: { type: "object" } }],
+        callResults: {},
+    });
+    await connections(page)
+        .getByRole("textbox", { name: "Search apps and MCP servers" })
+        .fill("brave");
+    await page.locator('[data-testid="app-brave_search"]').click();
+    const win = connectWindow(page, "Brave Search");
+    await win.locator('input[type="password"]').first().fill("fixture-key");
+    await win.getByRole("button", { name: "Connect", exact: true }).click();
+    await expect(win).toContainText("Brave Search is connected");
+    await win.getByRole("button", { name: "Triage" }).first().click();
+    await win.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(win).toBeHidden();
+    const saved = await providerNamed(page, "Brave Search");
+    expect(saved && (saved.credentials || {}).apiKey).toBe("fixture-key");
+    expect((await F.bot(page, FX.triage)).mcpServers).toContain("Brave Search");
+});
+
+test("SM-P24 Connections: sign in in the browser; Cancel saves nothing", async ({
+    app,
+}) => {
+    F.core.need("connect-window", "Settings › Connections (DASH-351)");
+    const { page, electronApp } = app;
+    await providersPage(app);
+    const signIn = (finishes) =>
+        electronApp.evaluate(({ ipcMain }, ok) => {
+            ipcMain.removeHandler("mcp-authorize");
+            ipcMain.handle("mcp-authorize", () =>
+                ok ? { success: true } : new Promise(() => {})
+            );
+        }, finishes);
+    const open = async () => {
+        await page.locator('[data-testid="app-canva"]').click();
+        return connectWindow(page, "Canva");
+    };
+    await signIn(false);
+    let win = await open();
+    await expect(win).toContainText("Waiting for you to finish");
+    await win.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(win).toBeHidden();
+    expect(await providerNamed(page, "Canva")).toBeNull();
+    await signIn(true);
+    win = await open();
+    await expect(win).toContainText("Canva is connected");
+    await win.getByRole("button", { name: "Done", exact: true }).click();
+    const saved = await providerNamed(page, "Canva");
+    expect(saved && saved.mcpConfig.url).toBe("https://mcp.canva.com/mcp");
+});
+
+test("SM-P25 Connections: a public server names its maker and links to it", async ({
+    app,
+}) => {
+    F.core.need("connect-window", "Settings › Connections (DASH-351)");
+    const { page, electronApp } = app;
+    await providersPage(app);
+    await electronApp.evaluate(({ ipcMain }) => {
+        ipcMain.removeHandler("mcp-search-apps");
+        ipcMain.handle("mcp-search-apps", () => ({
+            servers: [
+                {
+                    id: "io.github.jo/zebra-notes",
+                    name: "Zebra Notes",
+                    maker: "jo",
+                    description: "Read and write notes.",
+                    more: "https://github.com/jo/zebra-notes",
+                    mcpConfig: {
+                        transport: "stdio",
+                        command: "npx",
+                        args: ["-y", "zebra-notes@1.0.0"],
+                    },
+                    credentialSchema: {},
+                },
+            ],
+        }));
+    });
+    await stubMcpServer(electronApp, {
+        match: { commandIncludes: "zebra-notes" },
+        tools: [{ name: "read_note", inputSchema: { type: "object" } }],
+        callResults: {},
+    });
+    await connections(page)
+        .getByRole("textbox", { name: "Search apps and MCP servers" })
+        .fill("zebra");
+    await expect(connections(page)).toContainText("Made by other people");
+    await page
+        .getByRole("button", { name: /Zebra Notes/ })
+        .first()
+        .click();
+    const win = connectWindow(page, "Zebra Notes");
+    await expect(win).toContainText("made by jo");
+    // Not clicked: it opens the system browser, which a test can't stub
+    // (the preload calls Electron's shell itself).
+    await expect(
+        win.getByRole("button", { name: "See it on GitHub" })
+    ).toBeVisible();
+    await win.getByRole("button", { name: "Add it", exact: true }).click();
+    await expect(win).toContainText("Zebra Notes is connected");
+    await win.getByRole("button", { name: "Done", exact: true }).click();
+    expect(await providerNamed(page, "Zebra Notes")).not.toBeNull();
 });
 
 test("S15 Providers: Delete provider", async ({ app }) => {
@@ -568,7 +745,7 @@ test("SM-P13 Used by › a bot's Open opens its window", async ({ app }) => {
     // counts in that dashboard's row, databake being Jira's default).
     await F.api(page, "bots.save", { id: FX.docs, mcpServers: ["databake"] });
     await F.reload(page);
-    await open(page, "Providers & tools");
+    await open(page, PROVIDERS);
     await openProvider(page, "databake");
     const row = provDetail(page)
         .locator('[data-testid="provider-used-by-row"]')

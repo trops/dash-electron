@@ -1815,9 +1815,13 @@ test("SP2 Setup: a card per step's bot in workflow order, no test item, test job
 });
 
 test("SP3 A ticket source that isn't connected: its row fails; Connect opens Settings at that service", async ({
-    app: { page },
+    app: { page, electronApp },
 }) => {
     F.core.need("setup-panel", "Connect (DASH-337, mark 83)");
+    // Connect starts Linear's sign-in: no real browser here.
+    await electronApp.evaluate(({ shell }) => {
+        shell.openExternal = async () => {};
+    });
     await F.home(page);
     await breakSetup(page);
     await F.openWorkflow(page);
@@ -1834,7 +1838,14 @@ test("SP3 A ticket source that isn't connected: its row fails; Connect opens Set
     ).toContainText(/\d+ to fix/);
     await row.getByRole("button", { name: "Connect" }).click();
     await expect(setupPanel(page)).toBeHidden();
-    await expect(page.getByText("Configure Linear")).toBeVisible();
+    if (!F.core.has("connect-window")) {
+        await expect(page.getByText("Configure Linear")).toBeVisible();
+        return;
+    }
+    const connect = page.getByRole("dialog", { name: "Connect Linear" });
+    await expect(connect).toBeVisible();
+    await connect.getByRole("button", { name: "Cancel" }).click();
+    await expect(connect).toHaveCount(0);
 });
 
 test("SP4 A bot's own empty setting: Fill in opens its bot's window", async ({

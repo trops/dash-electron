@@ -16,6 +16,9 @@ node_modules
 /build
 /out
 
+# OpenConnector sidecar and bundle (generated, DASH-351)
+/build-sidecar
+
 storybook-static 
 .npmignore
 
