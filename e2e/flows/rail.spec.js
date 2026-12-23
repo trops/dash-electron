@@ -201,15 +201,17 @@ test("SM-L1 Unread count on the lead's icon", async ({ app: { page } }) => {
     await F.home(page);
     // The count is what the Inbox lists (needsYou()); no badge at 0.
     const badge = dock(page).locator('[data-testid="lead-dock-count"]');
-    const shown = (await badge.count())
-        ? Number((await badge.innerText()).trim())
-        : 0;
+    // Each lead has its own dashboard's (Release 7c); the Inbox is all.
+    const shown = (await badge.allInnerTexts()).reduce(
+        (n, t) => n + Number(t.trim()),
+        0
+    );
     await F.openLead(page, "Inbox");
     await expect(
         page.locator('[data-testid="bot-notifications-item"]')
     ).toHaveCount(shown);
-    // None while the panel is open.
-    await expect(badge).toHaveCount(0);
+    // Before Release 7c: none while the panel is open.
+    if (!F.core.has("all-leads")) await expect(badge).toHaveCount(0);
 });
 
 test("SM-L2 Each dashboard shows its own lead", async ({ app: { page } }) => {
@@ -221,14 +223,43 @@ test("SM-L2 Each dashboard shows its own lead", async ({ app: { page } }) => {
         await F.home(page, dash);
         const name = await leadName(page, id);
         expect(name, `${dash}'s lead in bots.list`).toBeTruthy();
-        await expect(
-            dock(page).getByRole("button", { name: `Open ${name}` })
-        ).toBeVisible();
+        await expect(dock(page).getByRole("button").first()).toHaveAttribute(
+            "aria-label",
+            new RegExp(`^Open ${name}`)
+        );
         await F.openLead(page);
         const head = page.locator('[data-testid="planner-rail-head"]');
         await expect(head).toContainText(name);
         await expect(head).not.toContainText("Planner");
     }
+});
+
+test("SM-L12 Talk to another dashboard's lead and stay here", async ({
+    app: { page },
+}) => {
+    F.core.need("all-leads", "every lead in the right sidebar (Release 7c)");
+    await F.home(page);
+    const leads = await F.api(page, "bots.listLeads");
+    await expect(dock(page).getByRole("button")).toHaveCount(
+        leads.length + 1 // and the Dash Lead
+    );
+    const probe = await leadName(page, FX.probeLead);
+    const own = await leadName(page, FX.cfLead);
+    const head = page.locator('[data-testid="planner-rail-head"]');
+    await dock(page)
+        .getByRole("button", { name: `Open ${probe}` })
+        .first()
+        .click();
+    await expect(head).toContainText(probe);
+    // The dashboard shown stays.
+    await expect(
+        page.locator('[data-testid="dash-nav"] [aria-current="page"]').first()
+    ).toContainText("Code Factory");
+    // The top one goes back to this dashboard's; again closes the panel.
+    await dock(page).getByRole("button").first().click();
+    await expect(head).toContainText(own);
+    await dock(page).getByRole("button").first().click();
+    await expect(rail(page)).toBeHidden();
 });
 
 test("SM-L5 Empty Running and History stay, with empty states", async ({

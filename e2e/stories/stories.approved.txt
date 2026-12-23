@@ -573,3 +573,128 @@ SettingsProviderNeedsSetup :: - MOVED: "Open" story 1323,706 50×28 → app 1330
 SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "How it connects" at 301,796 :: dash-core #1166
 SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Edit…" at 1328,794 :: dash-core #1166
 SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Make this your default Algolia connection" at 357,715 :: dash-core #1166
+# Every team's lead in the right sidebar and bot avatars (John approved the
+# board all-leads-column, then the wider column, 2026-12-23): the column is
+# wider, so the panel and what's beside it sit further left; the other leads
+# and the Dash Lead are in it; the avatar and its color come before the text
+# in a bot's settings (dash-core #1167).
+LeadOpen :: - MOVED: "Open in a window" story 1319,13 28×28 → app 1296,13 28×28 :: dash-core #1167
+LeadOpen :: - MOVED: "Close Code Factory lead" story 1351,13 28×28 → app 1328,13 28×28 :: dash-core #1167
+LeadOpen :: - MISSING in app: "Lead" (story at 1014,63 81×30) :: dash-core #1167
+LeadOpen :: - MOVED: "Inbox 2" story 1099,63 98×30 → app 1008,47 89×34 :: dash-core #1167
+LeadOpen :: - MOVED: "Running" story 1201,63 85×30 → app 1099,48 75×32 :: dash-core #1167
+LeadOpen :: - MOVED: "History" story 1290,63 81×30 → app 1176,48 68×32 :: dash-core #1167
+LeadOpen :: - MOVED: "Approve plan" story 1022,351 96×28 → app 976,313 96×28 :: dash-core #1167
+LeadOpen :: - MOVED: "Send back…" story 1126,351 91×28 → app 1080,313 90×28 :: dash-core #1167
+LeadOpen :: - MOVED: "Open job" story 1225,351 70×28 → app 1178,313 70×28 :: dash-core #1167
+LeadOpen :: - MOVED: "Edit Planner's checks ›" story 1022,387 150×28 → app 976,349 151×28 :: dash-core #1167
+LeadOpen :: - MOVED: "Stop job" story 1296,387 66×28 → app 1266,349 67×28 :: dash-core #1167
+LeadOpen :: - MOVED: "Queue after #12" story 1009,542 111×28 → app 963,537 109×28 :: dash-core #1167
+LeadOpen :: - MOVED: "Tonight" story 1128,542 62×28 → app 1080,537 61×28 :: dash-core #1167
+LeadOpen :: - MOVED: "Is anything waiting on me?" story 1009,782 169×27 → app 963,761 169×25 :: dash-core #1167
+LeadOpen :: - MOVED: "What did my bots do today?" story 1186,782 176×27 → app 1138,761 176×25 :: dash-core #1167
+LeadOpen :: - MOVED: "What's running right now?" story 1009,818 168×27 → app 963,793 167×25 :: dash-core #1167
+LeadOpen :: - MOVED: "Send" story 1317,853 58×34 → app 1284,836 56×38 :: dash-core #1167
+LeadOpen :: - MOVED: "CL" story 1400,12 34×34 → app 1378,9 56×66 :: dash-core #1167
+LeadOpen :: - EXTRA in app (not in the story): "Code Factory lead Haiku 5.5" at 955,13 :: dash-core #1167
+LeadOpen :: - EXTRA in app (not in the story): "Message the lead" at 969,834 :: dash-core #1167
+LeadOpen :: - EXTRA in app (not in the story): "IS" at 1378,96 :: dash-core #1167
+LeadOpen :: - EXTRA in app (not in the story): "Pr" at 1378,173 :: dash-core #1167
+LeadOpen :: - EXTRA in app (not in the story): "AM" at 1378,250 :: dash-core #1167
+LeadOpen :: - EXTRA in app (not in the story): "CF" at 1378,327 :: dash-core #1167
+LeadOpen :: - EXTRA in app (not in the story): "DL" at 1378,414 :: dash-core #1167
+NewDashboardLeadRunning :: - MOVED: "Open in a window" story 1319,13 28×28 → app 1296,13 28×28 :: dash-core #1167
+NewDashboardLeadRunning :: - MOVED: "Close Inbox summary lead" story 1351,13 28×28 → app 1328,13 28×28 :: dash-core #1167
+NewDashboardLeadRunning :: - MISSING in app: "Lead" (story at 1014,63 81×30) :: dash-core #1167
+NewDashboardLeadRunning :: - MOVED: "Inbox 2" story 1099,63 98×30 → app 1008,47 89×34 :: dash-core #1167
+NewDashboardLeadRunning :: - MOVED: "Running" story 1201,63 85×30 → app 1099,48 75×32 :: dash-core #1167
+NewDashboardLeadRunning :: - MOVED: "History" story 1290,63 81×30 → app 1176,48 68×32 :: dash-core #1167
+NewDashboardLeadRunning :: - MOVED: "Nothing running" story 1041,142 302×20 → app 987,135 335×20 :: dash-core #1167
+NewDashboardLeadRunning :: - MOVED: "Is anything waiting on me?" story 1009,782 169×27 → app 963,761 169×25 :: dash-core #1167
+NewDashboardLeadRunning :: - MOVED: "What did my bots do today?" story 1186,782 176×27 → app 1138,761 176×25 :: dash-core #1167
+NewDashboardLeadRunning :: - MOVED: "What's running right now?" story 1009,818 168×27 → app 963,793 167×25 :: dash-core #1167
+NewDashboardLeadRunning :: - MOVED: "Message Inbox summary lead" story 1009,851 300×36 → app 969,834 307×40 :: dash-core #1167
+NewDashboardLeadRunning :: - MOVED: "Send" story 1317,853 58×34 → app 1284,836 56×38 :: dash-core #1167
+NewDashboardLeadRunning :: - MOVED: "IL" story 1400,12 34×34 → app 1378,9 56×66 :: dash-core #1167
+NewDashboardLeadRunning :: - EXTRA in app (not in the story): "Inbox summary Lead Haiku 5.5" at 955,13 :: dash-core #1167
+NewDashboardLeadRunning :: - EXTRA in app (not in the story): "CF" at 1378,96 :: dash-core #1167
+NewDashboardLeadRunning :: - EXTRA in app (not in the story): "Pr" at 1378,173 :: dash-core #1167
+NewDashboardLeadRunning :: - EXTRA in app (not in the story): "AM" at 1378,250 :: dash-core #1167
+NewDashboardLeadRunning :: - EXTRA in app (not in the story): "CF" at 1378,327 :: dash-core #1167
+NewDashboardLeadRunning :: - EXTRA in app (not in the story): "DL" at 1378,414 :: dash-core #1167
+FolderClashOption :: - MOVED: "Open in a window" story 1319,13 28×28 → app 1296,13 28×28 :: dash-core #1167
+FolderClashOption :: - MOVED: "Close Code Factory lead" story 1351,13 28×28 → app 1328,13 28×28 :: dash-core #1167
+FolderClashOption :: - MISSING in app: "Lead" (story at 1014,63 81×30) :: dash-core #1167
+FolderClashOption :: - MOVED: "Inbox 2" story 1099,63 98×30 → app 1008,47 89×34 :: dash-core #1167
+FolderClashOption :: - MOVED: "Running" story 1201,63 85×30 → app 1099,48 75×32 :: dash-core #1167
+FolderClashOption :: - MOVED: "History" story 1290,63 81×30 → app 1176,48 68×32 :: dash-core #1167
+FolderClashOption :: - MOVED: "Wait for it" story 1022,203 75×28 → app 968,177 75×28 :: dash-core #1167
+FolderClashOption :: - MOVED: "Start anyway" story 1105,203 96×28 → app 1051,177 93×28 :: dash-core #1167
+FolderClashOption :: - MOVED: "Approve plan" story 1022,410 96×28 → app 968,364 96×28 :: dash-core #1167
+FolderClashOption :: - MOVED: "Send back…" story 1126,410 91×28 → app 1072,364 90×28 :: dash-core #1167
+FolderClashOption :: - MOVED: "Open job" story 1225,410 70×28 → app 1170,364 70×28 :: dash-core #1167
+FolderClashOption :: - MOVED: "Edit Planner's checks ›" story 1022,446 150×28 → app 968,400 151×28 :: dash-core #1167
+FolderClashOption :: - MOVED: "Stop job" story 1296,446 66×28 → app 1274,400 67×28 :: dash-core #1167
+FolderClashOption :: - MOVED: "Answer here" story 1026,569 93×28 → app 972,523 91×28 :: dash-core #1167
+FolderClashOption :: - MOVED: "Is anything waiting on me?" story 1009,782 169×27 → app 963,761 169×25 :: dash-core #1167
+FolderClashOption :: - MOVED: "What did my bots do today?" story 1186,782 176×27 → app 1138,761 176×25 :: dash-core #1167
+FolderClashOption :: - MOVED: "What's running right now?" story 1009,818 168×27 → app 963,793 167×25 :: dash-core #1167
+FolderClashOption :: - MOVED: "Message Code Factory lead" story 1009,851 300×36 → app 969,834 307×40 :: dash-core #1167
+FolderClashOption :: - MOVED: "Send" story 1317,853 58×34 → app 1284,836 56×38 :: dash-core #1167
+FolderClashOption :: - MOVED: "CL" story 1400,12 34×34 → app 1378,9 56×66 :: dash-core #1167
+FolderClashOption :: - EXTRA in app (not in the story): "Code Factory lead Haiku 5.5" at 955,13 :: dash-core #1167
+FolderClashOption :: - EXTRA in app (not in the story): "IS" at 1378,96 :: dash-core #1167
+FolderClashOption :: - EXTRA in app (not in the story): "Pr" at 1378,173 :: dash-core #1167
+FolderClashOption :: - EXTRA in app (not in the story): "AM" at 1378,250 :: dash-core #1167
+FolderClashOption :: - EXTRA in app (not in the story): "CF" at 1378,327 :: dash-core #1167
+FolderClashOption :: - EXTRA in app (not in the story): "DL" at 1378,414 :: dash-core #1167
+LayoutEditor :: - region Layout editor: what the widgets show (data): story 7, app 5 (present) :: dash-core #1167
+LayoutEditor :: - MOVED: "Cancel" story 892,20 70×34 → app 865,14 70×34 :: dash-core #1167
+LayoutEditor :: - MOVED: "Save" story 974,20 74×34 → app 948,14 74×34 :: dash-core #1167
+LayoutEditor :: - MOVED: "Add column before column 1" story 237,124 28×20 → app 280,104 28×20 :: dash-core #1167
+LayoutEditor :: - MOVED: "Add column after column 1" story 403,124 28×20 → app 352,104 28×20 :: dash-core #1167
+LayoutEditor :: - MOVED: "Delete column 1" story 439,124 28×20 → app 388,104 28×20 :: dash-core #1167
+LayoutEditor :: - MOVED: "Add column before column 2" story 705,124 28×20 → app 739,104 28×20 :: dash-core #1167
+LayoutEditor :: - MOVED: "Add column after column 2" story 871,124 28×20 → app 811,104 28×20 :: dash-core #1167
+LayoutEditor :: - MOVED: "Delete column 2" story 907,124 28×20 → app 847,104 28×20 :: dash-core #1167
+LayoutEditor :: - MOVED: "Open tickets options" story 531,175 32×32 → app 518,161 32×32 :: dash-core #1167
+LayoutEditor :: - MOVED: "Select Pull requests for merge" story 610,182 18×18 → app 605,168 18×18 :: dash-core #1167
+LayoutEditor :: - MOVED: "Pull requests options" story 999,175 32×32 → app 977,161 32×32 :: dash-core #1167
+LayoutEditor :: - MOVED: "Runs this week options" story 531,483 32×32 → app 518,538 32×32 :: dash-core #1167
+LayoutEditor :: - MOVED: "Add widget" story 763,584 114×34 → app 750,692 113×34 :: dash-core #1167
+LayoutEditor :: - MOVED: "Build with AI" story 760,626 120×34 → app 746,734 121×34 :: dash-core #1167
+LayoutEditor :: - MOVED: "Installed" story 1102,77 73×26 → app 1079,88 126×26 :: dash-core #1167
+LayoutEditor :: - MOVED: "Registry" story 1177,77 73×26 → app 1207,88 126×26 :: dash-core #1167
+LayoutEditor :: - MOVED: "Search widgets..." story 1098,119 269×42 → app 1075,130 261×42 :: dash-core #1167
+LayoutEditor :: - MOVED: "All widgets" story 1098,173 269×36 → app 1075,184 261×36 :: dash-core #1167
+LayoutEditor :: - MOVED: "All Packages" story 1098,221 131×36 → app 1075,228 127×36 :: dash-core #1167
+LayoutEditor :: - MOVED: "All Providers" story 1237,221 131×36 → app 1210,228 127×36 :: dash-core #1167
+LayoutEditor :: - MOVED: "Events: Any" story 1098,265 131×36 → app 1075,272 127×36 :: dash-core #1167
+LayoutEditor :: - MOVED: "Handlers: Any" story 1237,265 131×36 → app 1210,272 127×36 :: dash-core #1167
+LayoutEditor :: - MOVED: "Fs Probe 2 Text" story 1110,368 128×20 → app 1088,380 128×20 :: dash-core #1167
+LayoutEditor :: - MOVED: "Fs Probe 2 Read" story 1110,424 132×20 → app 1088,442 132×20 :: dash-core #1167
+LayoutEditor :: - MOVED: "Fs Probe 2 Film" story 1110,480 127×20 → app 1088,504 127×20 :: dash-core #1167
+LayoutEditor :: - MOVED: "Show 2 more" story 1098,528 95×28 → app 1075,557 95×28 :: dash-core #1167
+LayoutEditor :: - MOVED: "Bot activity" story 1110,596 67×20 → app 1088,630 70×20 :: dash-core #1167
+LayoutEditor :: - MOVED: "Bot results" story 1110,652 67×20 → app 1088,692 129×20 :: dash-core #1167
+LayoutEditor :: - MOVED: "Job run" story 1110,708 67×20 → app 1088,754 68×20 :: dash-core #1167
+LayoutEditor :: - MOVED: "Show 3 more" story 1098,756 96×28 → app 1075,807 95×28 :: dash-core #1167
+LayoutEditor :: - MOVED: "CL" story 1400,12 34×34 → app 1378,9 56×66 :: dash-core #1167
+LayoutEditor :: - EXTRA in app (not in the story): "G" at 316,100 :: dash-core #1167
+LayoutEditor :: - EXTRA in app (not in the story): "G" at 775,100 :: dash-core #1167
+LayoutEditor :: - EXTRA in app (not in the story): "Select cell 2.2 for merge" at 605,543 :: dash-core #1167
+LayoutEditor :: - EXTRA in app (not in the story): "Widget options" at 977,536 :: dash-core #1167
+LayoutEditor :: - EXTRA in app (not in the story): "Fs Probe 2 Film" at 1088,880 :: dash-core #1167
+LayoutEditor :: - EXTRA in app (not in the story): "IS" at 1378,96 :: dash-core #1167
+LayoutEditor :: - EXTRA in app (not in the story): "Pr" at 1378,173 :: dash-core #1167
+LayoutEditor :: - EXTRA in app (not in the story): "AM" at 1378,250 :: dash-core #1167
+LayoutEditor :: - EXTRA in app (not in the story): "CF" at 1378,327 :: dash-core #1167
+LayoutEditor :: - EXTRA in app (not in the story): "DL" at 1378,414 :: dash-core #1167
+BotWindow :: - MOVED: "# Coder Writes the change the plan describes, with tests. Keeps each change smal" story 319,350 1062×178 → app 317,550 1056×178 :: dash-core #1167
+BotWindow :: - MOVED: "Built-in rules every bot follows" story 319,540 193×28 → app 317,744 194×28 :: dash-core #1167
+BotUnsavedChange :: - MOVED: "# Coder Writes the change the plan describes, with tests. Keeps each change smal" story 319,350 1062×178 → app 317,550 1056×178 :: dash-core #1167
+BotUnsavedChange :: - MOVED: "Built-in rules every bot follows" story 319,540 193×28 → app 317,744 194×28 :: dash-core #1167
+BotsAndTeamsDashTeam :: - MISSING in app: "DL success Dash Lead Lead" (story at 314,220 165×138) :: dash-core #1167
+BotsAndTeamsDashTeam :: - EXTRA in app (not in the story): "success Dash Lead Lead" at 318,220 :: dash-core #1167
+LeadWindow :: - MOVED: "Add duties, preferences or tone. The built-in instructions always apply." story 319,350 1062×178 → app 317,550 1056×178 :: dash-core #1167
+LeadWindow :: - MOVED: "Built-in instructions" story 319,540 130×28 → app 317,744 132×28 :: dash-core #1167
