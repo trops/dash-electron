@@ -27,7 +27,12 @@ import React, {
     useCallback,
 } from "react";
 import { createPortal } from "react-dom";
-import { Button, FontAwesomeIcon } from "@trops/dash-react";
+import {
+    Button,
+    Button2,
+    FontAwesomeIcon,
+    useDashTokens,
+} from "@trops/dash-react";
 import {
     AppContext,
     computeDashboardPreflight,
@@ -179,6 +184,7 @@ function flattenMissingToLines(missing) {
 }
 
 export const PreflightConsentModal = () => {
+    const t = useDashTokens();
     const workspace = useContext(WorkspaceContext);
     const workspaceId = workspace?.workspaceData?.id;
     const layout = workspace?.workspaceData?.layout;
@@ -309,21 +315,23 @@ export const PreflightConsentModal = () => {
             />
             <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none p-4">
                 <div
-                    className="flex flex-col w-full max-w-4xl h-[80vh] border-2 border-purple-500 rounded bg-gray-900 pointer-events-auto"
+                    className={`dr-modal-surface flex flex-col w-full max-w-4xl h-[80vh] border rounded-xl pointer-events-auto ${t.surface} ${t.hairline} ${t.text}`}
                     onClick={(e) => e.stopPropagation()}
                 >
                     {/* Header */}
-                    <div className="flex flex-col gap-1 px-5 py-4 border-b border-gray-700">
+                    <div
+                        className={`flex flex-col gap-1 px-5 py-4 border-b ${t.hairline}`}
+                    >
                         <div className="flex items-center gap-3">
                             <FontAwesomeIcon
                                 icon="bolt"
-                                className="h-4 w-4 text-purple-400"
+                                className={`h-4 w-4 ${t.accent}`}
                             />
-                            <span className="text-base font-semibold text-gray-100">
+                            <span className="text-base font-semibold">
                                 Review permissions for this dashboard
                             </span>
                         </div>
-                        <span className="text-xs text-gray-400 ml-7">
+                        <span className={`text-xs ml-7 ${t.muted}`}>
                             {needingWidgets.length}{" "}
                             {needingWidgets.length === 1 ? "widget" : "widgets"}{" "}
                             need permission to function. You can review what
@@ -334,7 +342,9 @@ export const PreflightConsentModal = () => {
                     {/* Body — sidebar + detail */}
                     <div className="flex flex-1 min-h-0">
                         {/* Sidebar */}
-                        <div className="flex flex-col w-64 border-r border-gray-800 overflow-y-auto">
+                        <div
+                            className={`flex flex-col w-64 border-r overflow-y-auto ${t.hairline}`}
+                        >
                             {needingWidgets.map((w) => {
                                 const isActive =
                                     w.widgetId === selected.widgetId;
@@ -347,10 +357,12 @@ export const PreflightConsentModal = () => {
                                         onClick={() =>
                                             setSelectedWidgetId(w.widgetId)
                                         }
-                                        className={`flex items-center justify-between gap-2 px-4 py-3 text-left text-sm border-b border-gray-800 transition-colors ${
+                                        className={`flex items-center justify-between gap-2 px-4 py-3 text-left text-sm border-b transition-colors ${
+                                            t.hairline
+                                        } ${
                                             isActive
-                                                ? "bg-purple-900/30 text-gray-100"
-                                                : "text-gray-300 hover:bg-gray-800/50"
+                                                ? `font-medium ${t.accentSoft}`
+                                                : t.muted
                                         }`}
                                     >
                                         <div className="flex flex-col min-w-0 gap-0.5">
@@ -361,7 +373,9 @@ export const PreflightConsentModal = () => {
                                                 {w.packageId}
                                             </span>
                                         </div>
-                                        <span className="text-xs px-2 py-0.5 rounded bg-amber-900/40 text-amber-300 flex-shrink-0">
+                                        <span
+                                            className={`text-xs flex-shrink-0 ${t.muted}`}
+                                        >
                                             {lineCount}
                                         </span>
                                     </button>
@@ -372,10 +386,10 @@ export const PreflightConsentModal = () => {
                         {/* Detail */}
                         <div className="flex flex-col flex-1 min-h-0 overflow-y-auto p-5">
                             <div className="flex flex-col gap-1 mb-4">
-                                <span className="text-base font-semibold text-gray-100">
+                                <span className="text-base font-semibold">
                                     {selected.displayName}
                                 </span>
-                                <span className="text-xs text-gray-400">
+                                <span className={`text-xs ${t.muted}`}>
                                     From{" "}
                                     <span className="font-mono">
                                         {selected.packageId}
@@ -389,7 +403,7 @@ export const PreflightConsentModal = () => {
                                     return (
                                         <label
                                             key={ln.key}
-                                            className="flex items-center gap-3 px-3 py-2 rounded bg-gray-950/50 border border-gray-800 cursor-pointer hover:bg-gray-900/50"
+                                            className={`flex items-center gap-3 px-3 py-2 rounded-lg border cursor-pointer ${t.well} ${t.hairline}`}
                                         >
                                             <input
                                                 type="checkbox"
@@ -403,7 +417,7 @@ export const PreflightConsentModal = () => {
                                                 className="cursor-pointer"
                                                 disabled={isSubmitting}
                                             />
-                                            <span className="text-sm text-gray-200">
+                                            <span className="text-sm">
                                                 {ln.label}
                                             </span>
                                         </label>
@@ -419,21 +433,17 @@ export const PreflightConsentModal = () => {
                     </div>
 
                     {/* Footer */}
-                    <div className="flex flex-row gap-2 justify-end px-5 py-3 border-t border-gray-700">
-                        <Button
+                    <div
+                        className={`flex flex-row gap-2 justify-end px-5 py-3 border-t ${t.hairline}`}
+                    >
+                        <Button2
                             title="Skip — ask me later"
                             onClick={close}
-                            backgroundColor="bg-gray-800"
-                            textColor="text-gray-200"
-                            hoverBackgroundColor="hover:bg-gray-700"
                             disabled={isSubmitting}
                         />
                         <Button
                             title="Approve all checked"
                             onClick={approveAll}
-                            backgroundColor="bg-purple-600"
-                            textColor="text-white"
-                            hoverBackgroundColor="hover:bg-purple-500"
                             disabled={isSubmitting}
                         />
                     </div>

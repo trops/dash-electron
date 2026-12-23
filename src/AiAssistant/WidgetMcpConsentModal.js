@@ -21,10 +21,12 @@
  */
 import React, { useEffect, useRef, useState, useContext } from "react";
 import {
+    AlertBanner,
     Modal,
     Button,
-    ThemeContext,
+    Button2,
     FontAwesomeIcon,
+    useDashTokens,
 } from "@trops/dash-react";
 import { AppContext, normalizeGrantsByProviderType } from "@trops/dash-core";
 
@@ -74,7 +76,7 @@ const buildInitialSelectionForRequest = (payload) => {
 };
 
 export const WidgetMcpConsentModal = () => {
-    const { currentTheme } = useContext(ThemeContext);
+    const t = useDashTokens();
     // For comparing name-keyed grants with type-keyed declarations. A ref
     // so the IPC listener (registered once) sees the current providers.
     // Mounted beside the dashboard stage, outside AppContext — fall back
@@ -85,8 +87,6 @@ export const WidgetMcpConsentModal = () => {
         null;
     const providersRef = useRef(providers);
     providersRef.current = providers;
-    const borderColor =
-        currentTheme?.["border-primary-dark"] || "border-gray-700/50";
 
     // Queue of consent requests. Each entry:
     //   { widgetId, declared, discovered }
@@ -278,17 +278,14 @@ export const WidgetMcpConsentModal = () => {
         <Modal
             isOpen={requests.length > 0}
             setIsOpen={(open) => !open && handleCancel()}
+            width="w-full max-w-xl"
         >
-            {/* dash-react's Modal wraps children in a wide container;
-                mx-auto + max-w-xl recenters this narrower dialog the
-                same way AppUpdatesModal does. */}
+            {/* dash-react's Modal has no background of its own. */}
             <div
-                className={`flex flex-col w-full max-w-xl mx-auto ${
-                    isDiscoveredBatch ? "ring-2 ring-amber-500" : ""
-                }`}
+                className={`dr-modal-surface flex flex-col w-full border rounded-xl ${t.surface} ${t.hairline} ${t.text}`}
             >
                 <div
-                    className={`flex items-start gap-3 px-5 py-4 border-b ${borderColor}`}
+                    className={`flex items-start gap-3 px-5 py-4 border-b ${t.hairline}`}
                 >
                     <FontAwesomeIcon
                         icon={
@@ -296,27 +293,23 @@ export const WidgetMcpConsentModal = () => {
                                 ? "triangle-exclamation"
                                 : "shield-halved"
                         }
-                        className={`h-4 w-4 mt-1 ${
-                            isDiscoveredBatch
-                                ? "text-amber-500"
-                                : "text-amber-400"
-                        }`}
+                        className={`h-4 w-4 mt-1 ${t.accent}`}
                     />
                     <div>
-                        <div className="text-base font-semibold text-gray-100">
+                        <div className="text-base font-semibold">
                             {headerTitle}
                         </div>
-                        <div className="text-xs text-gray-400 mt-0.5">
+                        <div className={`text-xs mt-0.5 ${t.muted}`}>
                             {headerSubtitle}
                         </div>
                     </div>
                 </div>
 
                 <div className="flex flex-col gap-4 px-5 py-4 max-h-96 overflow-y-auto">
-                    <div className="text-xs text-amber-300 bg-amber-900/20 border border-amber-700/40 rounded px-3 py-2">
+                    <div className={`text-xs ${t.muted}`}>
                         Granted paths become visible to any widget on this
                         dashboard that uses the same MCP server. You can revoke
-                        at any time in Settings → Privacy & Security.
+                        at any time in Settings → Permissions & approvals.
                     </div>
 
                     {requests.map((req) => {
@@ -325,19 +318,21 @@ export const WidgetMcpConsentModal = () => {
                         return (
                             <div
                                 key={req.widgetId}
-                                className="rounded-md bg-gray-900/40 border border-gray-700/40 p-3 space-y-3"
+                                className={`rounded-lg border p-3 space-y-3 ${t.well} ${t.hairline}`}
                             >
                                 {requests.length > 1 && (
-                                    <div className="flex items-center gap-2 text-xs font-semibold text-gray-200">
+                                    <div className="flex items-center gap-2 text-xs font-semibold">
                                         <FontAwesomeIcon
                                             icon="puzzle-piece"
-                                            className="text-xs text-gray-400"
+                                            className={`text-xs ${t.muted}`}
                                         />
                                         <span className="font-mono">
                                             {req.widgetId}
                                         </span>
                                         {req.discovered && (
-                                            <span className="text-[10px] uppercase tracking-wider text-amber-400 bg-amber-900/30 px-1.5 py-0.5 rounded">
+                                            <span
+                                                className={`text-xs ${t.muted}`}
+                                            >
                                                 discovered
                                             </span>
                                         )}
@@ -349,59 +344,65 @@ export const WidgetMcpConsentModal = () => {
                                         return (
                                             <div
                                                 key={serverName}
-                                                className="space-y-3 pl-2 border-l border-gray-700/50"
+                                                className={`space-y-3 pl-2 border-l ${t.hairline}`}
                                             >
-                                                <div className="text-xs uppercase tracking-wider text-gray-400">
+                                                <div className="text-xs font-semibold">
                                                     {serverName}
                                                 </div>
 
                                                 {(decl.tools || []).length >
                                                     0 && (
                                                     <div className="space-y-1">
-                                                        <div className="text-[11px] text-gray-500">
+                                                        <div
+                                                            className={`text-xs ${t.muted}`}
+                                                        >
                                                             Tools
                                                         </div>
-                                                        {decl.tools.map((t) => (
-                                                            <label
-                                                                key={t}
-                                                                className="flex items-center gap-2 text-xs text-gray-300"
-                                                            >
-                                                                <input
-                                                                    type="checkbox"
-                                                                    checked={
-                                                                        !!sel
-                                                                            .tools?.[
-                                                                            t
-                                                                        ]
-                                                                    }
-                                                                    onChange={() =>
-                                                                        toggleEntry(
-                                                                            req.widgetId,
-                                                                            serverName,
-                                                                            "tools",
-                                                                            t
-                                                                        )
-                                                                    }
-                                                                />
-                                                                <span className="font-mono">
-                                                                    {t}
-                                                                </span>
-                                                            </label>
-                                                        ))}
+                                                        {decl.tools.map(
+                                                            (tool) => (
+                                                                <label
+                                                                    key={tool}
+                                                                    className="flex items-center gap-2 text-xs"
+                                                                >
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={
+                                                                            !!sel
+                                                                                .tools?.[
+                                                                                tool
+                                                                            ]
+                                                                        }
+                                                                        onChange={() =>
+                                                                            toggleEntry(
+                                                                                req.widgetId,
+                                                                                serverName,
+                                                                                "tools",
+                                                                                tool
+                                                                            )
+                                                                        }
+                                                                    />
+                                                                    <span className="font-mono">
+                                                                        {tool}
+                                                                    </span>
+                                                                </label>
+                                                            )
+                                                        )}
                                                     </div>
                                                 )}
 
                                                 {(decl.readPaths || []).length >
                                                     0 && (
                                                     <div className="space-y-1">
-                                                        <div className="text-[11px] text-gray-500">
+                                                        <div
+                                                            className={`text-xs ${t.muted}`}
+                                                        >
                                                             Read paths
                                                         </div>
                                                         {decl.readPaths.map(
                                                             (p) => (
                                                                 <label
                                                                     key={p}
-                                                                    className="flex items-center gap-2 text-xs text-gray-300"
+                                                                    className="flex items-center gap-2 text-xs"
                                                                 >
                                                                     <input
                                                                         type="checkbox"
@@ -432,14 +433,16 @@ export const WidgetMcpConsentModal = () => {
                                                 {(decl.writePaths || [])
                                                     .length > 0 && (
                                                     <div className="space-y-1">
-                                                        <div className="text-[11px] text-gray-500">
+                                                        <div
+                                                            className={`text-xs ${t.muted}`}
+                                                        >
                                                             Write paths
                                                         </div>
                                                         {decl.writePaths.map(
                                                             (p) => (
                                                                 <label
                                                                     key={p}
-                                                                    className="flex items-center gap-2 text-xs text-gray-300"
+                                                                    className="flex items-center gap-2 text-xs"
                                                                 >
                                                                     <input
                                                                         type="checkbox"
@@ -475,39 +478,29 @@ export const WidgetMcpConsentModal = () => {
                     })}
 
                     {error && (
-                        <div className="text-xs text-red-400 bg-red-900/20 border border-red-700/40 rounded px-3 py-2">
-                            {error}
-                        </div>
+                        <AlertBanner
+                            variant="error"
+                            size="compact"
+                            message={error}
+                        />
                     )}
                 </div>
 
                 <div
-                    className={`flex justify-end gap-2 px-5 py-3 border-t ${borderColor}`}
+                    className={`flex justify-end gap-2 px-5 py-3 border-t ${t.hairline}`}
                 >
-                    <Button
+                    <Button2
                         title="Cancel"
                         onClick={handleCancel}
-                        textSize="text-sm"
-                        padding="py-1.5 px-3"
-                        backgroundColor="bg-gray-700"
-                        textColor="text-gray-200"
-                        hoverTextColor="hover:text-white"
-                        hoverBackgroundColor="hover:bg-gray-600"
                         disabled={isSubmitting}
                     />
-                    <Button
+                    <Button2
                         title={
                             requests.length > 1
                                 ? `Decline all (${requests.length})`
                                 : "Decline all"
                         }
                         onClick={handleDecline}
-                        textSize="text-sm"
-                        padding="py-1.5 px-3"
-                        backgroundColor="bg-gray-800"
-                        textColor="text-gray-300"
-                        hoverTextColor="hover:text-white"
-                        hoverBackgroundColor="hover:bg-gray-700"
                         disabled={isSubmitting}
                     />
                     <Button
@@ -517,12 +510,6 @@ export const WidgetMcpConsentModal = () => {
                                 : "Grant selected"
                         }
                         onClick={handleGrant}
-                        textSize="text-sm"
-                        padding="py-1.5 px-3"
-                        backgroundColor="bg-indigo-600"
-                        textColor="text-white"
-                        hoverTextColor="hover:text-white"
-                        hoverBackgroundColor="hover:bg-indigo-500"
                         disabled={isSubmitting}
                     />
                 </div>
