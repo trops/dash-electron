@@ -562,3 +562,14 @@ SettingsAiModels :: - EXTRA in app (not in the story): "Connections 1" at 45,201
 SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Connections 1" at 45,201 :: HOME-LOOK
 SettingsSkills :: - EXTRA in app (not in the story): "Connections 1" at 45,201 :: HOME-LOOK
 SettingsSkillFromBot :: - EXTRA in app (not in the story): "Connections 1" at 45,201 :: HOME-LOOK
+# Finish setting it up has no Connect (John, 2026-12-22: Test connection only
+# tests, Save saves), so what's under it moves up (dash-core #1166).
+SettingsProviderNeedsSetup :: - MISSING in app: "Connect" (story at 297,385 68×28) :: dash-core #1166
+SettingsProviderNeedsSetup :: - MOVED: "Sign-in" story 297,446 1076×25 → app 301,402 1080×25 :: dash-core #1166
+SettingsProviderNeedsSetup :: - MOVED: "https://mcp.algolia.com/1/merchandising/mcp" story 297,503 530×36 → app 301,461 532×36 :: dash-core #1166
+SettingsProviderNeedsSetup :: - MOVED: "Tools it may use" story 297,572 1076×25 → app 301,530 1080×25 :: dash-core #1166
+SettingsProviderNeedsSetup :: - MOVED: "Used by" story 297,661 1076×25 → app 301,619 1080×25 :: dash-core #1166
+SettingsProviderNeedsSetup :: - MOVED: "Open" story 1323,706 50×28 → app 1330,664 51×28 :: dash-core #1166
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "How it connects" at 301,796 :: dash-core #1166
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Edit…" at 1328,794 :: dash-core #1166
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Make this your default Algolia connection" at 357,715 :: dash-core #1166
