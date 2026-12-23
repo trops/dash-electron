@@ -150,7 +150,7 @@ async function jobsScreen(page) {
     await page.waitForTimeout(800);
     await page.keyboard.press("Escape");
     await page
-        .locator('[data-testid="team-strip"]')
+        .locator(':is([data-testid="team-strip"],[data-testid="team-actions"])')
         .getByRole("button", { name: /^Jobs/ })
         .click();
     await expect(page.locator('section[aria-label="Jobs list"]')).toBeVisible();

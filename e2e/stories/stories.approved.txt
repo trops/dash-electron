@@ -56,6 +56,467 @@ LayoutEditor :: - MOVED: "Add widget" story 763,584 114×34 → app 766,695 115�
 LayoutEditor :: - MOVED: "Build with AI" story 760,626 120×34 → app 763,737 121×34 :: DASH-331
 LayoutEditor :: - RESIZED: "Bot results" story 1110,652 67×20 → app 1109,659 129×20 :: DASH-331
 LayoutEditor :: - EXTRA in app (not in the story): "Fs Probe 2 Film" at 1109,831 :: DASH-331
+# HOME-LOOK (trops/dash-core#1165, the calmer look John asked for and used in
+# Dash Test, 2026-12-22): softer text, thinner buttons and tabs, Settings' menu
+# spacing, the lead's head with its model, "Message the lead", widgets in
+# boxes, equal Installed / Registry, Queue jobs in its own box. The boards are
+# still drawn in the look before it. Each screen was compared by its picture.
+LeadOpen :: - MISSING in app: "CL Code Factory lead" (story at 1009,11 302×32) :: HOME-LOOK
+LeadOpen :: - STYLE: "Open in a window": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+LeadOpen :: - STYLE: "Close Code Factory lead": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+LeadOpen :: - MOVED: "Lead" story 1014,63 81×30 → app 974,48 54×32 :: HOME-LOOK
+LeadOpen :: - STYLE: "Lead": text rgb(255, 255, 255) → rgb(129, 140, 248); background rgb(0, 0, 269) → rgb(37, 43, 70) :: HOME-LOOK
+LeadOpen :: - MOVED: "Inbox 2" story 1099,63 98×30 → app 1030,47 89×34 :: HOME-LOOK
+LeadOpen :: - STYLE: "Inbox 2": text rgb(154, 161, 178) → color(srgb 0.952941 0.94902 0.933333 / 0.58) :: HOME-LOOK
+LeadOpen :: - MOVED: "Running" story 1201,63 85×30 → app 1121,48 75×32 :: HOME-LOOK
+LeadOpen :: - STYLE: "Running": text rgb(154, 161, 178) → color(srgb 0.952941 0.94902 0.933333 / 0.58) :: HOME-LOOK
+LeadOpen :: - MOVED: "History" story 1290,63 81×30 → app 1198,48 68×32 :: HOME-LOOK
+LeadOpen :: - STYLE: "History": text rgb(154, 161, 178) → color(srgb 0.952941 0.94902 0.933333 / 0.58) :: HOME-LOOK
+LeadOpen :: - MOVED: "Approve plan" story 1022,351 96×28 → app 998,313 96×28 :: HOME-LOOK
+LeadOpen :: - MOVED: "Send back…" story 1126,351 91×28 → app 1102,313 90×28 :: HOME-LOOK
+LeadOpen :: - STYLE: "Send back…": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92); background rgb(33, 38, 52) → rgb(46, 49, 60) :: HOME-LOOK
+LeadOpen :: - MOVED: "Open job" story 1225,351 70×28 → app 1200,313 70×28 :: HOME-LOOK
+LeadOpen :: - STYLE: "Open job": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92); background rgb(33, 38, 52) → rgb(46, 49, 60) :: HOME-LOOK
+LeadOpen :: - MOVED: "Edit Planner's checks ›" story 1022,387 150×28 → app 998,349 151×28 :: HOME-LOOK
+LeadOpen :: - MOVED: "Stop job" story 1296,387 66×28 → app 1288,349 67×28 :: HOME-LOOK
+LeadOpen :: - MOVED: "Queue after #12" story 1009,542 111×28 → app 985,537 109×28 :: HOME-LOOK
+LeadOpen :: - STYLE: "Queue after #12": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+LeadOpen :: - MOVED: "Tonight" story 1128,542 62×28 → app 1102,537 61×28 :: HOME-LOOK
+LeadOpen :: - STYLE: "Tonight": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+LeadOpen :: - MOVED: "Is anything waiting on me?" story 1009,782 169×27 → app 985,761 169×25 :: HOME-LOOK
+LeadOpen :: - STYLE: "Is anything waiting on me?": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.92); background rgb(15, 19, 29) → rgb(38, 41, 52); radius 999px → 8px :: HOME-LOOK
+LeadOpen :: - MOVED: "What did my bots do today?" story 1186,782 176×27 → app 1160,761 176×25 :: HOME-LOOK
+LeadOpen :: - STYLE: "What did my bots do today?": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.92); background rgb(15, 19, 29) → rgb(38, 41, 52); radius 999px → 8px :: HOME-LOOK
+LeadOpen :: - MOVED: "What's running right now?" story 1009,818 168×27 → app 985,793 167×25 :: HOME-LOOK
+LeadOpen :: - STYLE: "What's running right now?": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.92); background rgb(15, 19, 29) → rgb(38, 41, 52); radius 999px → 8px :: HOME-LOOK
+LeadOpen :: - MISSING in app: "Message Code Factory lead" (story at 1009,851 300×36) :: HOME-LOOK
+LeadOpen :: - MOVED: "Send" story 1317,853 58×34 → app 1306,836 56×38 :: HOME-LOOK
+LeadOpen :: - EXTRA in app (not in the story): "CF Code Factory lead Haiku 5.5" at 977,13 :: HOME-LOOK
+LeadOpen :: - EXTRA in app (not in the story): "Message the lead" at 991,834 :: HOME-LOOK
+NewDashboardLeadRunning :: - MISSING in app: "IL Inbox summary lead" (story at 1009,11 302×32) :: HOME-LOOK
+NewDashboardLeadRunning :: - STYLE: "Open in a window": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+NewDashboardLeadRunning :: - STYLE: "Close Inbox summary lead": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+NewDashboardLeadRunning :: - MOVED: "Lead" story 1014,63 81×30 → app 974,48 54×32 :: HOME-LOOK
+NewDashboardLeadRunning :: - STYLE: "Lead": text rgb(154, 161, 178) → color(srgb 0.952941 0.94902 0.933333 / 0.58) :: HOME-LOOK
+NewDashboardLeadRunning :: - MOVED: "Inbox 2" story 1099,63 98×30 → app 1030,47 89×34 :: HOME-LOOK
+NewDashboardLeadRunning :: - STYLE: "Inbox 2": text rgb(154, 161, 178) → color(srgb 0.952941 0.94902 0.933333 / 0.58) :: HOME-LOOK
+NewDashboardLeadRunning :: - MOVED: "Running" story 1201,63 85×30 → app 1121,48 75×32 :: HOME-LOOK
+NewDashboardLeadRunning :: - STYLE: "Running": text rgb(255, 255, 255) → rgb(129, 140, 248); background rgb(0, 0, 269) → rgb(37, 43, 70) :: HOME-LOOK
+NewDashboardLeadRunning :: - MOVED: "History" story 1290,63 81×30 → app 1198,48 68×32 :: HOME-LOOK
+NewDashboardLeadRunning :: - STYLE: "History": text rgb(154, 161, 178) → color(srgb 0.952941 0.94902 0.933333 / 0.58) :: HOME-LOOK
+NewDashboardLeadRunning :: - MOVED: "Nothing running" story 1041,142 302×20 → app 1009,135 335×20 :: HOME-LOOK
+NewDashboardLeadRunning :: - STYLE: "Nothing running": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+NewDashboardLeadRunning :: - MOVED: "Is anything waiting on me?" story 1009,782 169×27 → app 985,761 169×25 :: HOME-LOOK
+NewDashboardLeadRunning :: - STYLE: "Is anything waiting on me?": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.92); background rgb(15, 19, 29) → rgb(38, 41, 52); radius 999px → 8px :: HOME-LOOK
+NewDashboardLeadRunning :: - MOVED: "What did my bots do today?" story 1186,782 176×27 → app 1160,761 176×25 :: HOME-LOOK
+NewDashboardLeadRunning :: - STYLE: "What did my bots do today?": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.92); background rgb(15, 19, 29) → rgb(38, 41, 52); radius 999px → 8px :: HOME-LOOK
+NewDashboardLeadRunning :: - MOVED: "What's running right now?" story 1009,818 168×27 → app 985,793 167×25 :: HOME-LOOK
+NewDashboardLeadRunning :: - STYLE: "What's running right now?": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.92); background rgb(15, 19, 29) → rgb(38, 41, 52); radius 999px → 8px :: HOME-LOOK
+NewDashboardLeadRunning :: - MOVED: "Message Inbox summary lead" story 1009,851 300×36 → app 991,834 307×40 :: HOME-LOOK
+NewDashboardLeadRunning :: - STYLE: "Message Inbox summary lead": font-size 13px → 15px; background rgb(13, 16, 23) → rgb(35, 39, 50) :: HOME-LOOK
+NewDashboardLeadRunning :: - MOVED: "Send" story 1317,853 58×34 → app 1306,836 56×38 :: HOME-LOOK
+NewDashboardLeadRunning :: - EXTRA in app (not in the story): "IS Inbox summary Lead Haiku 5.5" at 977,13 :: HOME-LOOK
+LayoutEditor :: - RESIZED: "Code Factory" story 24,21 149×33 → app 28,17 126×28 :: HOME-LOOK
+LayoutEditor :: - STYLE: "Code Factory": font-size 24px → 20px; text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+LayoutEditor :: - STYLE: "Cancel": font-size 13px → 14px; text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.75); background rgb(33, 38, 52) → rgb(23, 25, 45) :: HOME-LOOK
+LayoutEditor :: - MOVED: "Add page" story 24,70 92×28 → app 28,50 93×28 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Add column before column 1" story 237,124 28×20 → app 285,104 28×20 :: HOME-LOOK
+LayoutEditor :: - STYLE: "Add column before column 1": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+LayoutEditor :: - MOVED: "Add column after column 1" story 403,124 28×20 → app 357,104 28×20 :: HOME-LOOK
+LayoutEditor :: - STYLE: "Add column after column 1": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+LayoutEditor :: - MOVED: "Delete column 1" story 439,124 28×20 → app 393,104 28×20 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Add column before column 2" story 705,124 28×20 → app 755,104 28×20 :: HOME-LOOK
+LayoutEditor :: - STYLE: "Add column before column 2": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+LayoutEditor :: - MOVED: "Add column after column 2" story 871,124 28×20 → app 827,104 28×20 :: HOME-LOOK
+LayoutEditor :: - STYLE: "Add column after column 2": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+LayoutEditor :: - MOVED: "Delete column 2" story 907,124 28×20 → app 863,104 28×20 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Add row above row 1" story 54,254 28×20 → app 54,273 28×20 :: HOME-LOOK
+LayoutEditor :: - STYLE: "Add row above row 1": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+LayoutEditor :: - STYLE: "Add row below row 1": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+LayoutEditor :: - MOVED: "Select Open tickets for merge" story 142,182 18×18 → app 146,168 18×18 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Open tickets options" story 531,175 32×32 → app 529,161 32×32 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Select Pull requests for merge" story 610,182 18×18 → app 616,168 18×18 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Pull requests options" story 999,175 32×32 → app 999,161 32×32 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Add row above row 2" story 54,562 28×20 → app 54,650 28×20 :: HOME-LOOK
+LayoutEditor :: - STYLE: "Add row above row 2": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+LayoutEditor :: - MOVED: "Add row below row 2" story 54,634 28×20 → app 54,714 28×20 :: HOME-LOOK
+LayoutEditor :: - STYLE: "Add row below row 2": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+LayoutEditor :: - MOVED: "Delete row 2" story 54,662 28×20 → app 54,742 28×20 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Select Runs this week for merge" story 142,490 18×18 → app 146,545 18×18 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Runs this week options" story 531,483 32×32 → app 529,538 32×32 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Add widget" story 763,584 114×34 → app 767,692 113×34 :: HOME-LOOK
+LayoutEditor :: - STYLE: "Add widget": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+LayoutEditor :: - MOVED: "Build with AI" story 760,626 120×34 → app 763,734 121×34 :: HOME-LOOK
+LayoutEditor :: - RESIZED: "Installed" story 1102,77 73×26 → app 1101,88 126×26 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Registry" story 1177,77 73×26 → app 1229,88 126×26 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Fs Probe 2 Read" story 1110,424 132×20 → app 1110,442 132×20 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Fs Probe 2 Film" story 1110,480 127×20 → app 1110,504 127×20 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Show 2 more" story 1098,528 95×28 → app 1097,557 95×28 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Bot activity" story 1110,596 67×20 → app 1110,630 70×20 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Bot results" story 1110,652 67×20 → app 1110,692 129×20 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Job run" story 1110,708 67×20 → app 1110,754 68×20 :: HOME-LOOK
+LayoutEditor :: - MOVED: "Show 3 more" story 1098,756 96×28 → app 1097,807 95×28 :: HOME-LOOK
+LayoutEditor :: - EXTRA in app (not in the story): "G" at 321,100 :: HOME-LOOK
+LayoutEditor :: - EXTRA in app (not in the story): "G" at 791,100 :: HOME-LOOK
+LayoutEditor :: - EXTRA in app (not in the story): "1x" at 54,301 :: HOME-LOOK
+LayoutEditor :: - EXTRA in app (not in the story): "1x" at 54,678 :: HOME-LOOK
+LayoutEditor :: - EXTRA in app (not in the story): "Select cell 2.2 for merge" at 616,543 :: HOME-LOOK
+LayoutEditor :: - EXTRA in app (not in the story): "Widget options" at 999,536 :: HOME-LOOK
+LayoutEditor :: - EXTRA in app (not in the story): "Fs Probe 2 Film" at 1110,880 :: HOME-LOOK
+DashboardSettingsConnections :: - STYLE: "Connections": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+ConnectionsLlmConnector :: - STYLE: "Connections": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+ConnectionsLlmOnApiKey :: - STYLE: "Connections": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+BotWindow :: - STYLE: "SOUL.md": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "Fix DASH bugs": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "Pause the workflow": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "Stop": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "Setup · Ready": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "Dry run": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "Weekdays at 09:00 · or when you ask": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "1 Triage": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "2 Ticket has a size and a label": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "3 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "4 You approve the plan": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "5 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "6 Lint passes": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "7 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "8 Review approved": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "9 You approve opening the PR": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "Tell me how it went · show the result in the Open tickets widget": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "How it runs": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "Budget…": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+SetupReady :: - STYLE: "Fix DASH bugs": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - STYLE: "Resume": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+SetupReady :: - STYLE: "Stop": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+SetupReady :: - STYLE: "Weekdays at 09:00 · or when you ask": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - STYLE: "1 Triage": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - STYLE: "2 Ticket has a size and a label": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - STYLE: "3 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - STYLE: "4 You approve the plan": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - STYLE: "5 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - STYLE: "6 Lint passes": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - STYLE: "7 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - STYLE: "8 Review approved": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - STYLE: "9 You approve opening the PR": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - STYLE: "Tell me how it went · show the result in the Open tickets widget": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - STYLE: "What starts a job": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - MOVED: "Queue jobs" story 766,176 63×20 → app 781,179 65×20 :: HOME-LOOK
+SetupReady :: - STYLE: "Close setup": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+SetupReady :: - STYLE: "Triage": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - STYLE: "Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - STYLE: "Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "Fix DASH bugs": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "Resume": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "Stop": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "Weekdays at 09:00 · or when you ask": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "1 Triage": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "2 Ticket has a size and a label": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "3 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "4 You approve the plan": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "5 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "6 Lint passes": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "7 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "8 Review approved": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "9 You approve opening the PR": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "Tell me how it went · show the result in the Open tickets widget": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "What starts a job": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - MOVED: "Queue jobs" story 766,262 63×20 → app 781,265 65×20 :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "Close setup": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "Triage": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "Connect": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "Connect": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "Connect": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "Connect": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "Set in Team": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "Connect": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupConnectJira :: - STYLE: "Providers & tools 1": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+SetupConnectJira :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,369 205×36 :: HOME-LOOK
+SetupConnectJira :: - MOVED: "Spending" story 45,386 205×36 → app 45,409 205×36 :: HOME-LOOK
+SetupConnectJira :: - MOVED: "Activity log" story 45,426 205×36 → app 45,449 205×36 :: HOME-LOOK
+SetupConnectJira :: - MOVED: "Widgets" story 45,466 205×36 → app 45,489 205×36 :: HOME-LOOK
+SetupConnectJira :: - MOVED: "Themes" story 45,506 205×36 → app 45,529 205×36 :: HOME-LOOK
+SetupConnectJira :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,569 205×36 :: HOME-LOOK
+SetupConnectJira :: - MOVED: "Permissions & approvals" story 45,622 205×36 → app 45,656 205×36 :: HOME-LOOK
+SetupConnectJira :: - MOVED: "Notifications" story 45,662 205×36 → app 45,696 205×36 :: HOME-LOOK
+SetupConnectJira :: - MOVED: "Account & app" story 45,702 205×36 → app 45,736 205×36 :: HOME-LOOK
+SetupConnectJira :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,824 205×36 :: HOME-LOOK
+SetupConnectJira :: - MOVED: "Jobs" story 45,818 205×36 → app 45,864 205×36 :: HOME-LOOK
+SetupConnectJira :: - MISSING in app: "Issues" (story at 45,858 205×36) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "Fix DASH bugs": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "Resume": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "Stop": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "Setup · 4 to fix": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "Dry run": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "Weekdays at 09:00 · or when you ask": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "1 Triage": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "2 Ticket has a size and a label": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "3 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "4 You approve the plan": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "5 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "6 Lint passes": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "7 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "8 Review approved": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "9 You approve opening the PR": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "Tell me how it went · show the result in the Open tickets widget": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "What starts a job": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - MOVED: "Queue jobs" story 766,262 63×20 → app 781,265 65×20 :: HOME-LOOK
+WorkflowCantTakeWork :: - MOVED: "Queue jobs" story 1317,262 34×19 → app 1302,265 34×19 :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "Queue jobs": text rgb(204, 209, 251) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "By hand, or by asking the lead": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "On a schedule": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "S": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7); background rgb(27, 32, 51) → rgb(20, 24, 36) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "S": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7); background rgb(27, 32, 51) → rgb(20, 24, 36) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "07:00": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7); background rgb(27, 32, 51) → rgb(20, 24, 36) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "08:00": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7); background rgb(27, 32, 51) → rgb(20, 24, 36) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "17:00": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7); background rgb(27, 32, 51) → rgb(20, 24, 36) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "An event is published": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "After another workflow finishes": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+EmptyWorkflow :: - STYLE: "Inbox summary": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+EmptyWorkflow :: - STYLE: "Pause the workflow": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+EmptyWorkflow :: - STYLE: "Stop": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+EmptyWorkflow :: - STYLE: "Setup": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+EmptyWorkflow :: - STYLE: "Dry run": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+EmptyWorkflow :: - STYLE: "Only when you ask. Click to add a schedule.": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+EmptyWorkflow :: - STYLE: "Tell me how it went": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+EmptyWorkflow :: - STYLE: "What starts a job": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+EmptyWorkflow :: - MOVED: "Queue jobs" story 766,176 63×20 → app 781,179 65×20 :: HOME-LOOK
+EmptyWorkflow :: - MOVED: "Queue jobs" story 1317,176 34×19 → app 1302,179 34×19 :: HOME-LOOK
+EmptyWorkflow :: - STYLE: "Queue jobs": text rgb(204, 209, 251) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+EmptyWorkflow :: - STYLE: "By hand, or by asking the lead": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+EmptyWorkflow :: - STYLE: "On a schedule": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+EmptyWorkflow :: - STYLE: "An event is published": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+EmptyWorkflow :: - STYLE: "After another workflow finishes": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+NewBotStep :: - STYLE: "Inbox summary": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+NewBotStep :: - STYLE: "Pause the workflow": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+NewBotStep :: - STYLE: "Stop": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+NewBotStep :: - STYLE: "Setup": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+NewBotStep :: - STYLE: "Dry run": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+NewBotStep :: - STYLE: "Only when you ask. Click to add a schedule.": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+NewBotStep :: - STYLE: "1 New step": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+NewBotStep :: - STYLE: "Tell me how it went": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+NewBotStep :: - STYLE: "New step": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+NewBotStep :: - STYLE: "Find a bot: yours or the registry": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+NewBotStep :: - STYLE: "Move up": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+NewBotStep :: - STYLE: "Move down": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+NewBot :: - STYLE: "Name and SOUL.md": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+SimpleTaskDone :: - STYLE: "Inbox summary": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SimpleTaskDone :: - STYLE: "Pause the workflow": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+SimpleTaskDone :: - STYLE: "Stop": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+SimpleTaskDone :: - STYLE: "Setup · Ready": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+SimpleTaskDone :: - STYLE: "Dry run": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+SimpleTaskDone :: - STYLE: "Weekdays at 08:00 · or when you ask": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SimpleTaskDone :: - STYLE: "1 Mail summarizer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SimpleTaskDone :: - STYLE: "Tell me how it went · show the result in the Unread email summary widget": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SimpleTaskDone :: - STYLE: "After the last step, pass or fail": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SimpleTaskDone :: - STYLE: "Change in the brief": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+SettingsWorkflowChecks :: - STYLE: "Search checks": background rgb(13, 16, 23) → rgb(29, 32, 42) :: HOME-LOOK
+SettingsWorkflowChecksEmpty :: - STYLE: "Search checks": background rgb(13, 16, 23) → rgb(29, 32, 42) :: HOME-LOOK
+SettingsWorkflowCheckPackage :: - STYLE: "Search checks": background rgb(13, 16, 23) → rgb(29, 32, 42) :: HOME-LOOK
+SettingsWorkflowChecksFromRegistry :: - STYLE: "Search checks": background rgb(13, 16, 23) → rgb(29, 32, 42) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "Fix DASH bugs": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "Pause the workflow": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "Stop": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "Setup · Ready": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "Dry run": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "Weekdays at 09:00 · or when you ask": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "1 Triage": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "2 Ticket has a size and a label": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "3 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "4 New check": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "5 You approve the plan": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "6 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "7 Lint passes": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "8 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "9 Review approved": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "10 You approve opening the PR": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "Tell me how it went · show the result in the Open tickets widget": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "New check": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "New check": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "If it fails": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "Move up": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "Move down": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "Fix DASH bugs": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "Pause the workflow": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "Stop": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "Setup · Ready": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "Dry run": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "Weekdays at 09:00 · or when you ask": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "1 Triage": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "2 Ticket has a size and a label": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "3 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "4 Plan lists files and their tests": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "5 You approve the plan": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "6 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "7 Lint passes": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "8 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "9 Review approved": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "10 You approve opening the PR": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "Tell me how it went · show the result in the Open tickets widget": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - RESIZED: "Plan lists files and their tests" story 762,117 204×20 → app 762,117 195×20 :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "Plan lists files and their tests": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "New check": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "If it fails": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "Move up": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "Move down": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+Jobs :: - STYLE: "Jobs": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+Jobs :: - STYLE: "DASH-251 · formatCount(-1200) shows "-1200" instead of "-1.2K"": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+Jobs :: - RESIZED: "see what it was told" story 1016,348 144×16 → app 1023,349 114×16 :: HOME-LOOK
+Jobs :: - STYLE: "What this bot was given": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.58) :: HOME-LOOK
+Jobs :: - STYLE: "Run again from here": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+JobsCheckFailed :: - STYLE: "Jobs": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+JobsCheckFailed :: - STYLE: "DASH-247 · formatCount(999999)": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+JobsCheckFailed :: - RESIZED: "see what it was told" story 987,384 144×16 → app 994,385 114×16 :: HOME-LOOK
+JobsCheckFailed :: - STYLE: "What this bot was given": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.58) :: HOME-LOOK
+JobsCheckFailed :: - STYLE: "Run again from here": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
+BotsAndTeamsCall4A :: - STYLE: "Search bots": background rgb(13, 16, 23) → rgb(29, 32, 42) :: HOME-LOOK
+BotsAndTeamsAppBot :: - STYLE: "Search bots": background rgb(13, 16, 23) → rgb(29, 32, 42) :: HOME-LOOK
+LeadWindow :: - STYLE: "SOUL.md": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+SettingsProviders :: - STYLE: "Providers & tools 1": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+SettingsProviders :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,369 205×36 :: HOME-LOOK
+SettingsProviders :: - MOVED: "Spending" story 45,386 205×36 → app 45,409 205×36 :: HOME-LOOK
+SettingsProviders :: - MOVED: "Activity log" story 45,426 205×36 → app 45,449 205×36 :: HOME-LOOK
+SettingsProviders :: - MOVED: "Widgets" story 45,466 205×36 → app 45,489 205×36 :: HOME-LOOK
+SettingsProviders :: - MOVED: "Themes" story 45,506 205×36 → app 45,529 205×36 :: HOME-LOOK
+SettingsProviders :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,569 205×36 :: HOME-LOOK
+SettingsProviders :: - MOVED: "Permissions & approvals" story 45,622 205×36 → app 45,656 205×36 :: HOME-LOOK
+SettingsProviders :: - MOVED: "Notifications" story 45,662 205×36 → app 45,696 205×36 :: HOME-LOOK
+SettingsProviders :: - MOVED: "Account & app" story 45,702 205×36 → app 45,736 205×36 :: HOME-LOOK
+SettingsProviders :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,824 205×36 :: HOME-LOOK
+SettingsProviders :: - MOVED: "Jobs" story 45,818 205×36 → app 45,864 205×36 :: HOME-LOOK
+SettingsProviders :: - MISSING in app: "Issues" (story at 45,858 205×36) :: HOME-LOOK
+SettingsProviderGithub :: - STYLE: "Providers & tools 1": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+SettingsProviderGithub :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,369 205×36 :: HOME-LOOK
+SettingsProviderGithub :: - MOVED: "Spending" story 45,386 205×36 → app 45,409 205×36 :: HOME-LOOK
+SettingsProviderGithub :: - MOVED: "Activity log" story 45,426 205×36 → app 45,449 205×36 :: HOME-LOOK
+SettingsProviderGithub :: - MOVED: "Widgets" story 45,466 205×36 → app 45,489 205×36 :: HOME-LOOK
+SettingsProviderGithub :: - MOVED: "Themes" story 45,506 205×36 → app 45,529 205×36 :: HOME-LOOK
+SettingsProviderGithub :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,569 205×36 :: HOME-LOOK
+SettingsProviderGithub :: - MOVED: "Permissions & approvals" story 45,622 205×36 → app 45,656 205×36 :: HOME-LOOK
+SettingsProviderGithub :: - MOVED: "Notifications" story 45,662 205×36 → app 45,696 205×36 :: HOME-LOOK
+SettingsProviderGithub :: - MOVED: "Account & app" story 45,702 205×36 → app 45,736 205×36 :: HOME-LOOK
+SettingsProviderGithub :: - MISSING in app: "Dashboards" (story at 45,778 205×36) :: HOME-LOOK
+SettingsProviderNeedsSetup :: - STYLE: "Providers & tools 1": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+SettingsProviderNeedsSetup :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,369 205×36 :: HOME-LOOK
+SettingsProviderNeedsSetup :: - MOVED: "Spending" story 45,386 205×36 → app 45,409 205×36 :: HOME-LOOK
+SettingsProviderNeedsSetup :: - MOVED: "Activity log" story 45,426 205×36 → app 45,449 205×36 :: HOME-LOOK
+SettingsProviderNeedsSetup :: - MOVED: "Widgets" story 45,466 205×36 → app 45,489 205×36 :: HOME-LOOK
+SettingsProviderNeedsSetup :: - MOVED: "Themes" story 45,506 205×36 → app 45,529 205×36 :: HOME-LOOK
+SettingsProviderNeedsSetup :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,569 205×36 :: HOME-LOOK
+SettingsProviderNeedsSetup :: - MOVED: "Permissions & approvals" story 45,622 205×36 → app 45,656 205×36 :: HOME-LOOK
+SettingsProviderNeedsSetup :: - MOVED: "Notifications" story 45,662 205×36 → app 45,696 205×36 :: HOME-LOOK
+SettingsProviderNeedsSetup :: - MOVED: "Account & app" story 45,702 205×36 → app 45,736 205×36 :: HOME-LOOK
+SettingsProviderNeedsSetup :: - MISSING in app: "Dashboards" (story at 45,778 205×36) :: HOME-LOOK
+SettingsProviderLlmConnector :: - STYLE: "Providers & tools 1": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+SettingsProviderLlmConnector :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,369 205×36 :: HOME-LOOK
+SettingsProviderLlmConnector :: - MOVED: "Spending" story 45,386 205×36 → app 45,409 205×36 :: HOME-LOOK
+SettingsProviderLlmConnector :: - MOVED: "Activity log" story 45,426 205×36 → app 45,449 205×36 :: HOME-LOOK
+SettingsProviderLlmConnector :: - MOVED: "Widgets" story 45,466 205×36 → app 45,489 205×36 :: HOME-LOOK
+SettingsProviderLlmConnector :: - MOVED: "Themes" story 45,506 205×36 → app 45,529 205×36 :: HOME-LOOK
+SettingsProviderLlmConnector :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,569 205×36 :: HOME-LOOK
+SettingsProviderLlmConnector :: - MOVED: "Permissions & approvals" story 45,622 205×36 → app 45,656 205×36 :: HOME-LOOK
+SettingsProviderLlmConnector :: - MOVED: "Notifications" story 45,662 205×36 → app 45,696 205×36 :: HOME-LOOK
+SettingsProviderLlmConnector :: - MOVED: "Account & app" story 45,702 205×36 → app 45,736 205×36 :: HOME-LOOK
+SettingsProviderLlmConnector :: - MISSING in app: "Dashboards" (story at 45,778 205×36) :: HOME-LOOK
+SettingsNewProvider :: - STYLE: "Providers & tools 1": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+SettingsNewProvider :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,369 205×36 :: HOME-LOOK
+SettingsNewProvider :: - MOVED: "Spending" story 45,386 205×36 → app 45,409 205×36 :: HOME-LOOK
+SettingsNewProvider :: - MOVED: "Activity log" story 45,426 205×36 → app 45,449 205×36 :: HOME-LOOK
+SettingsNewProvider :: - MOVED: "Widgets" story 45,466 205×36 → app 45,489 205×36 :: HOME-LOOK
+SettingsNewProvider :: - MOVED: "Themes" story 45,506 205×36 → app 45,529 205×36 :: HOME-LOOK
+SettingsNewProvider :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,569 205×36 :: HOME-LOOK
+SettingsNewProvider :: - MOVED: "Permissions & approvals" story 45,622 205×36 → app 45,656 205×36 :: HOME-LOOK
+SettingsNewProvider :: - MOVED: "Notifications" story 45,662 205×36 → app 45,696 205×36 :: HOME-LOOK
+SettingsNewProvider :: - MOVED: "Account & app" story 45,702 205×36 → app 45,736 205×36 :: HOME-LOOK
+SettingsNewProvider :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,824 205×36 :: HOME-LOOK
+SettingsNewProvider :: - MOVED: "Jobs" story 45,818 205×36 → app 45,864 205×36 :: HOME-LOOK
+SettingsNewProvider :: - MISSING in app: "Issues" (story at 45,858 205×36) :: HOME-LOOK
+SettingsAiModels :: - STYLE: "AI models": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+SettingsAiModels :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,369 205×36 :: HOME-LOOK
+SettingsAiModels :: - MOVED: "Spending" story 45,386 205×36 → app 45,409 205×36 :: HOME-LOOK
+SettingsAiModels :: - MOVED: "Activity log" story 45,426 205×36 → app 45,449 205×36 :: HOME-LOOK
+SettingsAiModels :: - MOVED: "Widgets" story 45,466 205×36 → app 45,489 205×36 :: HOME-LOOK
+SettingsAiModels :: - MOVED: "Themes" story 45,506 205×36 → app 45,529 205×36 :: HOME-LOOK
+SettingsAiModels :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,569 205×36 :: HOME-LOOK
+SettingsAiModels :: - MOVED: "Permissions & approvals" story 45,622 205×36 → app 45,656 205×36 :: HOME-LOOK
+SettingsAiModels :: - MOVED: "Notifications" story 45,662 205×36 → app 45,696 205×36 :: HOME-LOOK
+SettingsAiModels :: - MOVED: "Account & app" story 45,702 205×36 → app 45,736 205×36 :: HOME-LOOK
+SettingsAiModels :: - MISSING in app: "Dashboards" (story at 45,778 205×36) :: HOME-LOOK
+SettingsAiModelsApiKey :: - STYLE: "AI models": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+SettingsAiModelsApiKey :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,369 205×36 :: HOME-LOOK
+SettingsAiModelsApiKey :: - MOVED: "Spending" story 45,386 205×36 → app 45,409 205×36 :: HOME-LOOK
+SettingsAiModelsApiKey :: - MOVED: "Activity log" story 45,426 205×36 → app 45,449 205×36 :: HOME-LOOK
+SettingsAiModelsApiKey :: - MOVED: "Widgets" story 45,466 205×36 → app 45,489 205×36 :: HOME-LOOK
+SettingsAiModelsApiKey :: - MOVED: "Themes" story 45,506 205×36 → app 45,529 205×36 :: HOME-LOOK
+SettingsAiModelsApiKey :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,569 205×36 :: HOME-LOOK
+SettingsAiModelsApiKey :: - MOVED: "Permissions & approvals" story 45,622 205×36 → app 45,656 205×36 :: HOME-LOOK
+SettingsAiModelsApiKey :: - MOVED: "Notifications" story 45,662 205×36 → app 45,696 205×36 :: HOME-LOOK
+SettingsAiModelsApiKey :: - MOVED: "Account & app" story 45,702 205×36 → app 45,736 205×36 :: HOME-LOOK
+SettingsAiModelsApiKey :: - MISSING in app: "Dashboards" (story at 45,778 205×36) :: HOME-LOOK
+SettingsSkills :: - STYLE: "Skills": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+SettingsSkills :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,369 205×36 :: HOME-LOOK
+SettingsSkills :: - MOVED: "Spending" story 45,386 205×36 → app 45,409 205×36 :: HOME-LOOK
+SettingsSkills :: - MOVED: "Activity log" story 45,426 205×36 → app 45,449 205×36 :: HOME-LOOK
+SettingsSkills :: - MOVED: "Widgets" story 45,466 205×36 → app 45,489 205×36 :: HOME-LOOK
+SettingsSkills :: - MOVED: "Themes" story 45,506 205×36 → app 45,529 205×36 :: HOME-LOOK
+SettingsSkills :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,569 205×36 :: HOME-LOOK
+SettingsSkills :: - MOVED: "Permissions & approvals" story 45,622 205×36 → app 45,656 205×36 :: HOME-LOOK
+SettingsSkills :: - MOVED: "Notifications" story 45,662 205×36 → app 45,696 205×36 :: HOME-LOOK
+SettingsSkills :: - MOVED: "Account & app" story 45,702 205×36 → app 45,736 205×36 :: HOME-LOOK
+SettingsSkills :: - MISSING in app: "Dashboards" (story at 45,778 205×36) :: HOME-LOOK
+SettingsSkills :: - STYLE: "Search skills": background rgb(13, 16, 23) → rgb(29, 32, 42) :: HOME-LOOK
+SettingsSkillFromBot :: - STYLE: "Skills": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+SettingsSkillFromBot :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,369 205×36 :: HOME-LOOK
+SettingsSkillFromBot :: - MOVED: "Spending" story 45,386 205×36 → app 45,409 205×36 :: HOME-LOOK
+SettingsSkillFromBot :: - MOVED: "Activity log" story 45,426 205×36 → app 45,449 205×36 :: HOME-LOOK
+SettingsSkillFromBot :: - MOVED: "Widgets" story 45,466 205×36 → app 45,489 205×36 :: HOME-LOOK
+SettingsSkillFromBot :: - MOVED: "Themes" story 45,506 205×36 → app 45,529 205×36 :: HOME-LOOK
+SettingsSkillFromBot :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,569 205×36 :: HOME-LOOK
+SettingsSkillFromBot :: - MOVED: "Permissions & approvals" story 45,622 205×36 → app 45,656 205×36 :: HOME-LOOK
+SettingsSkillFromBot :: - MOVED: "Notifications" story 45,662 205×36 → app 45,696 205×36 :: HOME-LOOK
+SettingsSkillFromBot :: - MOVED: "Account & app" story 45,702 205×36 → app 45,736 205×36 :: HOME-LOOK
+SettingsSkillFromBot :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,824 205×36 :: HOME-LOOK
+SettingsSkillFromBot :: - MOVED: "Jobs" story 45,818 205×36 → app 45,864 205×36 :: HOME-LOOK
+SettingsSkillFromBot :: - MISSING in app: "Issues" (story at 45,858 205×36) :: HOME-LOOK
+SettingsSkillFromBot :: - STYLE: "Search skills": background rgb(13, 16, 23) → rgb(29, 32, 42) :: HOME-LOOK
+BotUsedIn :: - STYLE: "Used in": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+BotResults :: - STYLE: "Results it reports": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+BotUnsavedChange :: - STYLE: "SOUL.md": text rgb(230, 232, 239) → rgb(243, 242, 238) :: HOME-LOOK
+FolderClashOption :: - MISSING in app: "CL Code Factory lead" (story at 1009,11 302×32) :: HOME-LOOK
+FolderClashOption :: - STYLE: "Open in a window": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+FolderClashOption :: - STYLE: "Close Code Factory lead": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.7) :: HOME-LOOK
+FolderClashOption :: - MOVED: "Lead" story 1014,63 81×30 → app 974,48 54×32 :: HOME-LOOK
+FolderClashOption :: - STYLE: "Lead": text rgb(154, 161, 178) → color(srgb 0.952941 0.94902 0.933333 / 0.58) :: HOME-LOOK
+FolderClashOption :: - MOVED: "Inbox 2" story 1099,63 98×30 → app 1030,47 89×34 :: HOME-LOOK
+FolderClashOption :: - STYLE: "Inbox 2": text rgb(255, 255, 255) → rgb(129, 140, 248); background rgb(0, 0, 269) → rgb(37, 43, 70) :: HOME-LOOK
+FolderClashOption :: - MOVED: "Running" story 1201,63 85×30 → app 1121,48 75×32 :: HOME-LOOK
+FolderClashOption :: - STYLE: "Running": text rgb(154, 161, 178) → color(srgb 0.952941 0.94902 0.933333 / 0.58) :: HOME-LOOK
+FolderClashOption :: - MOVED: "History" story 1290,63 81×30 → app 1198,48 68×32 :: HOME-LOOK
+FolderClashOption :: - STYLE: "History": text rgb(154, 161, 178) → color(srgb 0.952941 0.94902 0.933333 / 0.58) :: HOME-LOOK
+FolderClashOption :: - MOVED: "Wait for it" story 1022,203 75×28 → app 990,177 75×28 :: HOME-LOOK
+FolderClashOption :: - MOVED: "Start anyway" story 1105,203 96×28 → app 1073,177 93×28 :: HOME-LOOK
+FolderClashOption :: - STYLE: "Start anyway": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92); background rgb(33, 38, 52) → rgb(46, 49, 60) :: HOME-LOOK
+FolderClashOption :: - MOVED: "Approve plan" story 1022,410 96×28 → app 990,364 96×28 :: HOME-LOOK
+FolderClashOption :: - MOVED: "Send back…" story 1126,410 91×28 → app 1094,364 90×28 :: HOME-LOOK
+FolderClashOption :: - STYLE: "Send back…": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92); background rgb(33, 38, 52) → rgb(46, 49, 60) :: HOME-LOOK
+FolderClashOption :: - MOVED: "Open job" story 1225,410 70×28 → app 1192,364 70×28 :: HOME-LOOK
+FolderClashOption :: - STYLE: "Open job": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92); background rgb(33, 38, 52) → rgb(46, 49, 60) :: HOME-LOOK
+FolderClashOption :: - MOVED: "Edit Planner's checks ›" story 1022,446 150×28 → app 990,400 151×28 :: HOME-LOOK
+FolderClashOption :: - MOVED: "Stop job" story 1296,446 66×28 → app 1296,400 67×28 :: HOME-LOOK
+FolderClashOption :: - MOVED: "Answer here" story 1026,569 93×28 → app 994,523 91×28 :: HOME-LOOK
+FolderClashOption :: - STYLE: "Answer here": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92); background rgb(33, 38, 52) → rgb(46, 49, 60) :: HOME-LOOK
+FolderClashOption :: - MOVED: "Is anything waiting on me?" story 1009,782 169×27 → app 985,761 169×25 :: HOME-LOOK
+FolderClashOption :: - STYLE: "Is anything waiting on me?": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.92); background rgb(15, 19, 29) → rgb(38, 41, 52); radius 999px → 8px :: HOME-LOOK
+FolderClashOption :: - MOVED: "What did my bots do today?" story 1186,782 176×27 → app 1160,761 176×25 :: HOME-LOOK
+FolderClashOption :: - STYLE: "What did my bots do today?": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.92); background rgb(15, 19, 29) → rgb(38, 41, 52); radius 999px → 8px :: HOME-LOOK
+FolderClashOption :: - MOVED: "What's running right now?" story 1009,818 168×27 → app 985,793 167×25 :: HOME-LOOK
+FolderClashOption :: - STYLE: "What's running right now?": text rgb(201, 206, 219) → color(srgb 0.952941 0.94902 0.933333 / 0.92); background rgb(15, 19, 29) → rgb(38, 41, 52); radius 999px → 8px :: HOME-LOOK
+FolderClashOption :: - MOVED: "Message Code Factory lead" story 1009,851 300×36 → app 991,834 307×40 :: HOME-LOOK
+FolderClashOption :: - STYLE: "Message Code Factory lead": font-size 13px → 15px; background rgb(13, 16, 23) → rgb(35, 39, 50) :: HOME-LOOK
+FolderClashOption :: - MOVED: "Send" story 1317,853 58×34 → app 1306,836 56×38 :: HOME-LOOK
+FolderClashOption :: - EXTRA in app (not in the story): "CF Code Factory lead Haiku 5.5" at 977,13 :: HOME-LOOK
+
 # DASH-351 (John 2026-12-22, approved mockup): "Providers & tools" is now
 # "Connections"; SettingsProviders and SettingsNewProvider are replaced.
 SetupConnectJira :: - MISSING in app: "Providers & tools 1" (story at 45,190 205×36) :: DASH-351
@@ -88,3 +549,16 @@ SettingsProviderGithub :: - MISSING in app: "Use for every dashboard that hasn't
 SettingsProviderGithub :: - EXTRA in app (not in the story): "Make this your default GitHub connection" at 357,675 :: DASH-351
 SettingsProviderGithub :: - MOVED: "How it connects" story 297,736 1016×25 → app 301,755 1015×25 :: DASH-351
 SettingsProviderGithub :: - MOVED: "Edit…" story 1321,735 52×28 → app 1328,754 53×28 :: DASH-351
+# DASH-351's Connections names (approved above) where the new look puts them,
+# 2 to 11px lower.
+SettingsProviderGithub :: - MOVED: "How it connects" story 297,736 1016×25 → app 301,757 1015×25 :: HOME-LOOK
+SettingsProviderGithub :: - MOVED: "Edit…" story 1321,735 52×28 → app 1328,756 53×28 :: HOME-LOOK
+SettingsProviderGithub :: - EXTRA in app (not in the story): "Connections 1" at 45,201 :: HOME-LOOK
+SettingsProviderGithub :: - EXTRA in app (not in the story): "Make this your default GitHub connection" at 357,677 :: HOME-LOOK
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Connections 1" at 45,201 :: HOME-LOOK
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Make this your default Algolia connection" at 357,755 :: HOME-LOOK
+SettingsProviderLlmConnector :: - EXTRA in app (not in the story): "Connections 1" at 45,201 :: HOME-LOOK
+SettingsAiModels :: - EXTRA in app (not in the story): "Connections 1" at 45,201 :: HOME-LOOK
+SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Connections 1" at 45,201 :: HOME-LOOK
+SettingsSkills :: - EXTRA in app (not in the story): "Connections 1" at 45,201 :: HOME-LOOK
+SettingsSkillFromBot :: - EXTRA in app (not in the story): "Connections 1" at 45,201 :: HOME-LOOK

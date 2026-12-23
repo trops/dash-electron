@@ -153,7 +153,9 @@ test("A1 Workflow on the team bar opens the Workflow screen", async ({
     await F.home(page);
     if (F.core.has("workflow-path"))
         await page
-            .locator('[data-testid="team-strip"]')
+            .locator(
+                ':is([data-testid="team-strip"],[data-testid="team-actions"])'
+            )
             .getByRole("button", { name: "Workflow", exact: true })
             .click();
     else await page.locator('[data-testid="team-name"]').click();

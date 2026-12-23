@@ -1,6 +1,6 @@
 /**
  * The dashboard in view mode: header, team strip, widget ⋯ menu and its
- * sheet, the empty cell's "+ Add something here", the add gallery, and the
+ * sheet, the empty cell's +, the add gallery, and the
  * sidebar. See ACTIONS.md › Dashboard, view mode.
  */
 const F = require("./_flows");
@@ -9,6 +9,11 @@ const { test, expect, FX, until } = F;
 const WIDGETS = "Code Factory (Dash widgets)";
 const frames = (page) => page.locator('[data-testid="widget-frame"]');
 const strip = (page) => page.locator('[data-testid="team-strip"]');
+// Workflow and Jobs: in the strip, or (the calmer dashboard) in the title row.
+const teamButtons = (page) =>
+    page.locator(
+        ':is([data-testid="team-strip"],[data-testid="team-actions"])'
+    );
 const sheet = (page) => page.locator('[data-testid="widget-sheet"]');
 const widgetsOf = (ws) =>
     (ws.pages && ws.pages.length
@@ -46,8 +51,22 @@ const openAdd = async (page) => {
     await expect(page.locator('[data-testid="add-in-place"]')).toBeVisible();
 };
 const openGallery = async (page) => {
-    await openAdd(page);
-    await page.getByRole("button", { name: "More choices…" }).click();
+    if (F.core.has("empty-cell-plus")) {
+        // Its door is the lead's suggestions, which need a model's answer:
+        // open it as they do.
+        await page.evaluate(
+            (workspaceId) =>
+                window.dispatchEvent(
+                    new CustomEvent("dash:add-widget", {
+                        detail: { workspaceId, open: "gallery" },
+                    })
+                ),
+            FX.cf
+        );
+    } else {
+        await openAdd(page);
+        await page.getByRole("button", { name: "More choices…" }).click();
+    }
     await expect(page.locator('[data-testid="add-gallery"]')).toBeVisible();
 };
 
@@ -228,7 +247,7 @@ test("DV25 The team bar: labels, then Workflow and Jobs only", async ({
     );
     await expect(bar.getByTestId("team-state")).toHaveText("On");
     expect(
-        (await bar.getByRole("button").allInnerTexts()).map((t) =>
+        (await teamButtons(page).getByRole("button").allInnerTexts()).map((t) =>
             t
                 .replace(/\s+/g, " ")
                 .trim()
@@ -236,7 +255,9 @@ test("DV25 The team bar: labels, then Workflow and Jobs only", async ({
         )
     ).toEqual(["Workflow", "Jobs"]);
     for (const name of ["Run now", "Stop", "Test", "+ Add bot"])
-        await expect(bar.getByRole("button", { name })).toHaveCount(0);
+        await expect(
+            teamButtons(page).getByRole("button", { name })
+        ).toHaveCount(0);
 });
 
 test("SM-D1 Jobs opens this dashboard's Jobs, with its counts", async ({
@@ -249,7 +270,7 @@ test("SM-D1 Jobs opens this dashboard's Jobs, with its counts", async ({
     const label = page.locator('[data-testid="team-jobs"]');
     if (running) await expect(label).toContainText(`${running} running`);
     else await expect(label).not.toContainText("running");
-    await strip(page).getByRole("button", { name: /^Jobs/ }).click();
+    await teamButtons(page).getByRole("button", { name: /^Jobs/ }).click();
     await expect(page.getByText("Jobs", { exact: true }).first()).toBeVisible();
     await expect(
         page.getByRole("button", { name: "Back to Code Factory" })
@@ -268,7 +289,7 @@ test("SM-D2a A lead-only team's bar: just its lead, No workflow yet, Off", async
         "No workflow yet"
     );
     await expect(strip(page).getByTestId("team-state")).toHaveText("Off");
-    await strip(page)
+    await teamButtons(page)
         .getByRole("button", { name: "Workflow", exact: true })
         .click();
     await expect(page.locator('[data-testid="workflow-view"]')).toBeVisible();
@@ -570,16 +591,27 @@ test("DV18 Widget ⋯ → Remove from dashboard", async ({ app: { page } }) => {
 });
 
 // ---- add ----
-test("DV19 + Add something here opens the add picker", async ({
+test("DV19 An empty cell's + opens the layout editor", async ({
     app: { page },
 }) => {
     await F.home(page);
-    await openAdd(page);
+    if (!F.core.has("empty-cell-plus")) return openAdd(page);
+    await page
+        .getByRole("button", { name: "Add to this empty cell" })
+        .first()
+        .click();
+    await expect(
+        page.getByRole("toolbar", { name: "Layout editing" })
+    ).toBeVisible();
+    await expect(
+        page.getByRole("button", { name: "Add widget" }).first()
+    ).toBeVisible();
 });
 
 test("DV20 Add picker → Try → Add to Code Factory", async ({
     app: { page },
 }) => {
+    F.core.before("empty-cell-plus", "the cell's + opens the layout editor");
     await F.home(page);
     await openAdd(page);
     const choice = page.locator('[data-testid="add-in-place-choice"]').first();
@@ -597,9 +629,7 @@ test("DV20 Add picker → Try → Add to Code Factory", async ({
     }, "cell 1.1 holds the widget");
 });
 
-test("DV21 More choices… → gallery → Add a widget", async ({
-    app: { page },
-}) => {
+test("DV21 The gallery → Add a widget", async ({ app: { page } }) => {
     await F.home(page);
     await openGallery(page);
     const add = page
@@ -617,38 +647,19 @@ test("DV21 More choices… → gallery → Add a widget", async ({
     );
 });
 
-test("DV22 Gallery › Bots › Add <bot> puts it on this team", async ({
+test("DV22 The gallery adds widgets only; Clear empties its search", async ({
     app: { page },
 }) => {
+    F.core.need("gallery-widgets-only", "the gallery adds widgets only");
     await F.home(page);
     await openGallery(page);
     const g = page.locator('[data-testid="add-gallery"]');
-    await g
-        .getByRole("radio", { name: "Bots" })
-        .or(g.getByRole("button", { name: "Bots", exact: true }))
-        .first()
-        .click();
-    const add = g.getByRole("button", { name: /^Add / }).first();
-    test.skip(
-        !(await add.isVisible().catch(() => false)),
-        "no bot from another dashboard to add"
-    );
-    // The bot's name is in the button's accessible name ("Add Docs
-    // helper"); its visible text can be just "Add".
-    const label = (
-        (await add.getAttribute("aria-label")) || (await add.innerText())
-    )
-        .replace(/^Add\s+/, "")
-        .trim();
-    expect(label, "the Add button names its bot").not.toBe("");
-    await add.click();
-    await until(
-        async () =>
-            (
-                await F.api(page, "bots.list")
-            ).some((b) => b.name === label && String(b.workspaceId) === FX.cf),
-        `${label} on Code Factory's team`
-    );
+    // A bot joins a team from the team (Dashboard settings › Team), not from a cell.
+    await expect(g.getByRole("radio", { name: "Bots" })).toHaveCount(0);
+    const search = g.getByRole("searchbox", { name: "Search or describe" });
+    await search.fill("job");
+    await g.getByRole("button", { name: "Clear", exact: true }).click();
+    await expect(search).toHaveValue("");
 });
 
 test("DV23 Describe and build opens the lead with my words", async ({

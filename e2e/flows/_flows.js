@@ -207,6 +207,14 @@ const FEATURES = {
     // panel (Edit bot opens its window).
     "workflow-path": () =>
         coreFile("dist/index.js").includes('"workflow-run-status"'),
+    // dash-core #1165: a viewed dashboard's empty cell is blank but for a +
+    // that opens the layout editor (no "+ Add something here" picker).
+    "empty-cell-plus": () =>
+        coreFile("dist/index.js").includes("Add to this empty cell"),
+    // dash-core #1165: "Add to <dashboard>" adds widgets only (no Bots
+    // tab), with Clear in its search field.
+    "gallery-widgets-only": () =>
+        coreFile("dist/index.js").includes("dash-own-clear"),
     // dash-core DASH-337 (lead-workspace release 8): every "make something"
     // door opens the Create window, not the Planner rail.
     "create-window": () =>
@@ -448,7 +456,11 @@ async function reload(page) {
 }
 async function openWorkflow(page, name = "Code Factory") {
     await home(page, name);
-    const bar = page.locator('[data-testid="team-strip"]');
+    // Workflow and Jobs are in the strip, or (the calmer dashboard) in the
+    // title row.
+    const bar = page.locator(
+        ':is([data-testid="team-strip"],[data-testid="team-actions"])'
+    );
     if (core.has("workflow-path"))
         await bar
             .getByRole("button", { name: "Workflow", exact: true })

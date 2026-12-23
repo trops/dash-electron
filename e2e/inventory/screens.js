@@ -126,17 +126,37 @@ const SCREENS = [
         name: "dashboard/widget-sheet/results",
         go: (p) => widgetSettings(p, "Inbox summary", "Unread email summary"),
     },
-    {
-        name: "dashboard/add-picker",
-        go: async (p) => {
-            await F.home(p);
-            await click(p.locator('button[data-testid="preview-empty-cell"]'));
-        },
-    },
+    // dash-core #1165: an empty cell's + opens the layout editor; approved
+    // removal, the whole screen.
+    ...(F.core.has("empty-cell-plus")
+        ? []
+        : [
+              {
+                  name: "dashboard/add-picker",
+                  go: async (p) => {
+                      await F.home(p);
+                      await click(
+                          p.locator('button[data-testid="preview-empty-cell"]')
+                      );
+                  },
+              },
+          ]),
     {
         name: "dashboard/add-gallery",
         go: async (p) => {
             await F.home(p);
+            if (F.core.has("empty-cell-plus")) {
+                await p.evaluate(
+                    (workspaceId) =>
+                        window.dispatchEvent(
+                            new CustomEvent("dash:add-widget", {
+                                detail: { workspaceId, open: "gallery" },
+                            })
+                        ),
+                    F.FX.cf
+                );
+                return;
+            }
             await click(p.locator('button[data-testid="preview-empty-cell"]'));
             await click(role(p, "button", "More choices…"));
         },

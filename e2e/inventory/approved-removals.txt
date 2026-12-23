@@ -348,6 +348,29 @@ settings/Bots & teams :: button · Set up Probe team :: DASH-340
 botsettings/* :: button · Open conversation :: DASH-340
 settings/Bots & teams :: button · Set up Algolia merchandising team :: DASH-340
 
+# Add to <dashboard>: the topic categories went (John, 2026-12-22: they only
+# made sense to coders); Suggested became All, "Dash: jobs, bots, chat" Dash
+# (dash-core #1165).
+dashboard/add-gallery :: button · Suggested for this dashboard :: dash-core #1165
+dashboard/add-gallery :: button · Dash: jobs, bots, chat :: dash-core #1165
+dashboard/add-gallery :: button · Code & pull requests :: dash-core #1165
+dashboard/add-gallery :: button · Tickets :: dash-core #1165
+dashboard/add-gallery :: button · Charts & numbers :: dash-core #1165
+# Widgets only: a bot joins from Dashboard settings › Team or Create.
+dashboard/add-gallery :: radio · Bots :: dash-core #1165
+dashboard/add-gallery :: radio · Widgets :: dash-core #1165
+
+# An empty cell while viewing is blank but for a + that opens the layout
+# editor (John, 2026-12-22: "a simple edit click that is subtle", "just leave
+# the plus button"). Its "What should go here?" picker goes; Add widget and
+# Build with AI are in the editor's empty cells (dash-core #1165).
+* :: button · + Add something here :: dash-core #1165
+dashboard/add-picker :: * :: dash-core #1165
+dashboard/add-gallery :: button · Cancel :: dash-core #1165
+dashboard/add-gallery :: button · Try :: dash-core #1165
+dashboard/add-gallery :: button · More choices… :: dash-core #1165
+dashboard/add-gallery :: input:text · What should go here? :: dash-core #1165
+
 # DASH-351 (John 2026-12-22, approved mockup): Settings › Connections takes
 # the place of Providers & tools; an app's tile, "Add your own" and "Add one
 # by hand" take the place of + New provider.
