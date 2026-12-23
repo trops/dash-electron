@@ -67,8 +67,15 @@ const INVOKE_RE =
 // Calls to it (`call(E.FLOWS_PICK_FOLDER, opts)`) are invokes too.
 const INVOKE_WRAPPER_RE =
     /const\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(\s*([A-Za-z_$][\w$]*)[^)]*\)\s*=>\s*ipcRenderer\.invoke\(\s*\2\s*[,)]/g;
-const HANDLER_RE =
-    /(?:logger\.loggedHandle|ipcMain\.handle)\(\s*(?:([A-Z_][A-Z0-9_]*)|"([^"]*)"|'([^']*)')\s*,/g;
+// As for invokes, the constant may be read off a namespace. Group 1 is the
+// namespace, so one declared in the same file (`CHANNELS.STATUS`) can be
+// looked up there (_localNamespaces).
+const CHANNEL_ARG =
+    "\\(\\s*(?:(?:([A-Za-z_$][\\w$]*)\\.)?([A-Z_][A-Z0-9_]*)|\"([^\"]*)\"|'([^']*)')\\s*,";
+const HANDLER_RE = new RegExp(
+    "(?:logger\\.loggedHandle|ipcMain\\.handle)" + CHANNEL_ARG,
+    "g"
+);
 // const NAME = "value" or const NAME = 'value' — used to build the
 // constant map from electron/events/*.js.
 const CONST_DECL_RE =
@@ -278,19 +285,42 @@ function _extractHandlerBody(source, startIdx) {
     return source.slice(startIdx, i);
 }
 
-function parseHandlers(source, constantMap) {
-    source = _stripComments(source);
-    const out = [];
-    HANDLER_RE.lastIndex = 0;
+// Channel names a file keeps in an object of its own:
+//   const CHANNELS = { STATUS: "connectors:status", … };
+// → Map { "CHANNELS.STATUS" → "connectors:status" }
+function _localNamespaces(source) {
+    const out = new Map();
+    const declRe = /const\s+([A-Za-z_$][\w$]*)\s*=\s*\{([^{}]*)\}/g;
     let m;
-    while ((m = HANDLER_RE.exec(source)) !== null) {
-        const constName = m[1];
-        const dbl = m[2];
-        const sgl = m[3];
+    while ((m = declRe.exec(source)) !== null) {
+        const entryRe =
+            /(?:^|[,\s])([A-Z_][A-Z0-9_]*)\s*:\s*(?:"([^"]*)"|'([^']*)')/g;
+        let e;
+        while ((e = entryRe.exec(m[2])) !== null) {
+            out.set(`${m[1]}.${e[1]}`, e[2] !== undefined ? e[2] : e[3]);
+        }
+    }
+    return out;
+}
+
+// Every registration `re` (built on CHANNEL_ARG) finds in `source`, which
+// must already be comment-free.
+function _readHandlers(source, re, constantMap, namespaces) {
+    const out = [];
+    re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(source)) !== null) {
+        const constName = m[2];
+        const local = m[1] ? namespaces.get(`${m[1]}.${constName}`) : undefined;
         let displayName;
         let value;
         let isLiteral;
-        if (constName) {
+        if (local !== undefined) {
+            // `STATUS` alone says nothing in the table: show the channel.
+            displayName = local;
+            value = local;
+            isLiteral = true;
+        } else if (constName) {
             displayName = constName;
             value =
                 constantMap && constantMap.has(constName)
@@ -298,12 +328,11 @@ function parseHandlers(source, constantMap) {
                     : null;
             isLiteral = false;
         } else {
-            displayName = dbl !== undefined ? dbl : sgl;
+            displayName = m[3] !== undefined ? m[3] : m[4];
             value = displayName;
             isLiteral = true;
         }
-        const bodyStart = HANDLER_RE.lastIndex;
-        const body = _extractHandlerBody(source, bodyStart);
+        const body = _extractHandlerBody(source, re.lastIndex);
         out.push({
             // legacy alias kept for any caller referring to .channel; new
             // code should read .displayName
@@ -319,6 +348,61 @@ function parseHandlers(source, constantMap) {
         });
     }
     return out;
+}
+
+function parseHandlers(source, constantMap) {
+    source = _stripComments(source);
+    return _readHandlers(
+        source,
+        HANDLER_RE,
+        constantMap,
+        _localNamespaces(source)
+    );
+}
+
+// Some dash-core modules are handed `ipcMain.handle` as their first
+// argument and register through it:
+//
+//   registerSkillHandlers((channel, fn) => ipcMain.handle(channel, fn), ctl);
+//
+// Returns the names of the functions a file calls that way (here
+// `registerSkillHandlers`). Their handlers count only because of this call:
+// a register function nobody hands ipcMain.handle to registers nothing, and
+// its channels must still show as dead.
+const REGISTRAR_CALL_RE =
+    /([A-Za-z_$][\w$]*)\(\s*\(\s*([A-Za-z_$][\w$]*)\s*,\s*([A-Za-z_$][\w$]*)\s*\)\s*=>\s*(?:logger\.loggedHandle|ipcMain\.handle)\(\s*\2\s*,\s*\3\s*\)/g;
+
+function parseRegistrarCalls(source) {
+    source = _stripComments(source);
+    const out = new Set();
+    REGISTRAR_CALL_RE.lastIndex = 0;
+    let m;
+    while ((m = REGISTRAR_CALL_RE.exec(source)) !== null) out.add(m[1]);
+    return [...out];
+}
+
+// The handlers `function <name>(handle, …) { handle(CHANNEL, fn); … }`
+// registers through its first parameter. Same entry shape as parseHandlers.
+// Empty when `source` doesn't define the function.
+function parseRegistrar(source, name, constantMap) {
+    source = _stripComments(source);
+    const decl = new RegExp(
+        "function\\s+" + name + "\\s*\\(\\s*([A-Za-z_$][\\w$]*)"
+    ).exec(source);
+    if (!decl) return [];
+    const paramsOpen = source.indexOf("(", decl.index);
+    const paramsEnd = _matchClose(source, paramsOpen);
+    if (paramsEnd === -1) return [];
+    const bodyOpen = source.indexOf("{", paramsEnd);
+    const bodyEnd = bodyOpen === -1 ? -1 : _matchClose(source, bodyOpen);
+    if (bodyEnd === -1) return [];
+    const param = decl[1].replace(/\$/g, "\\$");
+    return _readHandlers(
+        source.slice(bodyOpen, bodyEnd),
+        new RegExp("(?<![\\w$.])" + param + CHANNEL_ARG, "g"),
+        constantMap,
+        _localNamespaces(source)
+    );
 }
 
 // Some handlers are registered in a loop over a map that dash-core
@@ -503,6 +587,13 @@ function _collectGatedDelegates(dashCoreRoot) {
 }
 
 function _findDashCoreSourceRoot(startFromDir) {
+    // The link itself first: resolving the package needs its built dist/,
+    // so a linked dash-core that isn't built yet looked like no link at
+    // all, and the check was skipped.
+    const linked = path.join(startFromDir, "node_modules/@trops/dash-core");
+    if (fs.existsSync(path.join(linked, "electron", "api"))) {
+        return fs.realpathSync(linked);
+    }
     let pkgMain;
     try {
         pkgMain = require.resolve("@trops/dash-core", {
@@ -583,8 +674,16 @@ function _collectHandlersFromDashCore(
     const files = [];
     _walkJs(electronDir, files, skipDirs);
     const handlers = [];
-    for (const file of files) {
-        const src = fs.readFileSync(file, "utf8");
+    const sources = files.map((file) => fs.readFileSync(file, "utf8"));
+    const registrars = new Set(sources.flatMap(parseRegistrarCalls));
+    for (const src of sources) {
+        // Modules handed ipcMain.handle by another one.
+        for (const name of registrars) {
+            if (!src.includes(name)) continue;
+            for (const h of parseRegistrar(src, name, constantMap)) {
+                handlers.push(h);
+            }
+        }
         // Handler maps that dash-electron registers in a loop.
         for (const factory of mapFactories) {
             if (!src.includes(factory)) continue;
@@ -594,12 +693,7 @@ function _collectHandlersFromDashCore(
         }
         // Cheap pre-filter so we don't slice every handler body in
         // every controller.
-        if (
-            !/(?:logger\.loggedHandle|ipcMain\.handle)\s*\(/.test(src) ||
-            !/(?:logger\.loggedHandle|ipcMain\.handle)\(\s*(?:[A-Z_][A-Z0-9_]*|"[^"]*"|'[^']*')\s*,/.test(
-                src
-            )
-        ) {
+        if (!/(?:logger\.loggedHandle|ipcMain\.handle)\s*\(/.test(src)) {
             continue;
         }
         for (const h of parseHandlers(src, constantMap)) {
@@ -936,6 +1030,9 @@ module.exports = {
     parseHandlers,
     parseHandlerMapFactories,
     parseHandlerMap,
+    parseRegistrarCalls,
+    parseRegistrar,
+    findDashCoreSourceRoot: _findDashCoreSourceRoot,
     parseConstantDeclarations,
     resolveChannel,
     loadConstantMap,

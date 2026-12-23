@@ -603,8 +603,6 @@ const {
     activeProfile,
     profileAutoSave,
     // Session
-    getRecentDashboards,
-    addRecentDashboard,
     removeRecentDashboard,
     clearRecentDashboards,
     getSessionState,
@@ -802,8 +800,6 @@ const {
     PROFILE_SET_AUTO_SAVE,
     PROFILE_SET_KEYS_PHRASE,
     PROFILE_UNLOCK_KEYS,
-    SESSION_GET_RECENTS,
-    SESSION_ADD_RECENT,
     SESSION_REMOVE_RECENT,
     SESSION_CLEAR_RECENTS,
     SESSION_GET_STATE,
@@ -2664,10 +2660,6 @@ function createWindow() {
         });
 
         // --- Session ---
-        logger.loggedHandle(SESSION_GET_RECENTS, () => getRecentDashboards());
-        logger.loggedHandle(SESSION_ADD_RECENT, (e, message) =>
-            addRecentDashboard(message.workspaceId, message.name)
-        );
         logger.loggedHandle(SESSION_REMOVE_RECENT, (e, message) =>
             removeRecentDashboard(message.workspaceId)
         );
