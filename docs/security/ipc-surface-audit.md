@@ -395,6 +395,15 @@ Object.entries(factory(…)))` loops in `public/electron.js` that
     (`[E.JOBS_AHEAD]: (m) => …`) of that factory in dash-core. On the
     invoke side, namespaced constants (`E.FLOWS_PICK_FOLDER`) and calls
     through a local wrapper (`const call = (channel, …) =>
-ipcRenderer.invoke(channel, …)`) count. Other registration shapes
-    still need the parser taught about them, or the channels show as
+ipcRenderer.invoke(channel, …)`) count.
+-   Two more registration shapes are read (2026-12-23): a function handed
+    `ipcMain.handle` as its first argument
+    (`registerSkillHandlers((channel, fn) => ipcMain.handle(channel, fn),
+ctl)`), and channel names kept in an object of the same file
+    (`ipcMain.handle(CHANNELS.STATUS, …)`). The first counts only where that
+    call is made: a register function nobody calls that way leaves its
+    channels `dead`. The audit doesn't know about flags: `connectors:*` shows
+    as `system`, though it's registered only with
+    `DASH_EXPERIMENTAL_CONNECTORS=1`. Other registration shapes still need
+    the parser taught about them, or the channels show as
     `dead`/`phantom`.

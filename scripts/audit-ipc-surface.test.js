@@ -13,6 +13,9 @@
 
 const assert = require("node:assert");
 const test = require("node:test");
+const fs = require("node:fs");
+const path = require("node:path");
+const { tempDir } = require("./testUtils/tempDir");
 
 const {
     classifyEvent,
@@ -20,6 +23,10 @@ const {
     parseHandlers,
     parseHandlerMapFactories,
     parseHandlerMap,
+    parseRegistrarCalls,
+    parseRegistrar,
+    findDashCoreSourceRoot,
+    buildAuditTable,
     parseConstantDeclarations,
     resolveChannel,
     runCheck,
@@ -454,4 +461,114 @@ test("parseHandlerMap: source without the factory → no handlers", () => {
         parseHandlerMap(src, "flowHandlers", FLOW_CONSTANTS),
         []
     );
+});
+
+test("parseHandlers: a channel read off the file's own object resolves", () => {
+    const src = `
+        const CHANNELS = {
+            STATUS: "connectors:status",
+            RUN_ACTION: 'connectors:run-action',
+        };
+        ipcMain.handle(CHANNELS.STATUS, () => host.status());
+        ipcMain.handle(
+            CHANNELS.RUN_ACTION,
+            (_e, m) => gateToolCall(m.widgetId),
+        );
+        ipcMain.handle(E.JOBS_AHEAD, () => ahead());
+    `;
+    const out = parseHandlers(src, FLOW_CONSTANTS);
+    assert.deepStrictEqual(
+        out.map((h) => [h.displayName, h.value]),
+        [
+            ["connectors:status", "connectors:status"],
+            ["connectors:run-action", "connectors:run-action"],
+            ["JOBS_AHEAD", "jobs-ahead"],
+        ]
+    );
+    assert.strictEqual(out[1].handlerHasWidgetId, true);
+    assert.strictEqual(out[1].handlerHasGateRef, true);
+});
+
+test("parseRegistrarCalls: finds functions handed ipcMain.handle", () => {
+    const src = `
+        require("./skillController").registerSkillHandlers(
+            (channel, fn) => ipcMain.handle(channel, fn),
+            ctl,
+        );
+        registerWithLogger((c, f) => logger.loggedHandle(c, f));
+        // Not a registration: it registers something else, or nothing.
+        list.forEach((channel, fn) => console.log(channel, fn));
+        registerSwapped((channel, fn) => ipcMain.handle(fn, channel));
+    `;
+    assert.deepStrictEqual(parseRegistrarCalls(src), [
+        "registerSkillHandlers",
+        "registerWithLogger",
+    ]);
+});
+
+test("parseRegistrar: reads what a function registers through its first parameter", () => {
+    const src = `
+        function other(handle) { handle(FLOWS_PICK_FOLDER, () => 1); }
+        function registerJobs(handle, ctl) {
+            handle(JOBS_AHEAD, (_e, msg) => ctl.ahead(msg && msg.jobId));
+            handle(JOBS_STEP_LOG, (_e, msg) => gateToolCall(msg.widgetId));
+            ctl.handle(FLOWS_PICK_FOLDER, () => 1);
+        }
+    `;
+    const out = parseRegistrar(src, "registerJobs", FLOW_CONSTANTS);
+    assert.deepStrictEqual(
+        out.map((h) => [h.value, h.delegate, h.handlerHasGateRef]),
+        [
+            ["jobs-ahead", "ahead", false],
+            ["jobs-step-log", "gateToolCall", true],
+        ]
+    );
+    assert.deepStrictEqual(parseRegistrar(src, "nope", FLOW_CONSTANTS), []);
+});
+
+// A small dash-electron with a linked dash-core that has no dist/.
+function tempRepos({ wired }) {
+    const root = tempDir("zz-ipc-audit-");
+    const core = path.join(root, "core");
+    const app = path.join(root, "app");
+    const write = (file, text) => {
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, text);
+    };
+    write(
+        path.join(core, "electron/events/xEvents.js"),
+        `const X_LIST = "x-list";`
+    );
+    write(
+        path.join(core, "electron/api/xApi.js"),
+        `const api = { list: () => ipcRenderer.invoke(X_LIST) };`
+    );
+    write(
+        path.join(core, "electron/controller/x.js"),
+        `function registerX(handle, ctl) { handle(X_LIST, () => ctl.list()); }`
+    );
+    write(
+        path.join(core, "electron/controller/setup.js"),
+        wired
+            ? `registerX((channel, fn) => ipcMain.handle(channel, fn), ctl);`
+            : ``
+    );
+    write(path.join(app, "public/electron.js"), "");
+    fs.mkdirSync(path.join(app, "node_modules/@trops"), { recursive: true });
+    fs.symlinkSync(core, path.join(app, "node_modules/@trops/dash-core"));
+    return { app, core };
+}
+
+test("buildAuditTable: a register function counts only when it's handed ipcMain.handle", () => {
+    const on = tempRepos({ wired: true });
+    const off = tempRepos({ wired: false });
+    const of = ({ app, core }) =>
+        buildAuditTable(app, core).map((r) => [r.channel, r.classification]);
+    assert.deepStrictEqual(of(on), [["X_LIST", "system"]]);
+    assert.deepStrictEqual(of(off), [["X_LIST", "dead"]]);
+});
+
+test("findDashCoreSourceRoot: a linked dash-core that isn't built is still found", () => {
+    const { app, core } = tempRepos({ wired: true });
+    assert.strictEqual(findDashCoreSourceRoot(app), fs.realpathSync(core));
 });
