@@ -133,6 +133,32 @@ test("BS1 Name and SOUL.md", async ({ app: { page } }) => {
     expect((await coder(page)).instructions).toBe("Flow suite instructions.");
 });
 
+test("BS1a Avatar and its color", async ({ app: { page } }) => {
+    F.core.need("all-leads", "avatars (app-navigation NAV-014)");
+    // Every lead starts with one of its own.
+    const leads = (await F.api(page, "bots.list")).filter(
+        (b) => b.role === "lead"
+    );
+    expect(leads.every((b) => b.avatar)).toBe(true);
+    expect(new Set(leads.map((b) => b.avatar)).size).toBe(leads.length);
+    await open(page, "Coder", "SOUL.md");
+    const pick = (name) =>
+        win(page)
+            .getByRole("radio", { name, exact: true })
+            .check({ force: true });
+    await pick("Ghost");
+    await pick("Red");
+    await save(page);
+    await until(
+        async () => (await coder(page)).avatar === "ghost",
+        "avatar saved"
+    );
+    expect((await coder(page)).avatarColor).toBe("red");
+    await expect(
+        win(page).locator('[data-character="ghost"][data-color="red"]').first()
+    ).toBeVisible();
+});
+
 test("BS2 Attach a skill", async ({ app: { page } }) => {
     await open(page, "Coder", "Skills");
     await win(page)

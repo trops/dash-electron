@@ -317,6 +317,9 @@ const FEATURES = {
     // tabs are "<lead> views", jobs are rows (the label on the row's
     // button) and History's filter is a segmented control.
     "lead-dock": () => coreFile("dist/index.js").includes('"lead-dock"'),
+    // John 2026-12-23 (lead-workspace.md Release 7c): every team's lead in
+    // that sidebar, the shown dashboard's first, each with its avatar.
+    "all-leads": () => coreFile("dist/index.js").includes('"lead-dock-lead"'),
     // dash-core DASH-330 (John 2026-12-18): the Inbox's board cards (W3
     // Same folder, Plan, Question) and the replies a lead offers.
     // dash-core DASH-330 (John 2026-12-18): one approval card for a "You
@@ -425,7 +428,7 @@ async function openRailJob(page, n) {
 }
 async function closeRail(page) {
     const c = page.locator(
-        '[aria-label="Close the Planner"], [data-testid="lead-dock"] button[aria-label^="Close "]'
+        '[aria-label="Close the Planner"], [data-testid="planner-rail-head"] button[aria-label^="Close "]'
     );
     if (
         await c
