@@ -368,7 +368,7 @@ test("SM-P1 Needs setup: Finish setup opens it at Finish setting it up", async (
     ).toBeVisible();
 });
 
-test("SM-P10 Finish setting it up: its key, Connect", async ({ app }) => {
+test("SM-P10 Finish setting it up: its key, Save", async ({ app }) => {
     const { page } = app;
     await providersPage(app);
     await openProvider(page, "Algolia");
@@ -379,7 +379,15 @@ test("SM-P10 Finish setting it up: its key, Connect", async ({ app }) => {
         .getByRole("textbox", { name: /API Key/i })
         .first()
         .fill("fixture-algolia-key");
-    await finish.getByRole("button", { name: "Connect" }).click();
+    // Test connection only tests, and Save saves (John, 2026-12-22); a
+    // dash-core from before that has Connect, which did both.
+    const connect = finish.getByRole("button", { name: "Connect" });
+    if (await connect.count()) await connect.click();
+    else
+        await page
+            .getByRole("button", { name: "Save", exact: true })
+            .last()
+            .click();
     await until(
         async () => {
             const p = await providerNamed(page, "Algolia");

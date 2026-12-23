@@ -2267,7 +2267,9 @@ const STATES = [
             downloaded,
             resultWidget
         ),
-        go: screen("workflow"),
+        // Opening it can leave the pointer over Stop: move off, so the
+        // button doesn't show its hover.
+        go: seq(screen("workflow"), (p) => p.mouse.move(1, 1)),
     },
     // ---- The simple task: a new dashboard's first workflow
     {
