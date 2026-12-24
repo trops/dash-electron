@@ -74,7 +74,9 @@ const OWNER = {
     "Review approved": "Reviewer",
 };
 const LIB = () => F.core.has("checks-library");
+// Adding a check: the list to pick from; a check's own page.
 const stepPanel = (page) => page.locator('[data-testid="workflow-check-step"]');
+const checkPage = (page) => page.locator('[data-testid="workflow-check-page"]');
 const stopPanel = (page) => page.locator('[data-testid="workflow-stop-step"]');
 const details = (page) =>
     page.getByRole("complementary", { name: "Details", exact: true });
@@ -90,8 +92,16 @@ async function openBot(page, name) {
 }
 async function openCheckStep(page, name) {
     await F.openBotCheck(page, OWNER[name], name);
-    await expect(stepPanel(page), `the panel for "${name}"`).toBeVisible();
+    await expect(checkPage(page), `the page for "${name}"`).toBeVisible();
 }
+// Nothing is on the bot until this (bot-teams TEAM-018 AC22), and a change
+// to one of its checks waits for Save (AC23).
+const addCheck = (page) =>
+    details(page)
+        .getByRole("button", { name: "Add check", exact: true })
+        .click();
+const saveCheck = (page) =>
+    details(page).getByRole("button", { name: "Save", exact: true }).click();
 const startRow = (page) => page.locator('[data-testid="workflow-start"]');
 const endRow = (page) => page.locator('[data-testid="workflow-end"]');
 const sw = (page, re) => page.getByRole("switch", { name: re }).first();
@@ -413,10 +423,25 @@ test("B4 Check the work under a bot goes to the end of its checks", async ({
     await F.openWorkflow(page);
     await plus(page, "Add a step before step 3", "Check the work");
     // DASH-350 (mark 86): it starts on Pick a check, in Planner's panel.
-    await expect(details(page)).toContainText("Planner · check 1 of 1");
+    await expect(details(page)).toContainText("Planner · new check");
     await stepPanel(page)
         .getByRole("button", { name: "Lint passes", exact: true })
         .click();
+    // Its page: nothing is on Planner until Add check; Cancel leaves it so.
+    await expect(checkPage(page)).toBeVisible();
+    expect(
+        checkSteps(await F.bot(page, FX.planner)).length,
+        "nothing is added by picking"
+    ).toBe(1);
+    await details(page)
+        .getByRole("button", { name: "Cancel", exact: true })
+        .click();
+    await expect(checkRows(page)).toHaveCount(1);
+    await details(page).getByRole("button", { name: "Add a check" }).click();
+    await stepPanel(page)
+        .getByRole("button", { name: "Lint passes", exact: true })
+        .click();
+    await addCheck(page);
     await until(
         async () =>
             checkSteps(await F.bot(page, FX.planner))
@@ -443,7 +468,7 @@ test("B5 Stop for my OK under a bot goes to the end of its checks", async ({
         checkSteps(await F.bot(page, FX.coder))[1].kind,
         "the stop is after Lint passes"
     ).toBe("you");
-    await expect(stopPanel(page), "its settings open").toBeVisible();
+    await expect(checkRows(page), "Coder's list shows it").toHaveCount(2);
     await reopen(page);
     await expect(await row(page, "Coder")).toContainText("Your OK");
 });
@@ -551,18 +576,69 @@ test("C2 Click a check in its bot's panel: change its command", async ({
     app: { page },
 }) => {
     await F.openWorkflow(page);
-    // DASH-350: a check's name and what it runs are the library's
-    // (Settings › Workflow checks, CK7); here, Run a command.
+    // Its command is this bot's own (bot-checks CHK-007 AC11).
     await openCheckStep(page, "Lint passes");
-    await stepPanel(page).getByRole("radio", { name: "Run a command" }).click();
-    const cmd = stepPanel(page).getByRole("textbox", { name: "Command" });
+    const cmd = checkPage(page).getByRole("textbox", { name: "Command" });
+    const command = async () =>
+        checkSteps(await F.bot(page, FX.coder))[0].check.command;
+    const was = await command();
+    // Discard puts it back, and nothing was saved.
+    await cmd.fill("npm run nope");
+    await details(page)
+        .getByRole("button", { name: "Discard", exact: true })
+        .click();
+    await expect(cmd).toHaveValue(was);
+    expect(await command(), "not saved before Save").toBe(was);
     await cmd.fill("npm run lint -- --quiet");
-    await cmd.blur();
+    await saveCheck(page);
+    await until(
+        async () => (await command()) === "npm run lint -- --quiet",
+        "the step's command saved"
+    );
+});
+
+test("C2b Leaving a check with unsaved changes asks first", async ({
+    app: { page },
+}) => {
+    await F.openWorkflow(page);
+    await openCheckStep(page, "Lint passes");
+    await checkPage(page).getByRole("radio", { name: "Stop the job" }).click();
+    await details(page).getByRole("button", { name: "Back to Coder" }).click();
+    await expect(page.getByText("Discard unsaved changes?")).toBeVisible();
+    await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Discard", exact: true })
+        .last()
+        .click();
+    await expect(checkRow(page, "Lint passes")).toBeVisible();
+    expect(checkSteps(await F.bot(page, FX.coder))[0].onFail).not.toBe("stop");
+});
+
+test("C2c A package's check is read only; Duplicate makes one of yours to change", async ({
+    app: { page },
+}) => {
+    await F.openWorkflow(page);
+    await openBot(page, "Planner");
+    await details(page).getByRole("button", { name: "Add a check" }).click();
+    await stepPanel(page)
+        .getByRole("button", { name: "Only the planned files changed" })
+        .click();
+    await expect(checkPage(page)).toContainText("read only");
+    await expect(checkPage(page).getByRole("textbox")).toHaveCount(0);
+    await details(page).getByRole("button", { name: "Duplicate" }).click();
+    const name = details(page).getByRole("textbox", {
+        name: "Name",
+        exact: true,
+    });
+    await expect(name).toHaveValue(/Only the planned files changed/);
     await until(
         async () =>
-            checkSteps(await F.bot(page, FX.coder))[0].check.command ===
-            "npm run lint -- --quiet",
-        "the step's command saved"
+            ((await F.api(page, "checkLibrary.list")) || []).some(
+                (c) =>
+                    c.source === "yours" &&
+                    /^Only the planned files changed/.test(c.name)
+            ),
+        "the copy is in your checks"
     );
 });
 
@@ -571,7 +647,8 @@ test("C3 A check: change what happens when it fails", async ({
 }) => {
     await F.openWorkflow(page);
     await openCheckStep(page, "Lint passes");
-    await stepPanel(page).getByRole("radio", { name: "Stop the job" }).click();
+    await checkPage(page).getByRole("radio", { name: "Stop the job" }).click();
+    await saveCheck(page);
     await until(
         async () =>
             checkSteps(await F.bot(page, FX.coder))[0].onFail === "stop",
@@ -592,9 +669,10 @@ test("C3b A check: Send back to another bot (DASH-337)", async ({
     await expect(checkRow(page, "Review approved")).toContainText("↺ Coder");
     // Lint passes: send its failures back to Planner instead of Coder.
     await openCheckStep(page, "Lint passes");
-    await stepPanel(page)
+    await checkPage(page)
         .getByRole("combobox", { name: "Send back to" })
         .selectOption({ label: "Planner" });
+    await saveCheck(page);
     await until(
         async () =>
             checkSteps(await F.bot(page, FX.coder)).find(
@@ -948,6 +1026,21 @@ test("D5 Remove a check, then Undo", async ({ app: { page } }) => {
     );
 });
 
+test("D5b The trash on a check's row removes it", async ({ app: { page } }) => {
+    await F.openWorkflow(page);
+    await openBot(page, "Triage");
+    await details(page)
+        .getByRole("button", {
+            name: "Remove Ticket has a size and a label",
+            exact: true,
+        })
+        .click();
+    await until(
+        async () => !(await F.bot(page, FX.triage)).checks,
+        "Triage's check removed"
+    );
+});
+
 test("D6 Remove a stop", async ({ app: { page } }) => {
     await F.openWorkflow(page);
     await F.openBotCheck(page, "Planner", "You approve the plan");
@@ -1043,17 +1136,18 @@ test("BP4 Add a check and a stop from the bot's panel", async ({
         async () => (await names(page, FX.triage)).length === 2,
         "Triage gets a stop"
     );
-    await expect(d).toContainText("Triage · stop for my OK");
-    await d.getByRole("button", { name: "Back to Triage" }).click();
+    // Its panel stays, with the stop in the list.
+    await expect(checkRows(page)).toHaveCount(2);
     await d.getByRole("button", { name: "Add a check" }).click();
     await stepPanel(page)
         .getByRole("button", { name: "The PR's CI passed", exact: true })
         .click();
+    await addCheck(page);
     await until(
         async () => (await names(page, FX.triage)).length === 3,
         "Triage gets a check"
     );
-    await expect(d).toContainText("Triage · check 2 of 2");
+    await expect(checkRows(page)).toHaveCount(3);
 });
 
 test("BP5 A long workflow keeps its rows' height; at 10 checks no more can be added", async ({
