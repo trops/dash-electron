@@ -236,6 +236,34 @@ test("S11 Dashboards: duplicate, then delete the copy", async ({
     );
 });
 
+test("S12b Account & app › MCP Server: All teams, including new ones covers bots and tasks", async ({
+    app: { page },
+}) => {
+    const settings = () => F.api(page, "bots.getMcpBotSettings");
+    const taskTeams = async () =>
+        (await F.api(page, "bots.listMcpTaskTeams")).length;
+    expect((await settings()).allTeams, "off until turned on").toBe(false);
+    const before = await taskTeams();
+    await open(page, "Account & app");
+    const all = page.getByRole("switch", {
+        name: "All teams, including new ones",
+    });
+    await all.click();
+    await expect(
+        page.getByRole("checkbox", { name: "Code Factory", exact: true })
+    ).toBeDisabled();
+    await footerSave(page).click();
+    await until(async () => (await settings()).allTeams === true, "saved: on");
+    await all.click();
+    await footerSave(page).click();
+    await until(
+        async () => (await settings()).allTeams === false,
+        "saved: off"
+    );
+    // Each team's own choice is as it was.
+    expect(await taskTeams()).toBe(before);
+});
+
 test("S12 Account & app: delete finished jobs after 90 days", async ({
     app: { page },
 }) => {

@@ -66,6 +66,14 @@ async function done(page, name) {
     await win(page).getByRole("button", { name: "Done" }).click();
     await expect(win(page)).toHaveCount(0);
 }
+const details = (page) =>
+    page.getByRole("complementary", { name: "Details", exact: true });
+const addCheck = (page) =>
+    details(page)
+        .getByRole("button", { name: "Add check", exact: true })
+        .click();
+const saveStep = (page) =>
+    details(page).getByRole("button", { name: "Save", exact: true }).click();
 // The Workflow: + before step 3 › Check the work (after Planner).
 async function newCheckStep(page) {
     await F.openWorkflow(page);
@@ -278,6 +286,7 @@ test("CK10 + › Check the work starts on Pick a check; picking one puts it on t
     await picker
         .getByRole("button", { name: "The PR's CI passed", exact: true })
         .click();
+    await addCheck(page);
     const steps = await got(async () => {
         const s = await plannerSteps(page);
         return s.find((x) => x.libraryId === "builtin:pr-ci") ? s : null;
@@ -305,6 +314,8 @@ test("CK11 The step's + New check makes one in Create, For: the step, and it lan
     await win(page).getByLabel("Command").first().fill("npm run typecheck");
     await saveCheck(page);
     await done(page, "Typecheck");
+    // Its page is open in the Workflow, to add it from.
+    await addCheck(page);
     const c = await got(() => byName(page, "Typecheck"), "in the library");
     await until(
         async () =>
@@ -412,15 +423,15 @@ test("CK14 If it fails › Keep going: saved on the step, the line says so", asy
 }) => {
     await F.openWorkflow(page);
     await F.openBotCheck(page, "Coder", "Lint passes");
-    const panel = page.locator('[data-testid="workflow-check-step"]');
+    const panel = page.locator('[data-testid="workflow-check-page"]');
     await expect(panel).toBeVisible();
     await panel.getByRole("radio", { name: "Keep going" }).click();
+    await saveStep(page);
     await until(
         async () =>
             F.checkSteps(await F.bot(page, FX.coder))[0].onFail === "keep",
         "Keep going saved on Coder's check"
     );
-    await page.getByRole("button", { name: "Back to Coder" }).click();
     await expect(F.botCheckRow(page, "Lint passes")).toContainText(
         "keep going"
     );
@@ -446,11 +457,12 @@ test("CK16 Send back › To another bot of the team: saved as the step's backTo"
 }) => {
     await F.openWorkflow(page);
     await F.openBotCheck(page, "Coder", "Lint passes");
-    const panel = page.locator('[data-testid="workflow-check-step"]');
+    const panel = page.locator('[data-testid="workflow-check-page"]');
     await expect(panel).toBeVisible();
     await panel
         .getByRole("combobox", { name: "Send back to" })
         .selectOption({ label: "Triage" });
+    await saveStep(page);
     await until(
         async () =>
             F.checkSteps(await F.bot(page, FX.coder))[0].backTo === FX.triage,
