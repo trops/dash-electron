@@ -1333,7 +1333,7 @@ const noChecksOfYours = {
         setAside = [];
     },
 };
-// The check made on step 4 (WorkflowNewCheckLanded) is made in the story
+// The check made in Planner's checks (WorkflowNewCheckLanded) is made in the story
 // itself (+ New check › Describe it › Save check › Done), so the panel
 // shows it first as Just made. Planner's checks and the made check are put
 // back after.
@@ -1369,10 +1369,10 @@ const makeCheck = (way) => async (page) => {
     // The board has no pointer on it: move off so no row shows its hover.
     await page.mouse.move(0, 0);
 };
-// + › Check the work after Planner (the boards' step 4).
+// + › Check the work after Planner (the boards' Planner, step 2).
 const newCheckStep = seq(
     screen("workflow"),
-    opt("Add a step before step 4", clickButton("Add a step before step 4")),
+    opt("Add a step before step 3", clickButton("Add a step before step 3")),
     opt("Check the work", (p) =>
         S.click(p.getByRole("menuitem", { name: "Check the work" }))
     )

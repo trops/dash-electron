@@ -323,11 +323,7 @@ const SCREENS = [
                   name: "workflow/check-step",
                   go: async (p) => {
                       await F.openWorkflow(p);
-                      await click(
-                          p
-                              .locator('[data-testid="workflow-step"]')
-                              .filter({ hasText: "Lint passes" })
-                      );
+                      await F.openBotCheck(p, "Coder", "Lint passes");
                   },
               },
           ]

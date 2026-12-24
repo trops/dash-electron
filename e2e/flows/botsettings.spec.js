@@ -17,7 +17,9 @@ async function open(page, name = "Coder", item = null) {
         page,
         page
             .locator('[data-testid="workflow-step"]')
-            .filter({ hasText: new RegExp(`^\\s*\\d+\\s*${name}\\s*$`) })
+            .filter({
+                hasText: new RegExp(`^\\s*\\d+\\s*${name}(\\s|⏸|\\d|$)`),
+            })
             .first()
     );
     if (item)

@@ -2,11 +2,12 @@
  * The Workflow screen (DASH-307). Test titles start with the owner's
  * checklist IDs (A1–G4). See ACTIONS.md › Workflow screen.
  *
- * Fixture line on Code Factory (the boards' 9 steps, DASH-337):
- *   1 Triage · 2 check "Ticket has a size and a label" · 3 Planner ·
- *   4 stop "You approve the plan" · 5 Coder · 6 check "Lint passes" ·
- *   7 Reviewer · 8 check "Review approved" · 9 stop "You approve opening
- *   the PR"
+ * Fixture line on Code Factory: its bots (screen map mark 99), each with
+ * its checks and stops in its step panel:
+ *   1 Triage: check "Ticket has a size and a label"
+ *   2 Planner: stop "You approve the plan"
+ *   3 Coder: check "Lint passes"
+ *   4 Reviewer: check "Review approved", stop "You approve opening the PR"
  * Off the line: Plan Reviewer, Tester. The lead (Code Factory lead) is no
  * step.
  */
@@ -18,7 +19,8 @@ const { test, expect, FX, until, handsFrom, checkSteps, cronOf } = F;
 const strip = (t) =>
     t
         .replace(/^\d+\s*/, "")
-        .replace(/\s*(↺.*|⏸ ask me|✕ stop)$/, "")
+        .replace(/\s*\d+ checks?$/, "")
+        .replace(/\s*⏸ Your OK$/, "")
         .trim();
 const rows = async (page) =>
     (
@@ -64,31 +66,31 @@ async function botMenu(page, item) {
     await page.getByRole("menuitem", { name: item }).click();
     await page.waitForTimeout(800);
 }
-const checksModal = (page) => page.locator('[data-testid="bot-checks-modal"]');
-async function openCheck(page, name) {
-    await (await row(page, name)).click();
-    await expect(
-        checksModal(page),
-        `the checks editor for "${name}"`
-    ).toBeVisible();
-}
-// dash-core DASH-350: a check row opens its step panel (Pick a check · Run a
-// command · A bot's verdict, If it fails, ↑ ↓ / Remove step), not the checks
-// editor. A stop row still opens the editor.
+// A bot's checks and stops are in its step panel (mark 99).
+const OWNER = {
+    "Ticket has a size and a label": "Triage",
+    "You approve the plan": "Planner",
+    "Lint passes": "Coder",
+    "Review approved": "Reviewer",
+};
 const LIB = () => F.core.has("checks-library");
 const stepPanel = (page) => page.locator('[data-testid="workflow-check-step"]');
-async function openCheckStep(page, name) {
+const stopPanel = (page) => page.locator('[data-testid="workflow-stop-step"]');
+const details = (page) =>
+    page.getByRole("complementary", { name: "Details", exact: true });
+const checkRows = (page) => F.botCheckRows(page);
+const checkRow = (page, name) => F.botCheckRow(page, name);
+// A bot's step panel.
+async function openBot(page, name) {
     await (await row(page, name)).click();
-    await expect(stepPanel(page), `the step panel for "${name}"`).toBeVisible();
-}
-async function saveChecks(page) {
-    await checksModal(page)
-        .getByRole("button", { name: "Save checks" })
-        .click();
+    await expect(details(page)).toContainText(name);
     await expect(
-        checksModal(page),
-        "the checks editor closes after Save checks"
-    ).toBeHidden();
+        details(page).getByRole("button", { name: "Edit bot" })
+    ).toBeVisible();
+}
+async function openCheckStep(page, name) {
+    await F.openBotCheck(page, OWNER[name], name);
+    await expect(stepPanel(page), `the panel for "${name}"`).toBeVisible();
 }
 const startRow = (page) => page.locator('[data-testid="workflow-start"]');
 const endRow = (page) => page.locator('[data-testid="workflow-end"]');
@@ -226,7 +228,7 @@ test("B2 A bot does work → pick an existing bot, between two steps", async ({
     app: { page },
 }) => {
     await F.openWorkflow(page);
-    await plus(page, "Add a step before step 3", "A bot does work");
+    await plus(page, "Add a step before step 2", "A bot does work");
     await expect(
         page
             .locator('[data-testid="workflow-step"]')
@@ -250,7 +252,7 @@ test("B2 A bot does work → pick an existing bot, between two steps", async ({
     expect(
         r.indexOf("Plan Reviewer"),
         `line after reopening: ${r.join(", ")}`
-    ).toBe(r.indexOf("Triage") + 2);
+    ).toBe(r.indexOf("Triage") + 1);
 });
 
 test("B2-end A bot does work → pick an existing bot, at the end", async ({
@@ -356,7 +358,7 @@ test("NS1 New step › Find a bot: Use here on a bot from no dashboard joins the
     await F.openWorkflow(page);
     await plus(page, "Add a step at the end", "A bot does work");
     const panel = page.locator('[data-testid="workflow-new-step"]');
-    await expect(panel).toContainText("Which bot? It lands here, as step 10.");
+    await expect(panel).toContainText("Which bot? It lands here, as step 5.");
     // On this team: the team's other bots, never its lead.
     await expect(
         panel.getByRole("button", { name: "Use Plan Reviewer here" })
@@ -368,9 +370,9 @@ test("NS1 New step › Find a bot: Use here on a bot from no dashboard joins the
         .getByRole("button", { name: "Find a bot: yours or the registry" })
         .click();
     const w = page.locator('[data-testid="add-bots-window"]');
-    await expect(w).toContainText("A bot for step 10");
+    await expect(w).toContainText("A bot for step 5");
     await expect(w).toContainText(
-        "It joins Code Factory's team and takes step 10."
+        "It joins Code Factory's team and takes step 5."
     );
     await w.getByRole("button", { name: "Use Docs helper here" }).click();
     await expect(w).toBeHidden();
@@ -397,72 +399,53 @@ test("NS2 New step: ↑ ↓ move it, Remove step drops it", async ({
         page.getByRole("button", { name: "Move down" })
     ).toBeDisabled();
     await page.getByRole("button", { name: "Move up" }).click();
-    await expect(panel).toContainText("as step 9.");
+    await expect(panel).toContainText("as step 4.");
     await page.getByRole("button", { name: "Move down" }).click();
-    await expect(panel).toContainText("as step 10.");
+    await expect(panel).toContainText("as step 5.");
     await page.getByRole("button", { name: "Remove step" }).click();
     await expect(panel).toBeHidden();
     expect(await rows(page)).not.toContain("New step");
 });
 
-test("B4 Check the work under a bot", async ({ app: { page } }) => {
+test("B4 Check the work under a bot goes to the end of its checks", async ({
+    app: { page },
+}) => {
     await F.openWorkflow(page);
-    await plus(page, "Add a step before step 5", "Check the work");
-    if (LIB()) {
-        // DASH-350 (mark 86): a check step that starts on Pick a check.
-        await stepPanel(page)
-            .getByRole("button", { name: "Lint passes", exact: true })
-            .click();
-        await until(
-            async () =>
-                checkSteps(await F.bot(page, FX.planner))
-                    .map((s) => s.name)
-                    .join() === "You approve the plan,Lint passes",
-            "the check after Planner's stop"
-        );
-        await reopen(page);
-        const r = await rows(page);
-        expect(r.indexOf("Lint passes")).toBe(
-            r.indexOf("You approve the plan") + 1
-        );
-        return;
-    }
-    await expect(checksModal(page)).toBeVisible();
-    await expect(
-        page.locator('[data-testid="add-check-screen"]')
-    ).toBeVisible();
-    await checksModal(page)
-        .getByRole("button", { name: "A command", exact: true })
+    await plus(page, "Add a step before step 3", "Check the work");
+    // DASH-350 (mark 86): it starts on Pick a check, in Planner's panel.
+    await expect(details(page)).toContainText("Planner · check 1 of 1");
+    await stepPanel(page)
+        .getByRole("button", { name: "Lint passes", exact: true })
         .click();
-    const sel = page.locator('[data-testid="selected-check"]');
-    await sel
-        .getByRole("textbox", { name: "Name", exact: true })
-        .fill("Flow check");
-    const cmd = sel.getByRole("textbox", { name: "Command", exact: true });
-    if (await cmd.isVisible().catch(() => false)) await cmd.fill("true");
-    await saveChecks(page);
-    expect(
-        checkSteps(await F.bot(page, FX.planner)).map((s) => s.name)
-    ).toEqual(["You approve the plan", "Flow check"]);
+    await until(
+        async () =>
+            checkSteps(await F.bot(page, FX.planner))
+                .map((s) => s.name)
+                .join() === "You approve the plan,Lint passes",
+        "the check after Planner's stop"
+    );
     await reopen(page);
-    const r = await rows(page);
-    expect(r.indexOf("Flow check")).toBe(r.indexOf("You approve the plan") + 1);
+    await openBot(page, "Planner");
+    await expect(checkRows(page)).toHaveCount(2);
+    await expect(checkRows(page).nth(1)).toContainText("Lint passes");
 });
 
-test("B5 Stop for my OK under a bot", async ({ app: { page } }) => {
+test("B5 Stop for my OK under a bot goes to the end of its checks", async ({
+    app: { page },
+}) => {
     await F.openWorkflow(page);
-    await plus(page, "Add a step before step 6", "Stop for my OK");
+    await plus(page, "Add a step before step 4", "Stop for my OK");
     await until(
         async () => checkSteps(await F.bot(page, FX.coder)).length === 2,
         "Coder gets a stop"
     );
     expect(
-        checkSteps(await F.bot(page, FX.coder))[0].kind,
-        "the stop is before Lint passes"
+        checkSteps(await F.bot(page, FX.coder))[1].kind,
+        "the stop is after Lint passes"
     ).toBe("you");
+    await expect(stopPanel(page), "its settings open").toBeVisible();
     await reopen(page);
-    const r = await rows(page);
-    expect(r.indexOf("You approve")).toBe(r.indexOf("Coder") + 1);
+    await expect(await row(page, "Coder")).toContainText("Your OK");
 });
 
 test("B6 + under the start row offers only A bot does work", async ({
@@ -501,7 +484,8 @@ test("B7 Add a step at the end, before Tell me how it went", async ({
     );
     expect(checkSteps(await F.bot(page, FX.reviewer))[2].kind).toBe("you");
     await reopen(page);
-    expect((await rows(page)).pop()).toBe("You approve");
+    await openBot(page, "Reviewer");
+    await expect(checkRows(page).last()).toContainText("You approve");
 });
 
 test("B8 An empty workflow: add the first bot", async ({ app: { page } }) => {
@@ -563,115 +547,64 @@ test("C1p A bot step shows its Step panel", async ({ app: { page } }) => {
     await expect(win(page)).toBeVisible();
 });
 
-test("C2 Click a check step: rename it and change its command", async ({
+test("C2 Click a check in its bot's panel: change its command", async ({
     app: { page },
 }) => {
     await F.openWorkflow(page);
-    if (LIB()) {
-        // DASH-350: a check's name and what it runs are the library's
-        // (Settings › Workflow checks, CK7); here, Run a command.
-        await openCheckStep(page, "Lint passes");
-        await stepPanel(page)
-            .getByRole("radio", { name: "Run a command" })
-            .click();
-        const cmd = stepPanel(page).getByRole("textbox", { name: "Command" });
-        await cmd.fill("npm run lint -- --quiet");
-        await cmd.blur();
-        await until(
-            async () =>
-                checkSteps(await F.bot(page, FX.coder))[0].check.command ===
-                "npm run lint -- --quiet",
-            "the step's command saved"
-        );
-        return;
-    }
-    await openCheck(page, "Lint passes");
-    const sel = page.locator('[data-testid="selected-check"]');
-    await sel
-        .getByRole("textbox", { name: "Name", exact: true })
-        .fill("Lint passes (flow)");
-    await sel
-        .getByRole("textbox", { name: "Command", exact: true })
-        .fill("npm run lint -- --quiet");
-    await saveChecks(page);
-    const s = checkSteps(await F.bot(page, FX.coder))[0];
-    expect(s.name).toBe("Lint passes (flow)");
-    expect(s.check.command).toBe("npm run lint -- --quiet");
+    // DASH-350: a check's name and what it runs are the library's
+    // (Settings › Workflow checks, CK7); here, Run a command.
+    await openCheckStep(page, "Lint passes");
+    await stepPanel(page).getByRole("radio", { name: "Run a command" }).click();
+    const cmd = stepPanel(page).getByRole("textbox", { name: "Command" });
+    await cmd.fill("npm run lint -- --quiet");
+    await cmd.blur();
+    await until(
+        async () =>
+            checkSteps(await F.bot(page, FX.coder))[0].check.command ===
+            "npm run lint -- --quiet",
+        "the step's command saved"
+    );
 });
 
-test("C3 Check step: change what happens when it fails", async ({
+test("C3 A check: change what happens when it fails", async ({
     app: { page },
 }) => {
     await F.openWorkflow(page);
-    if (LIB()) {
-        // DASH-350: the step panel's If it fails › Stop the job.
-        await openCheckStep(page, "Lint passes");
-        await stepPanel(page)
-            .getByRole("radio", { name: "Stop the job" })
-            .click();
-        await until(
-            async () =>
-                checkSteps(await F.bot(page, FX.coder))[0].onFail === "stop",
-            "saved: the job stops"
-        );
-    } else {
-        await openCheck(page, "Lint passes");
-        await checksModal(page)
-            .getByRole("radio", { name: "The job fails" })
-            .check();
-        await saveChecks(page);
-        expect(
-            (await F.bot(page, FX.coder)).checks.onFail,
-            "saved: the job fails"
-        ).toBe("stop");
-    }
+    await openCheckStep(page, "Lint passes");
+    await stepPanel(page).getByRole("radio", { name: "Stop the job" }).click();
+    await until(
+        async () =>
+            checkSteps(await F.bot(page, FX.coder))[0].onFail === "stop",
+        "saved: the job stops"
+    );
     await reopen(page);
-    const t = (
-        await page.locator('[data-testid="workflow-step"]').allInnerTexts()
-    ).find((x) => x.includes("Lint passes"));
-    expect(t, "the row shows ✕ stop").toMatch(/✕ stop/);
+    await openBot(page, "Coder");
+    await expect(checkRow(page, "Lint passes")).toContainText("✕ stop");
 });
 
-test("C3b Check step: Send back to another bot (DASH-337)", async ({
+test("C3b A check: Send back to another bot (DASH-337)", async ({
     app: { page },
 }) => {
     F.core.need("new-step-panel", "a check's Send back to (DASH-337)");
     await F.openWorkflow(page);
     // The fixture's Review approved already sends back to Coder.
-    const t = (
-        await page.locator('[data-testid="workflow-step"]').allInnerTexts()
-    ).find((x) => x.includes("Review approved"));
-    expect(t, "the row sends back to Coder").toMatch(/\u21ba Coder/);
+    await openBot(page, "Reviewer");
+    await expect(checkRow(page, "Review approved")).toContainText("↺ Coder");
     // Lint passes: send its failures back to Planner instead of Coder.
-    if (LIB()) {
-        // DASH-350: on the check step's panel (If it fails › Send back › To).
-        await openCheckStep(page, "Lint passes");
-        await stepPanel(page)
-            .getByRole("combobox", { name: "Send back to" })
-            .selectOption({ label: "Planner" });
-        await until(
-            async () =>
-                checkSteps(await F.bot(page, FX.coder)).find(
-                    (x) => x.name === "Lint passes"
-                ).backTo === FX.planner,
-            "saved: back to Planner"
-        );
-    } else {
-        await openCheck(page, "Lint passes");
-        await checksModal(page)
-            .getByLabel("Send back to")
-            .selectOption({ label: "Planner" });
-        await saveChecks(page);
-    }
-    const lint = (await F.bot(page, FX.coder)).checks.steps.find(
-        (x) => x.name === "Lint passes"
+    await openCheckStep(page, "Lint passes");
+    await stepPanel(page)
+        .getByRole("combobox", { name: "Send back to" })
+        .selectOption({ label: "Planner" });
+    await until(
+        async () =>
+            checkSteps(await F.bot(page, FX.coder)).find(
+                (x) => x.name === "Lint passes"
+            ).backTo === FX.planner,
+        "saved: back to Planner"
     );
-    expect(lint.backTo, "saved: back to Planner").toBe(FX.planner);
     await reopen(page);
-    const t2 = (
-        await page.locator('[data-testid="workflow-step"]').allInnerTexts()
-    ).find((x) => x.includes("Lint passes"));
-    expect(t2, "the row sends back to Planner").toMatch(/\u21ba Planner/);
+    await openBot(page, "Coder");
+    await expect(checkRow(page, "Lint passes")).toContainText("↺ Planner");
 });
 
 // ---- A check's Send back, end to end (DASH-337, CHK-006) -----------------------------
@@ -853,19 +786,24 @@ test("SBK2 Send back stops after 3: then the failure stays a failure", async ({
     expect(writes.length, "Writer ran once, then 3 sends back").toBe(4);
 });
 
-test("C4 Click a stop step: it opens and can be renamed", async ({
+test("C4 Click a stop in its bot's panel: it opens and can be renamed", async ({
     app: { page },
 }) => {
     await F.openWorkflow(page);
-    await openCheck(page, "You approve the plan");
-    await page
-        .locator('[data-testid="selected-check"]')
-        .getByRole("textbox", { name: "Name", exact: true })
-        .fill("You approve the plan (flow)");
-    await saveChecks(page);
-    expect(checkSteps(await F.bot(page, FX.planner))[0].name).toBe(
-        "You approve the plan (flow)"
+    await F.openBotCheck(page, "Planner", "You approve the plan");
+    const name = stopPanel(page).getByRole("textbox", { name: "Name" });
+    await name.fill("You approve the plan (flow)");
+    await name.press("Enter");
+    await until(
+        async () =>
+            checkSteps(await F.bot(page, FX.planner))[0].name ===
+            "You approve the plan (flow)",
+        "the stop's new name saved"
     );
+    await details(page)
+        .getByRole("button", { name: "Back to Planner" })
+        .click();
+    await expect(checkRows(page)).toContainText("You approve the plan (flow)");
 });
 
 // ---- D. Steps: move and remove ---------------------------------------------------------
@@ -901,7 +839,7 @@ test("D3 Bot window ⋯ → Remove step shows Removed step N with Undo", async (
     await F.openWorkflow(page);
     await botWindow(page, "Coder");
     await botMenu(page, "Remove step");
-    await expect(page.getByText(/Removed step 5: Coder/)).toBeVisible();
+    await expect(page.getByText(/Removed step 3: Coder/)).toBeVisible();
     await expect(
         page.getByRole("button", { name: "Undo", exact: true })
     ).toBeVisible();
@@ -956,7 +894,7 @@ test("D3p Step panel → Remove step shows Removed step N with Undo", async ({
     await page
         .getByRole("button", { name: "Remove step", exact: true })
         .click();
-    await expect(page.getByText(/Removed step 5: Coder/)).toBeVisible();
+    await expect(page.getByText(/Removed step 3: Coder/)).toBeVisible();
     await expect(
         page.getByRole("button", { name: "Undo", exact: true })
     ).toBeVisible();
@@ -987,50 +925,173 @@ test("D4 Undo puts the step back exactly", async ({ app: { page } }) => {
     );
     expect(await rows(page)).toEqual([
         "Triage",
-        "Ticket has a size and a label",
         "Planner",
-        "You approve the plan",
         "Coder",
-        "Lint passes",
         "Reviewer",
-        "Review approved",
-        "You approve opening the PR",
     ]);
 });
 
-test("D5 Remove a check step", async ({ app: { page } }) => {
+test("D5 Remove a check, then Undo", async ({ app: { page } }) => {
     await F.openWorkflow(page);
-    if (LIB()) {
-        // DASH-350: the step panel's Remove step, with Undo.
-        await openCheckStep(page, "Ticket has a size and a label");
-        await page
-            .locator("aside")
-            .getByRole("button", { name: "Remove step" })
-            .click();
-        await until(
-            async () => !(await F.bot(page, FX.triage)).checks,
-            "Triage's check removed"
-        );
-        await expect(page.getByText(/Removed step 2/)).toBeVisible();
-        return;
-    }
-    await openCheck(page, "Ticket has a size and a label");
-    await checksModal(page)
-        .getByRole("button", { name: "Remove this check" })
-        .click();
-    await saveChecks(page);
-    expect(checkSteps(await F.bot(page, FX.triage))).toEqual([]);
-    await expect(page.getByText(/Removed step 2/)).toBeVisible();
+    await openCheckStep(page, "Ticket has a size and a label");
+    await details(page).getByRole("button", { name: "Remove check" }).click();
+    await until(
+        async () => !(await F.bot(page, FX.triage)).checks,
+        "Triage's check removed"
+    );
+    await expect(page.getByText(/^Removed Triage's check/)).toBeVisible();
+    await expect(details(page)).toContainText("No checks yet");
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await until(
+        async () => checkSteps(await F.bot(page, FX.triage)).length === 1,
+        "Triage's check is back"
+    );
 });
 
-test("D6 Remove a stop step", async ({ app: { page } }) => {
+test("D6 Remove a stop", async ({ app: { page } }) => {
     await F.openWorkflow(page);
-    await openCheck(page, "You approve the plan");
-    await checksModal(page)
-        .getByRole("button", { name: "Remove this check" })
+    await F.openBotCheck(page, "Planner", "You approve the plan");
+    await details(page).getByRole("button", { name: "Remove stop" }).click();
+    await until(
+        async () => checkSteps(await F.bot(page, FX.planner)).length === 0,
+        "Planner's stop removed"
+    );
+    await expect(await row(page, "Planner")).not.toContainText("Your OK");
+});
+
+// ---- A bot's step panel: its limits and its checks (mark 99) -------------------
+const names = async (page, id) =>
+    checkSteps(await F.bot(page, id)).map((s) => s.name);
+const savedOrder = (page, id, want) =>
+    until(
+        async () => (await names(page, id)).join() === want.join(),
+        `saved in the order ${want.join(", ")}`
+    );
+
+test("BP1 The line is its bots: each says its checks and Your OK; only bots are numbered", async ({
+    app: { page },
+}) => {
+    await F.openWorkflow(page);
+    expect(await rows(page)).toEqual([
+        "Triage",
+        "Planner",
+        "Coder",
+        "Reviewer",
+    ]);
+    await expect(await row(page, "Triage")).toContainText("1 check");
+    await expect(await row(page, "Planner")).toContainText("Your OK");
+    const rev = await row(page, "Reviewer");
+    await expect(rev).toContainText("Your OK");
+    await expect(rev).toContainText("1 check");
+    await openBot(page, "Reviewer");
+    await expect(details(page)).toContainText(/step 4/i);
+    await F.openStepBot(page, await row(page, "Coder"));
+    await expect(win(page)).toContainText(/step 3 of/i);
+});
+
+test("BP2 Number of tries and Max turns per try save; Use Dash default goes back", async ({
+    app: { page },
+}) => {
+    await F.openWorkflow(page);
+    await openBot(page, "Coder");
+    const was = (await F.bot(page, FX.coder)).checks.maxTries || 3;
+    const d = details(page);
+    await d.getByRole("button", { name: "More tries" }).click();
+    await until(
+        async () => (await F.bot(page, FX.coder)).checks.maxTries === was + 1,
+        "one more try saved"
+    );
+    await expect(d).toContainText("Dash default");
+    await d.getByRole("button", { name: "More turns" }).click();
+    await until(
+        async () =>
+            Number(((await F.bot(page, FX.coder)).runLimits || {}).steps) > 0,
+        "its own max turns saved"
+    );
+    await d.getByRole("button", { name: /^Use Dash default/ }).click();
+    await until(
+        async () => !((await F.bot(page, FX.coder)).runLimits || {}).steps,
+        "back to Dash's default"
+    );
+});
+
+test("BP3 Order a bot's checks with the arrows and by dragging", async ({
+    app: { page },
+}) => {
+    await F.openWorkflow(page);
+    await openBot(page, "Reviewer");
+    const [a, b] = await names(page, FX.reviewer);
+    await details(page)
+        .getByRole("button", { name: `Move ${b} up`, exact: true })
         .click();
-    await saveChecks(page);
-    expect(checkSteps(await F.bot(page, FX.planner))).toEqual([]);
+    await savedOrder(page, FX.reviewer, [b, a]);
+    await checkRows(page).nth(1).dragTo(checkRows(page).nth(0));
+    await savedOrder(page, FX.reviewer, [a, b]);
+    await reopen(page);
+    await openBot(page, "Reviewer");
+    await expect(checkRows(page).first()).toContainText(a);
+});
+
+test("BP4 Add a check and a stop from the bot's panel", async ({
+    app: { page },
+}) => {
+    await F.openWorkflow(page);
+    await openBot(page, "Triage");
+    const d = details(page);
+    await d.getByRole("button", { name: "Add a stop for my OK" }).click();
+    await until(
+        async () => (await names(page, FX.triage)).length === 2,
+        "Triage gets a stop"
+    );
+    await expect(d).toContainText("Triage · stop for my OK");
+    await d.getByRole("button", { name: "Back to Triage" }).click();
+    await d.getByRole("button", { name: "Add a check" }).click();
+    await stepPanel(page)
+        .getByRole("button", { name: "The PR's CI passed", exact: true })
+        .click();
+    await until(
+        async () => (await names(page, FX.triage)).length === 3,
+        "Triage gets a check"
+    );
+    await expect(d).toContainText("Triage · check 2 of 2");
+});
+
+test("BP5 A long workflow keeps its rows' height; at 10 checks no more can be added", async ({
+    app: { page },
+}) => {
+    const coder = await F.bot(page, FX.coder);
+    const lint = checkSteps(coder)[0];
+    await F.api(page, "bots.save", {
+        id: FX.coder,
+        checks: {
+            ...coder.checks,
+            steps: Array.from({ length: 10 }, (_, i) => ({
+                ...lint,
+                id: `step_long${i}`,
+                name: `Check number ${i + 1}`,
+            })),
+        },
+    });
+    await F.reload(page);
+    await F.openWorkflow(page);
+    await expect(await row(page, "Coder")).toContainText("10 checks");
+    await openBot(page, "Coder");
+    await expect(checkRows(page)).toHaveCount(10);
+    const heights = (l) =>
+        l.evaluateAll((els) =>
+            els.map((e) => Math.round(e.getBoundingClientRect().height))
+        );
+    for (const h of await heights(checkRows(page)))
+        expect(h, "a check's row keeps its height").toBeGreaterThan(36);
+    for (const h of await heights(
+        page.locator('[data-testid="workflow-step"]')
+    ))
+        expect(h, "a bot's row keeps its height").toBeGreaterThan(40);
+    const d = details(page);
+    await expect(d.getByRole("button", { name: "Add a check" })).toBeDisabled();
+    await expect(
+        d.getByRole("button", { name: "Add a stop for my OK" })
+    ).toBeDisabled();
 });
 
 test("D7 Bot window ⋯ → Remove from team", async ({ app: { page } }) => {
@@ -2112,11 +2173,10 @@ async function shot(page, name) {
 
 test("DEC1 picture: a check row's ↺ mark", async ({ app: { page } }) => {
     await F.openWorkflow(page);
+    await openBot(page, "Coder");
     await mark(
         page,
-        page
-            .locator('[data-testid="workflow-step"]')
-            .filter({ hasText: "Lint passes" }),
+        checkRow(page, "Lint passes"),
         "Lint passes: where its ↺ sits"
     );
     await shot(page, "1-check-row-mark");
