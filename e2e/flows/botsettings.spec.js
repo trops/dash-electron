@@ -224,12 +224,12 @@ test("BS6 Strict", async ({ app: { page } }) => {
 });
 
 // The fixture has two GitHub accounts, trops and trops-reviewer.
-test("BS28 One provider of each type", async ({
+test("BS28 One connection of each type", async ({
     app: { page, electronApp },
 }) => {
     F.core.need(
         "one-provider-per-type",
-        "a second provider of a type can't be ticked (DASH-353)"
+        "a second connection of a type can't be ticked (DASH-353)"
     );
     const {
         plainKeychainIfMissing,

@@ -1183,7 +1183,7 @@ test("SM-C6 + Connect a <service> account opens its setup on the page", async ({
 }) => {
     const setup = await openConnect(app);
     await expect(
-        setup.getByRole("textbox", { name: "Provider Name" })
+        setup.getByRole("textbox", { name: /^(Connection|Provider) Name$/ })
     ).toBeVisible();
     await expect(
         setup.getByText("Personal Access Token").first()
@@ -1193,7 +1193,7 @@ test("SM-C6 + Connect a <service> account opens its setup on the page", async ({
 test("SM-C7 Connect: Configure, Next goes to Test & Tools", async ({ app }) => {
     const setup = await openConnect(app);
     await setup
-        .getByRole("textbox", { name: "Provider Name" })
+        .getByRole("textbox", { name: /^(Connection|Provider) Name$/ })
         .fill("trops-flow");
     await setup.getByRole("button", { name: "Next", exact: true }).click();
     await expect(
@@ -1214,7 +1214,7 @@ test("SM-C9 + SM-C10 Connect: Fetch Tools, Save MCP Server", async ({
     const { page } = app;
     const setup = await openConnect(app);
     await setup
-        .getByRole("textbox", { name: "Provider Name" })
+        .getByRole("textbox", { name: /^(Connection|Provider) Name$/ })
         .fill("trops-flow");
     await setup.getByRole("button", { name: "Next", exact: true }).click();
     await setup.getByRole("button", { name: "Fetch Tools" }).click();
@@ -1270,7 +1270,7 @@ test("SM-C12 Connect from a Required row clears Required", async ({ app }) => {
         .click();
     const setup = conn(page).locator('[data-testid="connect-account"]');
     await setup
-        .getByRole("textbox", { name: "Provider Name" })
+        .getByRole("textbox", { name: /^(Connection|Provider) Name$/ })
         .fill("slack-flow");
     await setup
         .getByLabel("Bot Token (xoxb-)")

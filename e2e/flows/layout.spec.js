@@ -449,7 +449,7 @@ test("SM-E5 Add tab › Show", async ({ app: { page } }) => {
     expect(builtIn).toBeLessThanOrEqual(all);
 });
 
-test("SM-E6 Add tab › Packages, Providers, Events, Handlers", async ({
+test("SM-E6 Add tab › Packages, Connections, Events, Handlers", async ({
     app: { page },
 }) => {
     F.core.need(BOARD, "the Add tab's four filters (DASH-331)");
@@ -459,11 +459,15 @@ test("SM-E6 Add tab › Packages, Providers, Events, Handlers", async ({
     for (const [menu, option] of [
         ["Events", "Has Events"],
         ["Handlers", "Has Handlers"],
-        ["Providers", "No Providers"],
     ]) {
         await pickSize(page, menu, option);
         narrowed.push(await countOf(page));
     }
+    // "Providers" before dash-core #1171.
+    await page
+        .getByRole("combobox", { name: /^(Connections|Providers)$/ })
+        .selectOption("none");
+    narrowed.push(await countOf(page));
     expect(narrowed.every((n) => n <= all)).toBe(true);
     expect(
         narrowed[narrowed.length - 1],

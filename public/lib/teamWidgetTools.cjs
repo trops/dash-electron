@@ -866,7 +866,11 @@ function createTeamWidgetTools(deps) {
         if (!draft.compile.ok || draft.problems.length) {
             return {
                 success: false,
-                error: `${key} didn't pass its checks — fix them and build it again.`,
+                error: `${key} didn't pass its checks — fix them and build it again.${
+                    draft.problems.length
+                        ? ` What's wrong: ${draft.problems.join("; ")}`
+                        : ""
+                }`,
             };
         }
         if (!draft.review || draft.review.verdict !== "PASSED") {
