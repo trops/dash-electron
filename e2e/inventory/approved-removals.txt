@@ -402,3 +402,38 @@ workflow* :: input:checkbox · Run step N: Review approved :: DASH-337
 workflow* :: input:checkbox · Run step N: Ticket has a size and a label :: DASH-337
 workflow* :: input:checkbox · Run step N: You approve opening the PR :: DASH-337
 workflow* :: input:checkbox · Run step N: You approve the plan :: DASH-337
+
+# dash-core #1170 (John 2026-12-24, before and after picture: "the one on the
+# right is the preferred"): a check already on a bot opens on its own page,
+# without the list to swap it for another. Instead: Remove check, then
+# + Add a check, where every check is still picked.
+workflow/check-step :: button · Changed source has tests :: DASH-350
+workflow/check-step :: button · Each commit is scoped :: DASH-350
+workflow/check-step :: button · Github issue exists :: DASH-350
+workflow/check-step :: button · It accounted for work finished since the ticket was filed :: DASH-350
+workflow/check-step :: button · It checked the work isn't already done :: DASH-350
+workflow/check-step :: button · Jira ticket exists :: DASH-350
+workflow/check-step :: button · Lint passes :: DASH-350
+workflow/check-step :: button · Lockfile change is explained :: DASH-350
+workflow/check-step :: button · New check :: DASH-350
+workflow/check-step :: button · New tests are run :: DASH-350
+workflow/check-step :: button · No added line matches a pattern :: DASH-350
+workflow/check-step :: button · No file grows too big :: DASH-350
+workflow/check-step :: button · Node tests pass :: DASH-350
+workflow/check-step :: button · Nothing is left for the user to decide :: DASH-350
+workflow/check-step :: button · Only the planned files changed :: DASH-350
+workflow/check-step :: button · Plan has sections :: DASH-350
+workflow/check-step :: button · Review approved :: DASH-350
+workflow/check-step :: button · The PR has the latest base :: DASH-350
+workflow/check-step :: button · The PR's CI passed :: DASH-350
+workflow/check-step :: button · The handoff has these keys :: DASH-350
+workflow/check-step :: button · The test script is real :: DASH-350
+workflow/check-step :: button · The workspace is on its branch :: DASH-350
+workflow/check-step :: button · These files didn't change :: DASH-350
+workflow/check-step :: button · Ticket has a size and a label :: DASH-350
+workflow/check-step :: button · Validate doesn't rewrite files :: DASH-350
+workflow/check-step :: button · Work is committed :: DASH-350
+workflow/check-step :: input:search · Find a check :: DASH-350
+workflow/check-step :: radio · A bot's verdict :: DASH-350
+workflow/check-step :: radio · Pick a check :: DASH-350
+workflow/check-step :: radio · Run a command :: DASH-350

@@ -666,3 +666,42 @@ BotsAndTeamsDashTeam :: - MISSING in app: "DL success Dash Lead Lead" (story at 
 BotsAndTeamsDashTeam :: - EXTRA in app (not in the story): "success Dash Lead Lead" at 318,220 :: dash-core #1167
 LeadWindow :: - MOVED: "Add duties, preferences or tone. The built-in instructions always apply." story 319,350 1062×178 → app 317,550 1056×178 :: dash-core #1167
 LeadWindow :: - MOVED: "Built-in instructions" story 319,540 130×28 → app 317,744 132×28 :: dash-core #1167
+# dash-core #1170 (John 2026-12-24, "yes keep the look"): softer text, more
+# room beside a list's rows, and the command editor in place of the one-line
+# field. A new check's sample script is shorter than the board's, and the
+# checks list is scrolled 14px further to its open check.
+DashboardSettingsConnections :: - STYLE: "i": text rgb(154, 161, 178) → rgb(201, 206, 219) :: dash-core #1170
+ConnectionsLlmConnector :: - STYLE: "i": text rgb(154, 161, 178) → rgb(201, 206, 219) :: dash-core #1170
+ConnectionsLlmOnApiKey :: - STYLE: "i": text rgb(154, 161, 178) → rgb(201, 206, 219) :: dash-core #1170
+SetupReady :: - MOVED: "Queue jobs" story 742,176 63×20 → app 757,179 65×20 :: dash-core #1170
+SetupReady :: - STYLE: "07:00": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7); background rgb(27, 32, 51) → rgb(20, 24, 36) :: dash-core #1170
+SetupJustDownloaded :: - MOVED: "Queue jobs" story 742,262 63×20 → app 757,265 65×20 :: dash-core #1170
+SetupJustDownloaded :: - STYLE: "07:00": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.7); background rgb(27, 32, 51) → rgb(20, 24, 36) :: dash-core #1170
+WorkflowCantTakeWork :: - MOVED: "Queue jobs" story 742,262 63×20 → app 757,265 65×20 :: dash-core #1170
+EmptyWorkflow :: - MOVED: "Queue jobs" story 742,176 63×20 → app 757,179 65×20 :: dash-core #1170
+SettingsWorkflowCheckPackage :: - MOVED: "Plan has sections Script" story 281,569 251×48 → app 281,583 250×48 :: dash-core #1170
+SettingsWorkflowCheckPackage :: - MOVED: "Plan has sections" story 327,575 107×20 → app 327,589 108×20 :: dash-core #1170
+SettingsWorkflowCheckPackage :: - MOVED: "Node tests pass Command" story 281,618 251×48 → app 281,632 250×48 :: dash-core #1170
+SettingsWorkflowCheckPackage :: - MOVED: "Node tests pass" story 327,624 99×20 → app 327,638 100×20 :: dash-core #1170
+SettingsWorkflowCheckPackage :: - MOVED: "Jira ticket exists Jira" story 281,667 251×48 → app 281,681 250×48 :: dash-core #1170
+SettingsWorkflowCheckPackage :: - MOVED: "Jira ticket exists" story 327,673 98×20 → app 327,687 100×20 :: dash-core #1170
+SettingsWorkflowCheckPackage :: - MOVED: "Github issue exists GitHub" story 281,716 251×48 → app 281,730 250×48 :: dash-core #1170
+SettingsWorkflowCheckPackage :: - MOVED: "Github issue exists" story 327,722 116×20 → app 327,736 117×20 :: dash-core #1170
+SettingsWorkflowCheckPackage :: - MOVED: "The handoff has these keys Built in" story 281,765 251×48 → app 281,779 250×48 :: dash-core #1170
+SettingsWorkflowCheckPackage :: - MOVED: "The handoff has these keys" story 327,771 170×20 → app 327,785 172×20 :: dash-core #1170
+SettingsWorkflowCheckPackage :: - EXTRA in app (not in the story): "No file grows too big" at 327,208 :: dash-core #1170
+CreateCheckCommand :: - STYLE: "npm test": font-size 13px → 12px; radius 8px → 0px :: dash-core #1170
+WorkflowNewCheck :: - STYLE: "Add a check": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: dash-core #1170
+WorkflowNewCheckLanded :: - MOVED: "Settings" story 738,509 614×20 → app 738,429 614×20 :: dash-core #1170
+WorkflowNewCheckLanded :: - STYLE: "Settings": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: dash-core #1170
+WorkflowNewCheckLanded :: - MOVED: "docs/**, *.md" story 993,546 345×36 → app 993,466 345×36 :: dash-core #1170
+WorkflowNewCheckLanded :: - MOVED: "If it fails" story 755,612 580×20 → app 755,532 580×20 :: dash-core #1170
+WorkflowNewCheckLanded :: - MOVED: "Send back" story 759,647 86×26 → app 759,567 87×26 :: dash-core #1170
+WorkflowNewCheckLanded :: - MOVED: "Ask me" story 847,647 69×26 → app 847,567 69×26 :: dash-core #1170
+WorkflowNewCheckLanded :: - MOVED: "Keep going" story 918,647 89×26 → app 918,567 91×26 :: dash-core #1170
+WorkflowNewCheckLanded :: - MOVED: "Stop the job" story 1009,647 93×26 → app 1011,567 95×26 :: dash-core #1170
+WorkflowNewCheckLanded :: - MOVED: "Planner" story 755,709 580×36 → app 755,629 580×36 :: dash-core #1170
+Jobs :: - RESIZED: "see what it was told" story 1028,348 144×16 → app 1023,349 114×16 :: dash-core #1170
+Jobs :: - RESIZED: "The plan is ready: format the absolute value, then put the sign back; add tests " story 567,540 764×46 → app 555,539 793×46 :: dash-core #1170
+Jobs :: - RESIZED: "success Plan has steps and tests passed" story 567,621 764×16 → app 555,624 793×18 :: dash-core #1170
+JobsCheckFailed :: - RESIZED: "see what it was told" story 999,384 144×16 → app 994,385 114×16 :: dash-core #1170
