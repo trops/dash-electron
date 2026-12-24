@@ -702,6 +702,8 @@ WorkflowNewCheckLanded :: - MOVED: "Keep going" story 918,647 89×26 → app 918
 WorkflowNewCheckLanded :: - MOVED: "Stop the job" story 1009,647 93×26 → app 1011,567 95×26 :: dash-core #1170
 WorkflowNewCheckLanded :: - MOVED: "Planner" story 755,709 580×36 → app 755,629 580×36 :: dash-core #1170
 Jobs :: - RESIZED: "see what it was told" story 1028,348 144×16 → app 1023,349 114×16 :: dash-core #1170
+Jobs :: - RESIZED: "see what it was told" story 1028,348 144×16 → app 1035,349 114×16 :: HOME-LOOK, dash-react 1.0.146
 Jobs :: - RESIZED: "The plan is ready: format the absolute value, then put the sign back; add tests " story 567,540 764×46 → app 555,539 793×46 :: dash-core #1170
 Jobs :: - RESIZED: "success Plan has steps and tests passed" story 567,621 764×16 → app 555,624 793×18 :: dash-core #1170
 JobsCheckFailed :: - RESIZED: "see what it was told" story 999,384 144×16 → app 994,385 114×16 :: dash-core #1170
+JobsCheckFailed :: - RESIZED: "see what it was told" story 999,384 144×16 → app 1006,385 114×16 :: HOME-LOOK, dash-react 1.0.146
