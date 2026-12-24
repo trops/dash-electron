@@ -352,7 +352,7 @@ test("SM-W4 Build a widget › Make with AI: the Dash Lead opens, not sent", asy
 });
 
 // ---- the list --------------------------------------------------------------------------
-test("SM-W5 One list of every widget, A to Z, with package, providers and where it's used", async ({
+test("SM-W5 One list of every widget, A to Z, with package, connections and where it's used", async ({
     app: { page },
 }) => {
     await openWidgets(page);
@@ -398,7 +398,7 @@ test("SM-W6 Search widgets narrows the list: N of M widgets", async ({
     await expect(count(page)).toHaveText(`${shown} of ${total} widgets`);
 });
 
-test("SM-W7 Filters: Show, Packages, Providers, Events, Handlers narrow the list", async ({
+test("SM-W7 Filters: Show, Packages, Connections, Events, Handlers narrow the list", async ({
     app: { page },
 }) => {
     await openWidgets(page);
@@ -431,7 +431,7 @@ test("SM-W7 Filters: Show, Packages, Providers, Events, Handlers narrow the list
     await expect(count(page)).toHaveText(`2 of ${total} widgets`);
     await clear();
 
-    await set("Providers", "slack");
+    await set(/^(Connections|Providers)$/, "slack");
     await expect(rows(page)).toHaveCount(1);
     await expect(row(page, /^Channel ?digest/i)).toHaveCount(1);
     await clear();
@@ -613,7 +613,7 @@ test("SM-W13.1 Preview runs by itself; Stop, Reload", async ({
     await expect(frame).toBeVisible({ timeout: 60000 });
 });
 
-test("SM-W13.2 Preview › Set up opens that provider's setup", async ({
+test("SM-W13.2 Preview › Set up opens that connection's setup", async ({
     app: { page },
 }) => {
     await openWidgets(page);
@@ -622,7 +622,9 @@ test("SM-W13.2 Preview › Set up opens that provider's setup", async ({
     const prev = widgetPage(page).locator(
         '[data-testid="widget-preview-section"]'
     );
-    await expect(prev).toContainText("Needs a slack provider");
+    await expect(prev).toContainText(
+        /Needs a (connection to slack|slack provider)/i
+    );
     await prev.getByRole("button", { name: "Set up", exact: true }).click();
     await settingsPage(page, PROVIDERS);
 });
@@ -643,7 +645,9 @@ test("SM-W13.3 Preview › Start preview starts its server (a stand-in)", async 
         '[data-testid="widget-preview-section"]'
     );
     // Two GitHub accounts in the fixture: pick one when asked.
-    const choose = prev.getByRole("combobox", { name: /github provider/i });
+    const choose = prev.getByRole("combobox", {
+        name: /connection to github|github (connection|provider)/i,
+    });
     if (await choose.isVisible().catch(() => false))
         await choose.selectOption("trops");
     await expect(prev.locator('[data-testid="preview-status"]')).toContainText(
@@ -852,7 +856,7 @@ test("SM-W21.1 Package › Widgets in it › Open: that widget's page", async ({
     await expect(widgetPage(page).locator("h1")).toHaveText(/Ticket ?detail/i);
 });
 
-test("SM-W21.2 Package › Needs providers › Set up: that provider's setup", async ({
+test("SM-W21.2 Package › Needs connections › Set up: that connection's setup", async ({
     app: { page },
 }) => {
     await openWidgets(page);
@@ -863,7 +867,7 @@ test("SM-W21.2 Package › Needs providers › Set up: that provider's setup", a
     await settingsPage(page, PROVIDERS);
 });
 
-test("SM-W21.3 Package › Needs providers › Open: that provider's page", async ({
+test("SM-W21.3 Package › Needs connections › Open: that connection's page", async ({
     app: { page, electronApp },
 }) => {
     await plainKeychainIfMissing(electronApp);

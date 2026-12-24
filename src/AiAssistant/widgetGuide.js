@@ -34,11 +34,11 @@ export const CORE_COMPONENTS = [
     "AlertBanner",
 ];
 
-export const GUIDE_RULES = `DASH WIDGET GUIDE — build_widget checks every rule below and names what to fix.
+export const GUIDE_RULES = `DASH WIDGET GUIDE — build_widget checks every rule below.
 
 FILES
 - widgets/<Name>.js: the component (export default function <Name>(props)).
-- widgets/<Name>.dash.js: import <Name> from "./<Name>"; export default { component: <Name>, canHaveChildren: false, workspace: "ai-built", type: "widget", userConfig: { key: { type: "text"|"number"|"select"|"url"|"email"|"secret", defaultValue, displayName, instructions, required } }, providers: [{ type: "<provider>", providerClass: "mcp", required: true }] }.
+- widgets/<Name>.dash.js: import <Name> from "./<Name>"; export default { component: <Name>, canHaveChildren: false, workspace: "ai-built", type: "widget", userConfig: { key: { type: "text"|"number"|"select"|"url"|"email"|"secret", defaultValue, displayName, instructions, required } }, providers: [{ type: "<provider>", providerClass: "mcp"|"credential" (API key), required: true }] }.
 - Every value the user could change (a query, a channel, a path, a URL, a label) is a userConfig setting, read from props — never written into the code. When changing a widget, keep its settings and events as they are.
 
 UI — @trops/dash-react only
@@ -48,12 +48,11 @@ UI — @trops/dash-react only
 - Lists: ListRow inside DataList, or Menu + MenuItem — not hand-built rows. Status: StatusBadge (state + label); categories: Tag (text).
 - States: Skeleton.Text while loading, AlertBanner (variant="error") on an error, EmptyState when there's nothing.
 - Only the props listed below exist. An unknown prop is silently ignored (an empty chip, a blank title), so build_widget rejects it.
-
 - Less is more: label + control, no hint repeating the screen; chosen items first; "Show N more", never an inner scroll box; options, not free text.
 
 DATA
 - MCP: const { callTool, isConnected, tools } = useMcpProvider("<type>") from @trops/dash-core; wait for isConnected and tools.length, then callTool("<tool>", args) with the tool names and inputs below. Results are external: check their shape.
-- Never fetch a provider's API with keys — its connection does that.
+- Never fetch an API with keys, or name a connection in code: the user picks the "connection".
 - Events: const { publishEvent } = useWidgetEvents(); publishEvent("thingSelected", data). Widgets never start bots.
 - The widget's own data: api.loadState(default) / api.saveState(value).`;
 

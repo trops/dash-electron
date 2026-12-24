@@ -367,7 +367,7 @@ const provSave = (page) =>
         .locator('[data-testid="provider-save-bar"]')
         .getByRole("button", { name: /^(Save|Create)$/ });
 
-test("SM-P2 Open a provider, then back to the list", async ({ app }) => {
+test("SM-P2 Open a connection, then back to the list", async ({ app }) => {
     const { page } = app;
     await providersPage(app);
     await openProvider(page, "trops");
@@ -440,7 +440,7 @@ test("SM-P10 Finish setting it up: its key, Save", async ({ app }) => {
     ).toBeHidden({ timeout: 15000 });
 });
 
-test("SM-P3 New provider › Credential: name, a field, Create", async ({
+test("SM-P3 New connection › Credential: name, a field, Create", async ({
     app,
 }) => {
     const { page } = app;
@@ -455,8 +455,12 @@ test("SM-P3 New provider › Credential: name, a field, Create", async ({
         await page.locator('[data-testid="new-provider-credential"]').click();
     }
     const form = page.locator('[data-testid="new-provider"]');
-    await form.getByRole("textbox", { name: "Provider name" }).fill("Flow key");
-    await form.getByRole("textbox", { name: "Provider type" }).fill("openai");
+    await form
+        .getByRole("textbox", { name: /^(Connection|Provider) name$/ })
+        .fill("Flow key");
+    await form
+        .getByRole("textbox", { name: /^(Connection|Provider) type$/ })
+        .fill("openai");
     const field = form.getByRole("textbox", { name: "Field name" }).first();
     if (!(await field.isVisible().catch(() => false)))
         await form.getByRole("button", { name: "Add field" }).click();
@@ -471,7 +475,7 @@ test("SM-P3 New provider › Credential: name, a field, Create", async ({
     await until(async () => {
         const p = await providerNamed(page, "Flow key");
         return !!p && (p.credentials || {}).apiKey === "fixture-flow-key";
-    }, "the new provider saved");
+    }, "the new connection saved");
 });
 
 const connections = (page) => page.locator('[data-testid="connections-page"]');
@@ -625,12 +629,12 @@ test("SM-P25 Connections: a public server names its maker and links to it", asyn
     expect(await providerNamed(page, "Zebra Notes")).not.toBeNull();
 });
 
-test("S15 Providers: Delete provider", async ({ app }) => {
+test("S15 Connections: Delete connection", async ({ app }) => {
     const { page } = app;
     await providersPage(app);
     await openProvider(page, "trops-reviewer");
     await provDetail(page)
-        .getByRole("button", { name: "Delete provider" })
+        .getByRole("button", { name: /^Delete (connection|provider)$/ })
         .click();
     await page
         .getByRole("dialog")
@@ -651,7 +655,7 @@ test("SM-P8 Rename in place, Save", async ({ app }) => {
         .getByRole("button", { name: "Rename trops-reviewer" })
         .click();
     await provDetail(page)
-        .getByRole("textbox", { name: "Provider name" })
+        .getByRole("textbox", { name: /^(Connection|Provider) name$/ })
         .fill("trops-review");
     await provSave(page).click();
     // Something that uses it asks first.
@@ -674,7 +678,7 @@ test("SM-P18 Discard drops an unsaved change", async ({ app }) => {
         .getByRole("button", { name: "Rename trops-reviewer" })
         .click();
     await provDetail(page)
-        .getByRole("textbox", { name: "Provider name" })
+        .getByRole("textbox", { name: /^(Connection|Provider) name$/ })
         .fill("not saved");
     await page
         .locator('[data-testid="provider-save-bar"]')

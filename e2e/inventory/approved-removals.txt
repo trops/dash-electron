@@ -437,3 +437,13 @@ workflow/check-step :: input:search · Find a check :: DASH-350
 workflow/check-step :: radio · A bot's verdict :: DASH-350
 workflow/check-step :: radio · Pick a check :: DASH-350
 workflow/check-step :: radio · Run a command :: DASH-350
+
+# "Provider" became "connection" for what's set up in Settings > Connections
+# (John, 2026-12-24; dash-core #1171). Renamed, nothing gone: each control is
+# there under its new name.
+workflow/checks :: button · Ask a provider Look up a fact, like the ticket's status, and check it. Read-only :: dash-core #1171
+botsettings/Setup and teardown :: textarea · [ { "name": "…", "tool": "<provider> › <tool>", "args": { } } ] :: dash-core #1171
+commandbar :: button · Create New Provider :: dash-core #1171
+commandbar :: button · Settings › Providers :: dash-core #1171
+dashsettings/Team/add-bots :: select · Providers :: dash-core #1171
+settings/Widgets :: select · Providers :: dash-core #1171

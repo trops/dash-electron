@@ -931,6 +931,19 @@ describe("installDraft — only a draft the Checker passed", () => {
         assert.equal(calls.build.length, 0);
     });
 
+    it("a draft with problems is refused, naming each one", async () => {
+        const { tools, calls } = await built();
+        const draft = await tools.check({ name: "draft:HelloWidget" });
+        draft.problems.push("read_text_file needs path");
+        const res = await tools.installDraft({ name: "draft:HelloWidget" });
+        assert.equal(res.success, false);
+        assert.match(
+            res.error,
+            /didn't pass its checks.*What's wrong: read_text_file needs path/
+        );
+        assert.equal(calls.build.length, 0);
+    });
+
     it("a FAILED review → refused", async () => {
         const { tools, calls } = await built();
         await tools.reviewRun(PROMPT, verdict("FAILED"));

@@ -2091,6 +2091,8 @@ const STATES = [
         ...both(editorGrid, boardRecent),
         go: screen("layout/edit"),
         dataRegions: [EDITOR_WIDGET_DATA],
+        // The board's word before the rename (John, 2026-12-24).
+        aliases: [["All Providers", "All Connections"]],
         note: "Code Factory's grid as the board draws it (editorGrid: 2 × 2, Open tickets, Pull requests, Runs this week and an empty cell), then Edit layout.",
     },
     // ---- 3. Dashboard settings

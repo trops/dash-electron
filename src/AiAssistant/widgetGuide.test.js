@@ -37,6 +37,10 @@ describe("buildWidgetGuide", () => {
         expect(text).toMatch(/No hand-rolled typography/);
         expect(text).toMatch(/userConfig/);
         expect(text).toMatch(/useMcpProvider/);
+        // Both kinds of connection, in Dash's own words.
+        expect(text).toMatch(/providerClass: "mcp"\|"credential"/);
+        // The user picks the connection, so its name is never in the code.
+        expect(text).toMatch(/name a connection in code/);
     });
 
     test("lists the props of the components asked for, generated", () => {

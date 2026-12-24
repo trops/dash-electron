@@ -353,8 +353,8 @@ const FEATURES = {
         ),
     // dash-core DASH-353: a bot uses one provider of each type.
     "one-provider-per-type": () =>
-        coreFile("dist/electron/index.js").includes(
-            "a bot uses one provider of each type"
+        /a bot uses one (connection|provider) of each type/.test(
+            coreFile("dist/electron/index.js")
         ),
     // DASH-351: Settings › Connections in place of Providers & tools.
     "connect-window": () =>
