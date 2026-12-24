@@ -377,3 +377,28 @@ dashboard/add-gallery :: input:text · What should go here? :: dash-core #1165
 settings/* :: button · Providers & tools :: DASH-351
 settings/Providers & tools :: button · + New provider :: DASH-351
 settings/Providers & tools :: button · New provider :: DASH-351
+
+# DASH-337 mark 99 (John 2026-12-23, approved mockup "Yes, build it"): the
+# Workflow's line is its bots. Checks and stops moved into their bot's step
+# panel, without a number; a check's "Remove step" is now "Remove check".
+workflow* :: button · N Lint passes :: DASH-337
+workflow* :: button · N Review approved :: DASH-337
+workflow* :: button · N Ticket has a size and a label :: DASH-337
+workflow* :: button · N You approve opening the PR :: DASH-337
+workflow* :: button · N You approve the plan :: DASH-337
+workflow/check-step :: button · Remove step :: DASH-337
+botsettings/* :: button · N Lint passes :: DASH-337
+botsettings/* :: button · N Review approved :: DASH-337
+botsettings/* :: button · N Ticket has a size and a label :: DASH-337
+botsettings/* :: button · N You approve opening the PR :: DASH-337
+botsettings/* :: button · N You approve the plan :: DASH-337
+create/blank-bot :: button · N Lint passes :: DASH-337
+create/blank-bot :: button · N Review approved :: DASH-337
+create/blank-bot :: button · N Ticket has a size and a label :: DASH-337
+create/blank-bot :: button · N You approve opening the PR :: DASH-337
+create/blank-bot :: button · N You approve the plan :: DASH-337
+workflow* :: input:checkbox · Run step N: Lint passes :: DASH-337
+workflow* :: input:checkbox · Run step N: Review approved :: DASH-337
+workflow* :: input:checkbox · Run step N: Ticket has a size and a label :: DASH-337
+workflow* :: input:checkbox · Run step N: You approve opening the PR :: DASH-337
+workflow* :: input:checkbox · Run step N: You approve the plan :: DASH-337

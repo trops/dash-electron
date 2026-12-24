@@ -174,14 +174,9 @@ WorkflowHowItRuns :: - STYLE: "Setup · Ready": text rgb(230, 232, 239) → colo
 WorkflowHowItRuns :: - STYLE: "Dry run": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
 WorkflowHowItRuns :: - STYLE: "Weekdays at 09:00 · or when you ask": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 WorkflowHowItRuns :: - STYLE: "1 Triage": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowHowItRuns :: - STYLE: "2 Ticket has a size and a label": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowHowItRuns :: - STYLE: "3 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowHowItRuns :: - STYLE: "4 You approve the plan": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowHowItRuns :: - STYLE: "5 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowHowItRuns :: - STYLE: "6 Lint passes": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowHowItRuns :: - STYLE: "7 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowHowItRuns :: - STYLE: "8 Review approved": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowHowItRuns :: - STYLE: "9 You approve opening the PR": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "2 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "3 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowHowItRuns :: - STYLE: "4 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 WorkflowHowItRuns :: - STYLE: "Tell me how it went · show the result in the Open tickets widget": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 WorkflowHowItRuns :: - STYLE: "How it runs": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 WorkflowHowItRuns :: - STYLE: "Budget…": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
@@ -190,14 +185,9 @@ SetupReady :: - STYLE: "Resume": text rgb(230, 232, 239) → color(srgb 0.952941
 SetupReady :: - STYLE: "Stop": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
 SetupReady :: - STYLE: "Weekdays at 09:00 · or when you ask": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 SetupReady :: - STYLE: "1 Triage": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-SetupReady :: - STYLE: "2 Ticket has a size and a label": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-SetupReady :: - STYLE: "3 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-SetupReady :: - STYLE: "4 You approve the plan": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-SetupReady :: - STYLE: "5 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-SetupReady :: - STYLE: "6 Lint passes": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-SetupReady :: - STYLE: "7 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-SetupReady :: - STYLE: "8 Review approved": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-SetupReady :: - STYLE: "9 You approve opening the PR": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - STYLE: "2 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - STYLE: "3 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupReady :: - STYLE: "4 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 SetupReady :: - STYLE: "Tell me how it went · show the result in the Open tickets widget": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 SetupReady :: - STYLE: "What starts a job": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 SetupReady :: - MOVED: "Queue jobs" story 766,176 63×20 → app 781,179 65×20 :: HOME-LOOK
@@ -210,14 +200,9 @@ SetupJustDownloaded :: - STYLE: "Resume": text rgb(230, 232, 239) → color(srgb
 SetupJustDownloaded :: - STYLE: "Stop": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
 SetupJustDownloaded :: - STYLE: "Weekdays at 09:00 · or when you ask": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 SetupJustDownloaded :: - STYLE: "1 Triage": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-SetupJustDownloaded :: - STYLE: "2 Ticket has a size and a label": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-SetupJustDownloaded :: - STYLE: "3 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-SetupJustDownloaded :: - STYLE: "4 You approve the plan": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-SetupJustDownloaded :: - STYLE: "5 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-SetupJustDownloaded :: - STYLE: "6 Lint passes": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-SetupJustDownloaded :: - STYLE: "7 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-SetupJustDownloaded :: - STYLE: "8 Review approved": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-SetupJustDownloaded :: - STYLE: "9 You approve opening the PR": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "2 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "3 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+SetupJustDownloaded :: - STYLE: "4 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 SetupJustDownloaded :: - STYLE: "Tell me how it went · show the result in the Open tickets widget": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 SetupJustDownloaded :: - STYLE: "What starts a job": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 SetupJustDownloaded :: - MOVED: "Queue jobs" story 766,262 63×20 → app 781,265 65×20 :: HOME-LOOK
@@ -251,14 +236,9 @@ WorkflowCantTakeWork :: - STYLE: "Setup · 4 to fix": text rgb(230, 232, 239) �
 WorkflowCantTakeWork :: - STYLE: "Dry run": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
 WorkflowCantTakeWork :: - STYLE: "Weekdays at 09:00 · or when you ask": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 WorkflowCantTakeWork :: - STYLE: "1 Triage": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowCantTakeWork :: - STYLE: "2 Ticket has a size and a label": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowCantTakeWork :: - STYLE: "3 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowCantTakeWork :: - STYLE: "4 You approve the plan": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowCantTakeWork :: - STYLE: "5 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowCantTakeWork :: - STYLE: "6 Lint passes": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowCantTakeWork :: - STYLE: "7 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowCantTakeWork :: - STYLE: "8 Review approved": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowCantTakeWork :: - STYLE: "9 You approve opening the PR": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "2 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "3 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowCantTakeWork :: - STYLE: "4 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 WorkflowCantTakeWork :: - STYLE: "Tell me how it went · show the result in the Open tickets widget": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 WorkflowCantTakeWork :: - STYLE: "What starts a job": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 WorkflowCantTakeWork :: - MOVED: "Queue jobs" story 766,262 63×20 → app 781,265 65×20 :: HOME-LOOK
@@ -322,15 +302,9 @@ WorkflowNewCheck :: - STYLE: "Setup · Ready": text rgb(230, 232, 239) → color
 WorkflowNewCheck :: - STYLE: "Dry run": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
 WorkflowNewCheck :: - STYLE: "Weekdays at 09:00 · or when you ask": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 WorkflowNewCheck :: - STYLE: "1 Triage": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheck :: - STYLE: "2 Ticket has a size and a label": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheck :: - STYLE: "3 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheck :: - STYLE: "4 New check": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheck :: - STYLE: "5 You approve the plan": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheck :: - STYLE: "6 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheck :: - STYLE: "7 Lint passes": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheck :: - STYLE: "8 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheck :: - STYLE: "9 Review approved": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheck :: - STYLE: "10 You approve opening the PR": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "2 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "3 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheck :: - STYLE: "4 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 WorkflowNewCheck :: - STYLE: "Tell me how it went · show the result in the Open tickets widget": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 WorkflowNewCheck :: - STYLE: "New check": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 WorkflowNewCheck :: - STYLE: "New check": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
@@ -344,17 +318,11 @@ WorkflowNewCheckLanded :: - STYLE: "Setup · Ready": text rgb(230, 232, 239) →
 WorkflowNewCheckLanded :: - STYLE: "Dry run": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
 WorkflowNewCheckLanded :: - STYLE: "Weekdays at 09:00 · or when you ask": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 WorkflowNewCheckLanded :: - STYLE: "1 Triage": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheckLanded :: - STYLE: "2 Ticket has a size and a label": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheckLanded :: - STYLE: "3 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheckLanded :: - STYLE: "4 Plan lists files and their tests": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheckLanded :: - STYLE: "5 You approve the plan": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheckLanded :: - STYLE: "6 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheckLanded :: - STYLE: "7 Lint passes": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheckLanded :: - STYLE: "8 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheckLanded :: - STYLE: "9 Review approved": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheckLanded :: - STYLE: "10 You approve opening the PR": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "2 Planner": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "3 Coder": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
+WorkflowNewCheckLanded :: - STYLE: "4 Reviewer": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 WorkflowNewCheckLanded :: - STYLE: "Tell me how it went · show the result in the Open tickets widget": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
-WorkflowNewCheckLanded :: - RESIZED: "Plan lists files and their tests" story 762,117 204×20 → app 762,117 195×20 :: HOME-LOOK
+WorkflowNewCheckLanded :: - RESIZED: "Plan lists files and their tests" story 762,157 204×20 → app 762,157 195×20 :: HOME-LOOK
 WorkflowNewCheckLanded :: - STYLE: "Plan lists files and their tests": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK
 WorkflowNewCheckLanded :: - STYLE: "New check": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.92) :: HOME-LOOK
 WorkflowNewCheckLanded :: - STYLE: "If it fails": text rgb(230, 232, 239) → color(srgb 0.952941 0.94902 0.933333 / 0.94) :: HOME-LOOK

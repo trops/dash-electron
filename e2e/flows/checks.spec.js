@@ -258,7 +258,7 @@ test("CK9 Delete asks first, names the steps that lose it, and takes it off them
         page.getByText(/Those steps will have no check until you pick another/)
     ).toBeVisible();
     await expect(
-        page.getByText(/^It's on 1 workflow step: .*after Coder/)
+        page.getByText(/^It's on 1 workflow step: .*checks Coder/)
     ).toBeVisible();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await until(async () => !(await byName(page, "Lint passes")), "gone");
@@ -282,8 +282,10 @@ test("CK10 + › Check the work starts on Pick a check; picking one puts it on t
         const s = await plannerSteps(page);
         return s.find((x) => x.libraryId === "builtin:pr-ci") ? s : null;
     }, "the check on Planner's step");
-    expect(steps[0].libraryId).toBe("builtin:pr-ci");
-    expect(steps[0].check.kind).toBe("pr-ci");
+    // Last in Planner's list, after its stop (DASH-337).
+    const last = steps[steps.length - 1];
+    expect(last.libraryId).toBe("builtin:pr-ci");
+    expect(last.check.kind).toBe("pr-ci");
 });
 
 test("CK11 The step's + New check makes one in Create, For: the step, and it lands on the step", async ({
