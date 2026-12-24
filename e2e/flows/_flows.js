@@ -497,6 +497,19 @@ async function openStepBot(page, stepLocator) {
             .click();
     await expect(page.locator('[data-testid="bot-page"]')).toBeVisible();
 }
+// A bot's checks and stops are in its step panel (screen map mark 99), not
+// on the line: pick the bot, then the check.
+const botCheckRows = (page) => page.getByTestId("workflow-bot-check");
+const botCheckRow = (page, name) =>
+    botCheckRows(page).filter({ hasText: name }).first();
+async function openBotCheck(page, bot, name) {
+    await page
+        .locator('[data-testid="workflow-step"]')
+        .filter({ hasText: new RegExp(`^\\s*\\d+\\s*${bot}(\\s|⏸|\\d|$)`) })
+        .first()
+        .click();
+    await botCheckRow(page, name).getByText(name, { exact: true }).click();
+}
 // A block on the line (the start, a step, the end) picked, or not: a click
 // on the picked one picks nothing (How it runs). DASH-337: the Workflow
 // opens with its start picked (What starts a job), as the boards draw it.
@@ -857,6 +870,9 @@ module.exports = {
     reload,
     openWorkflow,
     openStepBot,
+    botCheckRows,
+    botCheckRow,
+    openBotCheck,
     wfHeader,
     coderOnProbe,
     coderOffProbe,

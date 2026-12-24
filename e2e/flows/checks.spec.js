@@ -66,11 +66,11 @@ async function done(page, name) {
     await win(page).getByRole("button", { name: "Done" }).click();
     await expect(win(page)).toHaveCount(0);
 }
-// The Workflow: + before step 4 › Check the work (after Planner).
+// The Workflow: + before step 3 › Check the work (after Planner).
 async function newCheckStep(page) {
     await F.openWorkflow(page);
     await page
-        .getByRole("button", { name: "Add a step before step 4", exact: true })
+        .getByRole("button", { name: "Add a step before step 3", exact: true })
         .click();
     await page
         .getByRole("menuitem", { name: "Check the work", exact: true })
@@ -258,7 +258,7 @@ test("CK9 Delete asks first, names the steps that lose it, and takes it off them
         page.getByText(/Those steps will have no check until you pick another/)
     ).toBeVisible();
     await expect(
-        page.getByText(/^It's on 1 workflow step: .*after Coder/)
+        page.getByText(/^It's on 1 workflow step: .*checks Coder/)
     ).toBeVisible();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await until(async () => !(await byName(page, "Lint passes")), "gone");
@@ -282,8 +282,10 @@ test("CK10 + › Check the work starts on Pick a check; picking one puts it on t
         const s = await plannerSteps(page);
         return s.find((x) => x.libraryId === "builtin:pr-ci") ? s : null;
     }, "the check on Planner's step");
-    expect(steps[0].libraryId).toBe("builtin:pr-ci");
-    expect(steps[0].check.kind).toBe("pr-ci");
+    // Last in Planner's list, after its stop (DASH-337).
+    const last = steps[steps.length - 1];
+    expect(last.libraryId).toBe("builtin:pr-ci");
+    expect(last.check.kind).toBe("pr-ci");
 });
 
 test("CK11 The step's + New check makes one in Create, For: the step, and it lands on the step", async ({
@@ -296,7 +298,7 @@ test("CK11 The step's + New check makes one in Create, For: the step, and it lan
         .click();
     await expect(win(page)).toBeVisible();
     await expect(win(page).locator('[data-testid="check-for"]')).toContainText(
-        "step 4"
+        "Planner's checks"
     );
     await way(page, "Run a command");
     await win(page).getByRole("textbox", { name: "Name" }).fill("Typecheck");
@@ -409,11 +411,7 @@ test("CK14 If it fails › Keep going: saved on the step, the line says so", asy
     app: { page },
 }) => {
     await F.openWorkflow(page);
-    await page
-        .locator('[data-testid="workflow-step"]')
-        .filter({ hasText: "Lint passes" })
-        .first()
-        .click();
+    await F.openBotCheck(page, "Coder", "Lint passes");
     const panel = page.locator('[data-testid="workflow-check-step"]');
     await expect(panel).toBeVisible();
     await panel.getByRole("radio", { name: "Keep going" }).click();
@@ -422,12 +420,10 @@ test("CK14 If it fails › Keep going: saved on the step, the line says so", asy
             F.checkSteps(await F.bot(page, FX.coder))[0].onFail === "keep",
         "Keep going saved on Coder's check"
     );
-    await expect(
-        page
-            .locator('[data-testid="workflow-step"]')
-            .filter({ hasText: "Lint passes" })
-            .first()
-    ).toContainText("keep going");
+    await page.getByRole("button", { name: "Back to Coder" }).click();
+    await expect(F.botCheckRow(page, "Lint passes")).toContainText(
+        "keep going"
+    );
 });
 
 test("CK15 Write it yourself starts with the board's rules: Matches is one of S, M, L", async ({
@@ -449,11 +445,7 @@ test("CK16 Send back › To another bot of the team: saved as the step's backTo"
     app: { page },
 }) => {
     await F.openWorkflow(page);
-    await page
-        .locator('[data-testid="workflow-step"]')
-        .filter({ hasText: "Lint passes" })
-        .first()
-        .click();
+    await F.openBotCheck(page, "Coder", "Lint passes");
     const panel = page.locator('[data-testid="workflow-check-step"]');
     await expect(panel).toBeVisible();
     await panel
