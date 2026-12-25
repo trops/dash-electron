@@ -763,6 +763,71 @@ test("SM-W17 Package › Publish…: Version bump, Allow remixes, Publish", asyn
     expect(JSON.stringify(sent[0].manifest || {})).toMatch(/releasechecklist/i);
 });
 
+test("SM-W27 Package › Publish…: a widget on your own server asks first", async ({
+    app: { page, electronApp, ud },
+}) => {
+    F.core.need("connector-identity", "publish asks about your own server");
+    // As Dash saves a widget it built with a server only this user has.
+    const file = path.join(
+        ud,
+        "widgets/@ai-built/releasechecklist/package.json"
+    );
+    const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+    const servers = { filesystem: { tools: ["read_text_file"] } };
+    pkg.dash = {
+        ...pkg.dash,
+        permissions: { mcpByComponent: { ReleaseChecklist: { servers } } },
+        connectors: { ReleaseChecklist: { filesystem: "own" } },
+    };
+    fs.writeFileSync(file, JSON.stringify(pkg, null, 2));
+    // Publish reads the tools from the code again, so the code calls it.
+    const code = path.join(path.dirname(file), "widgets/ReleaseChecklist");
+    fs.appendFileSync(
+        `${code}.js`,
+        `import { useMcpProvider } from "@trops/dash-core";
+export const useNotes = () => {
+    const { callTool } = useMcpProvider("filesystem");
+    return () => callTool("read_text_file", { path: "notes.md" });
+};
+`
+    );
+    const config = fs.readFileSync(`${code}.dash.js`, "utf8");
+    fs.writeFileSync(
+        `${code}.dash.js`,
+        config.replace(
+            '"providers": []',
+            '"providers": [{ "type": "filesystem", "providerClass": "mcp", "required": true }]'
+        )
+    );
+    await plainKeychainIfMissing(electronApp);
+    await seedAuthToken(electronApp);
+    const before = reg.getPublishHistory().length;
+    await openWidgets(page);
+    await openPackageOf(page, /^Release ?checklist/i);
+    await pkgPage(page)
+        .getByRole("button", { name: /^Publish/ })
+        .first()
+        .click({ timeout: 20000 });
+    const keygen = page.getByRole("button", { name: "Generate Key" });
+    await expect(keygen.or(page.getByText("Version Bump")).first()).toBeVisible(
+        { timeout: 30000 }
+    );
+    if (await keygen.isVisible()) await keygen.click();
+    await expect(page.getByText("Version Bump")).toBeVisible({
+        timeout: 30000,
+    });
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(
+        page.getByText("This widget only works with your own filesystem server")
+    ).toBeVisible({ timeout: 30000 });
+    expect(reg.getPublishHistory(), "nothing sent yet").toHaveLength(before);
+    await page.getByRole("button", { name: "Publish anyway" }).click();
+    await expect(page.getByText(/^Published v/)).toBeVisible({
+        timeout: 60000,
+    });
+    expect(reg.getPublishHistory()).toHaveLength(before + 1);
+});
+
 test("SM-W18.1 Package ⋯ › View code: the code window, Close", async ({
     app: { page },
 }) => {

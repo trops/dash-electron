@@ -3,6 +3,8 @@
  * Workflow (workflow F1); wiring is the Listeners page.
  * See ACTIONS.md › Dashboard settings.
  */
+const fs = require("fs");
+const path = require("path");
 const F = require("./_flows");
 const { test, expect, FX, until } = F;
 
@@ -1249,6 +1251,58 @@ test("SM-C11 Connect: Cancel saves nothing", async ({ app }) => {
             .map((p) => p.name)
             .sort()
     ).toEqual(["trops", "trops-reviewer"]);
+});
+
+test("SM-C13 A widget's tool is turned off: Turn it on", async ({ app }) => {
+    F.core.need("connector-identity", "a widget's needed connector and tools");
+    const { page } = app;
+    // Open tickets, as Dash saves one it built: the tool it calls.
+    const file = path.join(app.ud, "widgets/@trops/jira/package.json");
+    const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+    const servers = { jira: { tools: ["jira_search"] } };
+    pkg.dash = {
+        permissions: { mcpByComponent: { OpenTickets: { servers } } },
+    };
+    fs.writeFileSync(file, JSON.stringify(pkg, null, 2));
+    await F.seedCodeFactoryWidgets(page);
+    const ws = JSON.parse(
+        JSON.stringify(await F.workspace(page, FX.cf)).replace(
+            /fixture\.jira\.OpenTickets/g,
+            "trops.jira.OpenTickets"
+        )
+    );
+    await F.api(page, "workspace.saveWorkspaceForApplication", F.APP_ID, ws);
+    const databake = async () => {
+        const r = await F.api(page, "providers.listProviders", F.APP_ID);
+        return r.providers.find((p) => p.name === "databake");
+    };
+    await plainConnKeychain(app.electronApp);
+    await seedConnProviders(page);
+    const p = await databake();
+    await F.api(
+        page,
+        "providers.saveProvider",
+        F.APP_ID,
+        p.name,
+        p.type,
+        p.credentials,
+        p.providerClass,
+        p.mcpConfig,
+        ["jira_get_issue"]
+    );
+    await F.reload(page);
+    await open(page, "Connections", "Code Factory");
+    await service(page, "jira").click();
+    const off = conn(page).locator('[data-testid="connection-tool-off"]');
+    await expect(off).toContainText("jira_search");
+    await off.getByRole("button", { name: "Turn it on" }).click();
+    await until(
+        async () =>
+            ((await databake()).allowedTools || []).includes("jira_search"),
+        "databake allows jira_search"
+    );
+    expect((await databake()).allowedTools).toContain("jira_get_issue");
+    await expect(conn(page)).toContainText("Tool turned on.");
 });
 
 test("SM-C12 Connect from a Required row clears Required", async ({ app }) => {

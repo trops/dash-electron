@@ -707,3 +707,23 @@ Jobs :: - RESIZED: "The plan is ready: format the absolute value, then put the s
 Jobs :: - RESIZED: "success Plan has steps and tests passed" story 567,621 764×16 → app 555,624 793×18 :: dash-core #1170
 JobsCheckFailed :: - RESIZED: "see what it was told" story 999,384 144×16 → app 994,385 114×16 :: dash-core #1170
 JobsCheckFailed :: - RESIZED: "see what it was told" story 999,384 144×16 → app 1006,385 114×16 :: HOME-LOOK, dash-react 1.0.146
+# dash-core #1174 (John 2026-12-24, "Yes, keep it there"): a connection's page
+# has "Where it's from" between Tools it may use and Used by, so what's under
+# it sits lower; on GitHub's page How it connects is below the fold.
+SettingsProviderGithub :: - MOVED: "Used by" story 297,494 1076×25 → app 301,633 1080×25 :: dash-core #1174
+SettingsProviderGithub :: - MISSING in app: "Open" (story at 1323,539 50×28) :: dash-core #1174
+SettingsProviderGithub :: - MOVED: "Open" story 1323,584 50×28 → app 1330,722 51×28 :: dash-core #1174
+SettingsProviderGithub :: - MOVED: "Open" story 1323,629 50×28 → app 1330,677 51×28 :: dash-core #1174
+SettingsProviderGithub :: - MISSING in app: "How it connects" (story at 297,736 1016×25) :: dash-core #1174
+SettingsProviderGithub :: - MISSING in app: "Edit…" (story at 1321,735 52×28) :: dash-core #1174
+SettingsProviderGithub :: - EXTRA in app (not in the story): "Where it's from" at 301,491 :: dash-core #1174
+SettingsProviderGithub :: - EXTRA in app (not in the story): "github.com/modelcontextprotocol/servers-archived" at 574,583 :: dash-core #1174
+SettingsProviderGithub :: - EXTRA in app (not in the story): "Open" at 1330,767 :: dash-core #1174
+SettingsProviderNeedsSetup :: - MOVED: "Used by" story 297,661 1076×25 → app 301,709 1080×25 :: dash-core #1174
+SettingsProviderNeedsSetup :: - MOVED: "Open" story 1323,706 50×28 → app 1330,754 51×28 :: dash-core #1174
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Where it's from" at 301,619 :: dash-core #1174
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Make this your default Algolia connection" at 357,805 :: dash-core #1174
+SettingsProviderLlmConnector :: - MOVED: "Used by" story 297,426 1086×25 → app 301,541 1090×25 :: dash-core #1174
+SettingsProviderLlmConnector :: - MOVED: "Open" story 1333,471 50×28 → app 1340,585 51×28 :: dash-core #1174
+SettingsProviderLlmConnector :: - MOVED: "How it connects" story 297,541 1086×25 → app 301,655 1090×25 :: dash-core #1174
+SettingsProviderLlmConnector :: - EXTRA in app (not in the story): "Where it's from" at 301,425 :: dash-core #1174
