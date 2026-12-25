@@ -243,6 +243,10 @@ const FEATURES = {
     // dash-core DASH-337 (marks 31, 66): a new bot step's panel: Find a
     // bot: yours or the registry, + Make a new bot, On this team with Use
     // here (was the "Which bot" picker and "make a new one").
+    // dash-core bot-teams TEAM-018 AC28: a step opens with its whole flow;
+    // Step N of M with ‹ ›; "Tell me how it went" is a row, not a menu.
+    "step-flow": () =>
+        coreFile("dist/index.js").includes('"workflow-step-flow"'),
     "new-step-panel": () =>
         coreFile("dist/index.js").includes('"workflow-new-step"'),
     // dash-core DASH-337 D8c (John 2026-12-16): Turn off lead on the lead's
@@ -525,7 +529,7 @@ async function pickRow(loc) {
 }
 async function nothingPicked(page) {
     const picked = page.locator(
-        '[data-testid="workflow-view"] [data-selected="true"], [data-testid="workflow-view"] button[data-testid][aria-current="true"]'
+        '[data-testid="workflow-view"] [data-selected="true"]:not([data-testid="workflow-step-block"]), [data-testid="workflow-view"] button[data-testid][aria-current="true"]'
     );
     if (await picked.count()) await picked.first().click();
 }

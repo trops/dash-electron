@@ -562,7 +562,7 @@ test("C1p A bot step shows its Step panel", async ({ app: { page } }) => {
     F.core.need("workflow-path", "a bot step's Step panel (DASH-336)");
     await F.openWorkflow(page);
     await (await row(page, "Triage")).click();
-    await expect(page.getByText("Step 1", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Step 1( of \d+)?$/)).toBeVisible();
     const summary = page.locator('[data-testid="workflow-bot-summary"]');
     for (const k of ["SOUL.md", "Skills", "Tools", "Model"])
         await expect(summary).toContainText(k);
@@ -1499,6 +1499,13 @@ test("F2 Tell me how it went: shows In the Activity rail", async ({
     // John's call (ACTIONS.md F2): the dropdowns keep one option for now.
     await F.openWorkflow(page);
     await F.pickRow(endRow(page));
+    if (F.core.has("step-flow")) {
+        // Its one option is a row now (TEAM-018 AC33).
+        await expect(details(page)).toContainText(
+            /In the lead's panel\s*Always/
+        );
+        return;
+    }
     const tell = page.locator('select[aria-label="Tell me how it went"]');
     await expect(tell, 'the "Tell me how it went" picker').toBeVisible();
     // DASH-337: the board's words, "In the lead's panel".

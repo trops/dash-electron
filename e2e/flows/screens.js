@@ -28,6 +28,8 @@ const SCREENS = [
     "bots-and-teams",
     // DASH-344: Settings › Skills.
     "skills",
+    // A step that opens in the Workflow, and where messages go.
+    "stepflow",
 ];
 
 const SHARDS = [
@@ -45,7 +47,7 @@ const SHARDS = [
     { name: "aimodels", screens: ["aimodels"] },
     { name: "checks", screens: ["checks"] },
     { name: "multiteam", screens: ["multiteam"] },
-    { name: "skills", screens: ["skills"] },
+    { name: "skills", screens: ["skills", "stepflow"] },
     {
         name: "bar-rail-jobs-team",
         screens: ["commandbar", "rail", "jobs", "teamsetup"],

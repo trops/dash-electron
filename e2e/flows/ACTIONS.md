@@ -864,3 +864,20 @@ Engine side; John's answers 2026-12-19: a lead can't be deleted through any API 
 | LD1 | A new dashboard has its lead              | New dashboard (Create's ways, C11)    | a `role: "lead"` bot on it in `bots.list` once it's saved | dash-core leadsMandatory.test.js      | C11         |
 | LD2 | Talk to a bot talks only to the lead      | Dashboard settings › Widgets, its row | no Bot setting; its chat is the lead's                    | inventory (approved removal DASH-341) | 2026-12-19  |
 | LD3 | A bot on no dashboard has no conversation | its window (Docs helper)              | no Open conversation; not a contact in the lead workspace | dash-core BotPage / workspaceContacts | 2026-12-19  |
+
+## Steps that open (stepflow.spec.js)
+
+A step on the Workflow's line opens with its whole flow, and Dash's messages go where they're picked (dash-core bot-teams TEAM-018 AC28–AC33, app-navigation AC22). Messages in these tests go to a stand-in chat app (`e2e/helpers/fake-chat-mcp.cjs`).
+
+| ID   | Action                              | Where                                        | It worked when                                                                                   |
+| ---- | ----------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| SF1  | Open and close a step               | a step on the line                           | its flow shows under it, one step at a time                                                      |
+| SF2  | Go to a part of the step            | a line of the open step                      | its part shows at the right                                                                      |
+| SF3  | Previous and next step              | the step's panel, ‹ ›                        | the panel and the open step change; off at each end                                              |
+| SF4  | Send a message / tell the lead      | When the step passes / fails › + Add         | saved on the bot (`after`); ✕ takes it off                                                       |
+| SF5  | Add a way to reach you              | Send it to › + Add new                       | a test message was sent, then the way is saved and ticked; a channel it can't reach adds nothing |
+| SF6  | Connect an app from there           | Add a way to reach you › + Connect an app    | Connections opens over it; Done goes back                                                        |
+| SF7  | What each If it fails choice does   | a check › If it fails                        | a sentence for each choice                                                                       |
+| SF8  | Where a stop asks                   | a stop › Ask me in                           | saved on the stop (`askIn`)                                                                      |
+| SF9  | A message when a job ends           | the end row › Send me a message              | the team's `endMessage`                                                                          |
+| SF10 | Where, what and when Dash tells you | Settings › Notifications › All notifications | the ways, what and hours saved                                                                   |
