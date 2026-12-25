@@ -780,6 +780,25 @@ test("SM-W27 Package › Publish…: a widget on your own server asks first", as
         connectors: { ReleaseChecklist: { filesystem: "own" } },
     };
     fs.writeFileSync(file, JSON.stringify(pkg, null, 2));
+    // Publish reads the tools from the code again, so the code calls it.
+    const code = path.join(path.dirname(file), "widgets/ReleaseChecklist");
+    fs.appendFileSync(
+        `${code}.js`,
+        `import { useMcpProvider } from "@trops/dash-core";
+export const useNotes = () => {
+    const { callTool } = useMcpProvider("filesystem");
+    return () => callTool("read_text_file", { path: "notes.md" });
+};
+`
+    );
+    const config = fs.readFileSync(`${code}.dash.js`, "utf8");
+    fs.writeFileSync(
+        `${code}.dash.js`,
+        config.replace(
+            '"providers": []',
+            '"providers": [{ "type": "filesystem", "providerClass": "mcp", "required": true }]'
+        )
+    );
     await plainKeychainIfMissing(electronApp);
     await seedAuthToken(electronApp);
     const before = reg.getPublishHistory().length;
