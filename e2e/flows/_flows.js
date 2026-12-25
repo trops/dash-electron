@@ -356,6 +356,10 @@ const FEATURES = {
         /a bot uses one (connection|provider) of each type/.test(
             coreFile("dist/electron/index.js")
         ),
+    // A connection says which connector it is, and a widget's picker goes
+    // by the connector and tools it was built with.
+    "connector-identity": () =>
+        coreFile("dist/index.js").includes('"provider-from"'),
     // DASH-351: Settings › Connections in place of Providers & tools.
     "connect-window": () =>
         coreFile("dist/index.js").includes("connections-page"),

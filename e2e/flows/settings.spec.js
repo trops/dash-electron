@@ -577,6 +577,21 @@ test("SM-P24 Connections: sign in in the browser; Cancel saves nothing", async (
     expect(saved && saved.mcpConfig.url).toBe("https://mcp.canva.com/mcp");
 });
 
+test("SM-P26 Connections: which connector it is, and where it's from", async ({
+    app,
+}) => {
+    F.core.need("connector-identity", "a connection's connector ID");
+    const { page } = app;
+    await providersPage(app);
+    const ID = "@modelcontextprotocol/server-github";
+    await expect(connections(page).getByText(ID).first()).toBeVisible();
+    await openProvider(page, "trops");
+    const from = provDetail(page).locator('[data-testid="provider-from"]');
+    await expect(from).toContainText(ID);
+    await expect(from).toContainText("not GitHub");
+    await expect(from).toContainText("github.com/modelcontextprotocol");
+});
+
 test("SM-P25 Connections: a public server names its maker and links to it", async ({
     app,
 }) => {
