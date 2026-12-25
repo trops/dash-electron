@@ -7,6 +7,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const F = require("./_flows");
+const { plainKeychainIfMissing } = require("../helpers/seed-fixture");
 const { test, expect, FX, until } = F;
 
 const need = () =>
@@ -35,7 +36,9 @@ const prefs = (page) => F.api(page, "notifications.getPreferences");
 const after = async (page, id) => (await F.bot(page, id)).after || {};
 
 // The stand-in chat, connected; `sent()` reads what it got.
-async function chat(page) {
+async function chat(electronApp, page) {
+    // CI has no keychain, and a connection is saved encrypted.
+    await plainKeychainIfMissing(electronApp);
     const file = path.join(
         fs.mkdtempSync(path.join(os.tmpdir(), "dash-chat-")),
         "sent.jsonl"
@@ -157,10 +160,10 @@ test("SF4 When the step fails: a message, and the lead", async ({
 });
 
 test("SF5 + Add new: a test message first, then it's ticked", async ({
-    app: { page },
+    app: { electronApp, page },
 }) => {
     need();
-    const sent = await chat(page);
+    const sent = await chat(electronApp, page);
     await F.openWorkflow(page);
     await step(page, "Coder").click();
     await add(page, "fail", /^Send me a message/);
@@ -222,9 +225,11 @@ test("SF7 If it fails: each choice says what it does", async ({
     }
 });
 
-test("SF8 Ask me in: where a stop asks", async ({ app: { page } }) => {
+test("SF8 Ask me in: where a stop asks", async ({
+    app: { electronApp, page },
+}) => {
     need();
-    await chat(page);
+    await chat(electronApp, page);
     await F.openWorkflow(page);
     await step(page, "Planner").click();
     await flow(page)
@@ -259,10 +264,10 @@ test("SF9 When it ends: Send me a message", async ({ app: { page } }) => {
 });
 
 test("SF10 Settings › Notifications: where, what and when", async ({
-    app: { page },
+    app: { electronApp, page },
 }) => {
     need();
-    await chat(page);
+    await chat(electronApp, page);
     await F.openWorkflow(page);
     await F.pickRow(page.locator('[data-testid="workflow-end"]'));
     await page
