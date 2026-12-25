@@ -2220,6 +2220,21 @@ test("SM-F9 When it ends › Show the result in wires the last bot to a widget",
         await sel.locator("option").evaluateAll((os) => os.map((o) => o.value))
     ).find(Boolean);
     await sel.selectOption(opt);
+    if (opt === "+") {
+        // No widget takes it in the fixture: + Add a Bot results widget
+        // (TEAM-018 AC33) puts one on the dashboard, showing Coder's.
+        await expect(endRow(page)).toContainText("show the result in the");
+        await until(
+            async () =>
+                F.allItems(await F.workspace(page, FX.cf)).some(
+                    (i) =>
+                        /BotResults$/.test(String(i.component || "")) &&
+                        JSON.stringify(i).includes(FX.coder)
+                ),
+            "a Bot results widget for Coder on the dashboard"
+        );
+        return;
+    }
     const [itemId, handler] = opt.split("|");
     await until(async () => {
         const item = F.allItems(await F.workspace(page, FX.cf)).find(

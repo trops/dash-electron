@@ -40,7 +40,7 @@ async function chat(page) {
         fs.mkdtempSync(path.join(os.tmpdir(), "dash-chat-")),
         "sent.jsonl"
     );
-    await F.api(
+    const saved = await F.api(
         page,
         "providers.saveProvider",
         F.APP_ID,
@@ -53,8 +53,14 @@ async function chat(page) {
             command: process.execPath,
             args: [path.join(__dirname, "../helpers/fake-chat-mcp.cjs"), file],
         },
-        null
+        ["list_channels", "send_message"]
     );
+    expect(saved && saved.error ? saved : null, "Test Chat saved").toBeNull();
+    const listed = await F.api(page, "bots.listToolSources", null);
+    expect(
+        listed.map((s) => s.name),
+        "the connections Dash offers"
+    ).toContain("Test Chat");
     return () =>
         fs.existsSync(file)
             ? fs.readFileSync(file, "utf8").trim().split("\n").map(JSON.parse)
