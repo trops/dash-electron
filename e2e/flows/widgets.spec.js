@@ -806,6 +806,8 @@ export default function ReleaseChecklist() {
 export default { component: ReleaseChecklist, canHaveChildren: false, workspace: "ai-built", type: "widget", userConfig: {}, connections: [{ id: "${connector}" }] };
 `
     );
+    // The window read its connections before this one was added.
+    await F.reload(page);
 }
 
 /** Its Publish window; the first one makes this machine's signing key. */
