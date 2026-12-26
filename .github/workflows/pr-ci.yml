@@ -35,6 +35,11 @@ jobs:
             - run: npm ci
             - name: Validate (scripts/ci.sh)
               run: ./scripts/ci.sh
+            # As a packaged app has it: built, then run by Electron as Node.
+            - name: OpenConnector builds and runs
+              run: |
+                  npm run build:open-connector-node
+                  npm run check:open-connector
 
     # DASH-50: the security e2e suite (permission gates, JIT consent, the
     # grants panel, the install gate's permission scan). It launches

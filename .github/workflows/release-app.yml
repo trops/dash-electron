@@ -175,6 +175,14 @@ jobs:
                   echo "=== App assessment ==="
                   spctl --assess --type execute "$APP_PATH" && echo "App assessment: OK"
 
+            # The signed app starts OpenConnector from inside itself.
+            - name: Check OpenConnector runs in the app
+              run: |
+                  APP_PATH=$(find out -name "*.app" -maxdepth 3 | head -1)
+                  npm run check:open-connector -- \
+                    "$(find "$APP_PATH/Contents/MacOS" -type f -maxdepth 1 | head -1)" \
+                    "$APP_PATH/Contents/Resources/open-connector-node/server.mjs"
+
             - name: Notarize and staple DMG
               env:
                   REACT_APP_APPLE_ID: ${{ secrets.APPLE_ID }}
@@ -311,6 +319,14 @@ jobs:
                   # When unset, forge.config.js falls back to unsigned.
                   WINDOWS_CERTIFICATE_PATH: ${{ env.WINDOWS_CERTIFICATE_PATH }}
                   WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+
+            - name: Check OpenConnector runs in the app
+              shell: bash
+              run: |
+                  APP_DIR=$(find out -maxdepth 1 -type d -name "*-win32-x64" | head -1)
+                  EXE=$(node -p "(require('./package.json').productName || 'Dash')")
+                  npm run check:open-connector -- "$APP_DIR/$EXE.exe" \
+                    "$APP_DIR/resources/open-connector-node/server.mjs"
 
             - name: Upload to GitHub Release
               if: env.RELEASE_TAG != ''

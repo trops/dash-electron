@@ -787,7 +787,7 @@ Not kept: "+ New team", today's "Edit Dash Lead", the Team leads page and its "C
 
 ### Settings › Providers & tools (DASH-342), Settings › Connections from DASH-351
 
-On Connections: a card opens its connection (SM-P1, SM-P2), **API key** is New provider › Credential (SM-P3), and SM-P22 to SM-P25 are its apps, searches, sign-ins and the four ways to add one by hand.
+On Connections: a card opens its connection (SM-P1, SM-P2), **API key** is New provider › Credential (SM-P3), and SM-P22 to SM-P25 and SM-P27 are its apps, searches, sign-ins and the four ways to add one by hand.
 
 Kept from above: S15 (+ New provider; Delete provider / Remove from Dash).
 
@@ -819,6 +819,7 @@ Kept from above: S15 (+ New provider; Delete provider / Remove from Dash).
 | SM-P24 | Connections: browser sign-in         | an app that says "Sign in"; "Cancel"; again, finished                                                               | nothing saved after Cancel; then the provider with the app's URL (sign-in stubbed)                                                                                                                 | new (DASH-351): not run in CI yet           |             |
 | SM-P25 | Connections: a public MCP server     | search, a server under "Made by other people", "See it on GitHub", "Add it"                                         | its maker is named; the GitHub link shows (not clicked); the provider saved (search stubbed)                                                                                                       | new (DASH-351): not run in CI yet           |             |
 | SM-P26 | Connections: where it's from         | a card's connector ID; its page's "Where it's from"                                                                 | the connector, its maker ("…, not GitHub") and its source (UI)                                                                                                                                     | new: not run in CI yet                      |             |
+| SM-P27 | Connections: an app by its API       | an app that needs no key, "Connect", a bot, "Done"                                                                  | the provider through OpenConnector with its tools (`providers.listProviders`); the bot's `mcpServers`                                                                                              | new (DASH-351): not run in CI yet           |             |
 
 ### Settings › AI models (DASH-343)
 

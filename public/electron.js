@@ -1101,34 +1101,25 @@ function createWindow() {
     if (!ipcHandlersRegistered) {
         ipcHandlersRegistered = true;
 
-        // Connector gateway spike (DASH-351). Registers nothing unless
-        // DASH_EXPERIMENTAL_CONNECTORS=1; the sidecar starts on first use.
-        // A dash-core without the spike has no setupConnectorIpc: skip it.
-        // On Electron 45+ (Node 24.24) it runs on Dash's own binary as Node
-        // (`npm run build:open-connector-node`); on Electron 39 it needs the
-        // Bun helper (`npm run build:open-connector`).
-        const sidecarDir = app.isPackaged
-            ? process.resourcesPath
-            : path.join(__dirname, "..", "build-sidecar");
-        const nodeServer = path.join(
-            sidecarDir,
+        // Apps connected by their API, through OpenConnector (DASH-351). The
+        // helper is in every packaged app and runs on Dash's own binary as
+        // Node, on first use. A dev checkout has it once
+        // `npm run build:open-connector-node` ran (`npm run dev` does);
+        // without it, those apps aren't offered.
+        const connectorServer = path.join(
+            app.isPackaged
+                ? process.resourcesPath
+                : path.join(__dirname, "..", "build-sidecar"),
             "open-connector-node",
             "server.mjs"
         );
-        const [major, minor] = process.versions.node.split(".").map(Number);
-        const nodeIsNewEnough = major > 24 || (major === 24 && minor >= 22);
         dashCore.setupConnectorIpc?.({
             ipcMain,
             app,
             safeStorage: require("electron").safeStorage,
-            ...(nodeIsNewEnough && require("fs").existsSync(nodeServer)
-                ? { scriptPath: nodeServer }
-                : {
-                      binaryPath: path.join(
-                          sidecarDir,
-                          "open-connector-sidecar"
-                      ),
-                  }),
+            ...(require("fs").existsSync(connectorServer)
+                ? { scriptPath: connectorServer }
+                : {}),
         });
 
         // --- Dialog ---

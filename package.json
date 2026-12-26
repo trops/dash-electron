@@ -82,6 +82,8 @@
         "build:css:watch": "node scripts/copyDashReactFonts.js && tailwindcss -i src/index.css -o public/tailwind.css -m --watch",
         "css": "node scripts/copyDashReactFonts.js && tailwindcss -i src/index.css -o public/tailwind.css -m",
         "dry": "npm run prettify && npm run bump && concurrently -k \"BROWSER=none npm start\" \"npm:electron\"",
+        "predev": "node scripts/build-open-connector-node.mjs --if-missing",
+        "predev:css": "node scripts/build-open-connector-node.mjs --if-missing",
         "dev": "concurrently -k \"BROWSER=none npm start\" \"wait-on http://localhost:3000 && NODE_OPTIONS=--preserve-symlinks electron .\"",
         "dev:css": "node scripts/copyDashReactFonts.js && concurrently -k \"tailwindcss -i src/index.css -o public/tailwind.css --watch\" \"BROWSER=none npm start\" \"wait-on http://localhost:3000 && NODE_OPTIONS=--preserve-symlinks electron .\"",
         "prod": "NODE_ENV=prod npm run prettify && npm run bump-tag && npm run build",
@@ -141,7 +143,7 @@
         "unlink-core": "bash scripts/link-pkg.sh unlink @trops/dash-core",
         "link-react": "bash scripts/link-pkg.sh link @trops/dash-react",
         "unlink-react": "bash scripts/link-pkg.sh unlink @trops/dash-react",
-        "build:open-connector": "bun scripts/build-open-connector.mjs",
+        "check:open-connector": "node scripts/check-open-connector.mjs",
         "build:open-connector-node": "node scripts/build-open-connector-node.mjs",
         "postinstall": "install-electron"
     },

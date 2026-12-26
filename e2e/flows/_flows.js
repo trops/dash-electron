@@ -398,6 +398,11 @@ const FEATURES = {
     // by the connector and tools it was built with.
     "connector-identity": () =>
         coreFile("dist/index.js").includes('"provider-from"'),
+    // DASH-351: apps connected by their API are on without a switch.
+    "api-apps": () =>
+        !coreFile("dist/electron/index.js").includes(
+            "DASH_EXPERIMENTAL_CONNECTORS"
+        ),
     // A widget missing a required connection sets it up in its own place.
     "widget-connections": () =>
         coreFile("dist/index.js").includes('"widget-connections"'),

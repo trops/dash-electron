@@ -113,6 +113,8 @@ jobs:
               env:
                   DASH_CORE: ${{ inputs.dash_core }}
             - run: npm run build:css
+            # Apps connected by their API, as in a packaged app (SM-P27).
+            - run: npm run build:open-connector-node
             # Chromium's sandbox helper must be root-owned and setuid on
             # Linux, which npm ci can't do (same as pr-ci.yml security-e2e).
             - name: Set up Electron's sandbox helper
