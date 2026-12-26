@@ -868,11 +868,13 @@ test("SM-B7 Results it reports: add a result; Wiring lists it, Shows offers its 
         .getByRole("button", { name: /^Wiring/ })
         .first()
         .click();
+    await m.locator('[data-testid="listeners-page"]').waitFor();
     await expect(
-        // Wiring names it by its key (result.flowResults).
-        m
-            .locator('[data-testid^="event-"]')
-            .filter({ hasText: /result\.flowResults|Flow results/ })
+        (
+            await F.wiringEvents(m, "Mail summarizer")
+        ).filter({
+            hasText: /result\.flowResults|Flow results/i,
+        })
     ).toHaveCount(1);
     // A widget's Shows offers Mail summarizer's result (Shows names a bot's
     // result, its Completed, not each named result).

@@ -482,7 +482,7 @@ test("B6 + under the start row offers only A bot does work", async ({
     ]);
 });
 
-test("B7 Add a step at the end, before Tell me how it went", async ({
+test("B7 Add a step at the end, before Workflow complete", async ({
     app: { page },
 }) => {
     await F.openWorkflow(page);
@@ -562,7 +562,7 @@ test("C1p A bot step shows its Step panel", async ({ app: { page } }) => {
     F.core.need("workflow-path", "a bot step's Step panel (DASH-336)");
     await F.openWorkflow(page);
     await (await row(page, "Triage")).click();
-    await expect(page.getByText("Step 1", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Step 1( of \d+)?$/)).toBeVisible();
     const summary = page.locator('[data-testid="workflow-bot-summary"]');
     for (const k of ["SOUL.md", "Skills", "Tools", "Model"])
         await expect(summary).toContainText(k);
@@ -1457,62 +1457,55 @@ test("E6 After another workflow finishes: pick it, Always; off removes it", asyn
     );
 });
 
-// ---- F. When it ends ----------------------------------------------------------------------
-test("F1 Change in the brief: its done checks show at the end", async ({
+// ---- F. Workflow complete ----------------------------------------------------------------------
+test("F1 Read the brief: one box, saved, and it asks before losing words", async ({
     app: { page },
 }) => {
+    F.core.need("step-flow", "Read the brief (TEAM-018 AC34)");
     await F.openWorkflow(page);
-    await endRow(page).click();
-    await page.getByRole("button", { name: "Change in the brief" }).click();
-    await expect(page.locator('[data-testid="dashboard-brief"]')).toBeVisible();
-    await page.getByRole("button", { name: "+ Add check" }).click();
-    await page
-        .getByRole("textbox", { name: "What it checks" })
-        .fill("Flow suite check");
-    await page
-        .getByRole("textbox", { name: "dash-check id" })
-        .fill("flow.suite");
-    await page
-        .locator('[data-testid="brief-checks"]')
-        .getByRole("button", { name: "Add", exact: true })
+    const row = page.locator('[data-testid="workflow-brief-row"]');
+    await F.pickRow(row);
+    const box = details(page).getByRole("textbox", {
+        name: "What do you want this workflow to do?",
+    });
+    await box.fill("Flow suite brief");
+    // Unsaved words: picking another row asks first.
+    await page.locator('[data-testid="workflow-start"]').click();
+    const ask = page.getByText("Discard unsaved changes?");
+    await expect(ask).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).last().click();
+    await expect(ask).toBeHidden();
+    await details(page)
+        .getByRole("button", { name: "Save", exact: true })
         .click();
-    await page.getByRole("button", { name: "Save brief" }).click();
-    await until(
-        async () =>
-            JSON.stringify(
-                (await F.workspace(page, FX.cf)).brief || {}
-            ).includes("flow.suite"),
-        "the brief saved its check"
-    );
+    await until(async () => {
+        const b = (await F.workspace(page, FX.cf)).brief || {};
+        return b.goal === "Flow suite brief";
+    }, "the brief saved");
     await reopen(page);
-    await endRow(page).click();
-    await expect(
-        page
-            .locator('[data-testid="workflow-done"]')
-            .getByText("Flow suite check")
-    ).toBeVisible();
+    await expect(row).toContainText("Flow suite brief");
+    await F.pickRow(row);
+    await expect(box).toHaveValue("Flow suite brief");
 });
 
-test("F2 Tell me how it went: shows In the Activity rail", async ({
+test("F2 Workflow complete: No actions until one is added", async ({
     app: { page },
 }) => {
-    // John's call (ACTIONS.md F2): the dropdowns keep one option for now.
+    F.core.need("step-flow", "Workflow complete (TEAM-018 AC33)");
     await F.openWorkflow(page);
     await F.pickRow(endRow(page));
-    const tell = page.locator('select[aria-label="Tell me how it went"]');
-    await expect(tell, 'the "Tell me how it went" picker').toBeVisible();
-    // DASH-337: the board's words, "In the lead's panel".
-    await expect(
-        tell.locator("option:checked"),
-        '"Tell me how it went" shows where'
-    ).toHaveText(/^In the (Activity rail|lead's panel)$/);
+    for (const t of ["On success", "On failure", "No actions"])
+        await expect(details(page)).toContainText(t);
+    await expect(details(page)).toContainText("shows in the lead's panel");
 });
 
-test("F3 Add it here adds a Bot activity widget", async ({ app: { page } }) => {
+test("F3 On success › + Add a Bot activity widget", async ({
+    app: { page },
+}) => {
     await F.openWorkflow(page);
     await endRow(page).click();
-    await page.getByRole("button", { name: "Add it here" }).click();
-    await expect(page.getByText("Added to this dashboard.")).toBeVisible();
+    await F.showResultIn(page, /Add a Bot activity widget/);
+    await expect(page.getByText(/^Added to this dashboard/)).toBeVisible();
     expect(
         F.allItems(await F.workspace(page, FX.cf)).some((i) =>
             /BotActivity$/.test(String(i.component || ""))
@@ -2195,34 +2188,25 @@ test("DR4 A bot whose setup fails says Needs setup and can't be included", async
     await expect(triage.getByRole("checkbox")).toBeDisabled();
 });
 
-test("SM-F9 When it ends › Show the result in wires the last bot to a widget", async ({
+test("SM-F9 Workflow complete › On success › Show the result in a widget", async ({
     app: { page },
 }) => {
-    F.core.need(
-        "workflow-path",
-        "When it ends › Show the result in (DASH-336)"
-    );
+    F.core.need("step-flow", "Workflow complete (TEAM-018 AC33)");
     await F.openWorkflow(page);
     await endRow(page).click();
-    const sel = page.locator('select[aria-label="Show the result in"]');
-    test.skip(
-        await sel.isDisabled(),
-        "Code Factory has no widget with an event handler in the fixture; add one to seed-fixture.js to cover this"
+    // No widget takes it in the fixture: + Add a Bot results widget puts one
+    // on the dashboard, showing the last bot's.
+    await F.showResultIn(page, /Add a Bot results widget/);
+    await until(
+        async () =>
+            F.allItems(await F.workspace(page, FX.cf)).some(
+                (i) =>
+                    /BotResults$/.test(String(i.component || "")) &&
+                    JSON.stringify(i).includes(FX.reviewer)
+            ),
+        "a Bot results widget for the last bot on the dashboard"
     );
-    const opt = (
-        await sel.locator("option").evaluateAll((os) => os.map((o) => o.value))
-    ).find(Boolean);
-    await sel.selectOption(opt);
-    const [itemId, handler] = opt.split("|");
-    await until(async () => {
-        const item = F.allItems(await F.workspace(page, FX.cf)).find(
-            (i) => String(i.id) === itemId
-        );
-        return ((item && item.listeners && item.listeners[handler]) || []).some(
-            (e) => String(e).includes(`[${FX.coder}].completed`)
-        );
-    }, "the widget listens for Coder's completed");
-    await expect(endRow(page)).toContainText("show the result in the");
+    await expect(endRow(page)).toContainText("Shows in ");
 });
 
 // ---- Pictures for the owner's inventory decisions (DASH-337) ----------------------
@@ -2367,12 +2351,14 @@ test("DEC7 picture: Turn off lead, where it is", async ({ app: { page } }) => {
         await F.openStepBot(page, leadRow.first());
         await win(page)
             .getByRole("button", { name: "More actions" })
-            .click()
+            .click({ timeout: 5000 })
             .catch(() => {});
         await page.waitForTimeout(400);
         await mark(
             page,
-            page.getByRole("menuitem", { name: "Turn off lead" }),
+            page
+                .getByRole("menuitem", { name: "Turn off lead" })
+                .or(win(page).getByRole("button", { name: "Turn off lead" })),
             "Turn off lead: only in a step's bot window"
         );
     }

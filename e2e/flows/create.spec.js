@@ -68,14 +68,11 @@ test("CR1 The + beside Dash opens Create on the five kinds, with no lead tabs, P
     expect(app.runs().length, "nothing sent").toBe(runs);
 });
 
-test("CR2 New dashboard opens Create on Making a dashboard and its ways", async ({
+test("CR2 The + › Dashboard opens Create on Making a dashboard and its ways", async ({
     app: { page },
 }) => {
     await F.home(page);
-    await page
-        .getByRole("button", { name: /^New dashboard/ })
-        .first()
-        .click();
+    await F.newDashboard(page);
     await expect(title(page)).toHaveText("Making a dashboard");
     await expect(
         win(page).getByText("How do you want to make the dashboard?")
@@ -236,10 +233,7 @@ test("CR8 Copy a dashboard brings its bots, their roles, its workflow and its na
     app: { page },
 }) => {
     await F.home(page);
-    await page
-        .getByRole("button", { name: /^New dashboard/ })
-        .first()
-        .click();
+    await F.newDashboard(page);
     await card(page, "Copy one of your dashboards").click();
     await win(page)
         .locator('[data-testid="create-copy-row"]')
@@ -301,10 +295,7 @@ test("CR9 A blank dashboard asks for its Name, then makes it", async ({
     app: { page },
 }) => {
     await F.home(page);
-    await page
-        .getByRole("button", { name: /^New dashboard/ })
-        .first()
-        .click();
+    await F.newDashboard(page);
     await card(page, "A blank dashboard").click();
     await expect(
         win(page).getByRole("button", { name: "Create dashboard" })
@@ -359,10 +350,7 @@ test("CR11 Close cancels: a blank dashboard with a name typed, closed, makes not
 }) => {
     await F.home(page);
     const before = (await F.workspaces(page)).length;
-    await page
-        .getByRole("button", { name: /^New dashboard/ })
-        .first()
-        .click();
+    await F.newDashboard(page);
     await card(page, "A blank dashboard").click();
     await win(page)
         .getByRole("textbox", { name: "Dashboard name" })

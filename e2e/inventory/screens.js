@@ -332,8 +332,7 @@ const SCREENS = [
         name: "workflow/brief",
         go: async (p) => {
             await F.openWorkflow(p);
-            await click(p.locator('[data-testid="workflow-end"]'));
-            await click(role(p, "button", "Change in the brief"));
+            await F.pickRow(p.locator('[data-testid="workflow-brief-row"]'));
         },
     },
     // bot settings window, every page

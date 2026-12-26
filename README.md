@@ -1,102 +1,112 @@
 # Dash - Electron Dashboard Framework
 
-Dash is an Electron-based dashboard application framework built with React. It provides a **Widget** system with dependency injection, theming, and a provider system for managing external service integrations.
+Dash is an Electron desktop app for building dashboards of **widgets**, each with its own team of AI **bots**. This repo is the app and the template you build your own from. The framework is [@trops/dash-core](https://github.com/trops/dash-core); the UI components are [@trops/dash-react](https://github.com/trops/dash-react).
 
 ## About Dash
 
 Dash enables you to:
 
--   Build customizable dashboards with a widget-based architecture
--   Create reusable widgets with hot reload support during development
--   Manage external service credentials securely through the provider system
--   Use dependency injection to pass context and functionality through component hierarchy
--   Distribute widgets as npm packages to other Dash projects
+-   Build dashboards from widgets, with folders, pages and themes
+-   Give a dashboard a team of bots: a lead you talk to, and a workflow of steps with checks and stops
+-   Connect outside services once (API keys, MCP servers, WebSockets) and share them with widgets and bots, with credentials encrypted at rest
+-   Build your own widgets, by describing them or in code, with hot reload during development
+-   Share widgets, themes and dashboards through the Dash Registry, or widgets and dashboards as ZIP files
+-   Let outside AI clients control Dash through its built-in MCP server
 
 **Example dashboards you can build:**
 
 -   Algolia Search Interface
 -   Google Drive Explorer
--   Contentful Content Manager
 -   Slack Integration Dashboard
--   AI/ChatGPT Interface
+-   A development team that takes tickets to pull requests
+
+To just use Dash, download it from [Releases](https://github.com/trops/dash-electron/releases) (macOS and Windows). The rest of this README is for building it.
 
 ## Requirements
 
--   **Node.js**: v18, v20, or v22 (LTS versions recommended)
-    -   **Note**: Node.js v24+ has breaking changes and is not compatible
+-   **Node.js 24**: the version in `.nvmrc`, CI and the release builds. Electron 45 needs at least 22.12 to install.
     -   Recommendation: Use [nvm](https://github.com/nvm-sh/nvm) for version management
--   **Python 3**: Required for node-gyp native module compilation
--   **XCode**: Required for packaging Electron applications (Electron Forge)
 -   **npm**: For installing dependencies and running scripts
-
-Dash uses the [@trops/dash-react](https://github.com/trops/dash-react) library for UI components.
+-   **Xcode**: Only for signing and notarizing Mac builds
 
 ## Installation
 
 ### Step 1: Node.js Setup
 
-Verify you have a compatible Node.js version:
+With nvm installed, in the project folder:
 
 ```bash
-node -v  # Should show v18.x, v20.x, or v22.x
-```
-
-If needed, install/switch Node.js versions:
-
-```bash
-# Install nvm
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
-source ~/.zshrc
-
-# Install and use Node.js v20
-nvm install 20
-nvm use 20
-nvm alias default 20
+nvm install   # reads .nvmrc
+nvm use
+node -v       # v24.x
 ```
 
 ### Step 2: Environment Configuration
 
-1. Create a `.env` file in the project root (copy from `.env.default`):
+Create a `.env` file in the project root:
 
-    ```bash
-    cp .env.default .env
-    ```
+```bash
+cp .env.default .env
+```
 
-2. Edit `.env` and set any environment variables needed (e.g., Apple signing credentials for packaging).
+The defaults are enough for development. Fill in the signing credentials only if you package signed builds. `.env` is ignored by git; never commit it.
 
 ### Step 3: Install Dependencies
 
 ```bash
-npm run setup
+npm install
+npm run build:css
 ```
 
-This installs the main application and dash-react dependencies.
+`build:css` generates `public/tailwind.css`, which isn't in git.
+
+> `npm run setup` still refuses Node 24 (`scripts/setup.sh`), and `npm run build` runs it first. Use the two commands above instead.
 
 ## Quick Start
 
 ### Development Mode
 
-Start the development environment with hot reload:
-
 ```bash
 npm run dev
 ```
 
-This launches:
+This starts the React dev server at http://localhost:3000 and opens the Electron app connected to it. Changes under `src/` reload on their own; changes to the main process (`public/`) need a restart.
 
--   **React dev server** at http://localhost:3000 with hot module reloading
--   **Electron application** connected to the dev server
--   **DevTools** for debugging
-
-Any file changes automatically reload without restarting the app.
+`npm run dev` doesn't watch Tailwind. If you use a brand-new utility class or change the design tokens, run `npm run css` once, or use `npm run dev:css`.
 
 ### Production Build
 
-Create an optimized production build:
-
 ```bash
-npm run build
+npm run make
 ```
+
+This builds the React app and the installers into `out/make/`. See [Packaging for Distribution](#packaging-for-distribution).
+
+## Using Dash
+
+### Create
+
+**Create** makes a dashboard, bot, widget, theme, skill or check. For each, describe it and let the built-in Dash team plan and build it with you, or start another way the window offers, such as from the registry, a copy, a blank one or a file.
+
+### Bots, workflow and jobs
+
+-   Every dashboard's team has a **lead**, the bot you talk to. The lead gives work to the other bots.
+-   The dashboard's **Workflow** shows the team's steps in order, with the **checks** a step's work must pass and the **stops** where it waits for you.
+-   Each run through the workflow is a **job**, with a number, a log of every step, and anything that needs you.
+-   **Skills** are instructions a bot loads only when it needs them. **Workflow checks** are reusable checks, many of them from [@trops/dash-check](https://github.com/trops/dash-check).
+
+The full guide is [Bots, Checks and Jobs](https://github.com/trops/dash-core/blob/master/docs/BOTS_AND_JOBS.md).
+
+### Settings
+
+| Group                | What's there                                                                    |
+| -------------------- | ------------------------------------------------------------------------------- |
+| **Capabilities**     | Connections, AI models, Skills                                                  |
+| **What you build**   | Bots & teams (with Spending and Activity log), Widgets, Themes, Workflow checks |
+| **How Dash behaves** | Permissions & approvals, Notifications, Account & app (with MCP Server)         |
+| **More**             | Dashboards, Jobs, Issues, Profiles                                              |
+
+A **connection** is a service Dash can use. In code and in the MCP tools it's called a **provider**.
 
 ## Documentation
 
@@ -104,44 +114,48 @@ For comprehensive guides, see [docs/INDEX.md](./docs/INDEX.md):
 
 **Developer Guide:**
 
--   [Developer Guide](./docs/DEVELOPER_GUIDE.md) - Complete guide to building widgets, dashboards, and themes
--   [Script Reference](./docs/SCRIPTS.md) - All npm scripts with usage examples
-
-**Getting Started:**
-
+-   [Developer Guide](./docs/DEVELOPER_GUIDE.md) - Building widgets, dashboards, and themes
+-   [Script Reference](./docs/SCRIPTS.md) - npm scripts with usage examples
 -   [Quick Start](./docs/QUICK_START.md) - Commands, workflows, and troubleshooting
 -   [Development Workflow](./docs/DEVELOPMENT_WORKFLOW.md) - Development workflow and best practices
 
 **Testing a Release:**
 
--   [Manual QA Test Plan](./docs/QA/MANUAL-TEST-PLAN.md) - End-to-end checklist for testing a build (cold install → CRUD across Dashboards, Widgets, Themes, Providers, AI)
+-   [Manual QA Test Plan](./docs/QA/MANUAL-TEST-PLAN.md) - End-to-end checklist for testing a build
 -   [QA Report Template](./docs/QA/REPORT-TEMPLATE.md) - Copy-paste shape for filing findings
--   [Automation Coverage Matrix](./docs/QA/AUTOMATION-COVERAGE.md) - Map of each manual item to a Playwright spec (existing or proposed) plus the mocks needed
+-   [Automation Coverage Matrix](./docs/QA/AUTOMATION-COVERAGE.md) - Map of each manual item to a Playwright spec
 
-**Core Framework (widget system, providers, MCP):**
-
-For complete widget system, provider architecture, and widget API documentation, see [@trops/dash-core](https://github.com/trops/dash-core):
+**Core Framework ([@trops/dash-core](https://github.com/trops/dash-core)):**
 
 -   [Widget System](https://github.com/trops/dash-core/blob/master/docs/WIDGET_SYSTEM.md) - Architecture and how Dash works
 -   [Widget Development](https://github.com/trops/dash-core/blob/master/docs/WIDGET_DEVELOPMENT.md) - Create and test widgets
--   [Provider Architecture](https://github.com/trops/dash-core/blob/master/docs/PROVIDER_ARCHITECTURE.md) - Provider system architecture
+-   [Widget Registry](https://github.com/trops/dash-core/blob/master/docs/WIDGET_REGISTRY.md) - Packaging and distribution
+-   [Provider Architecture](https://github.com/trops/dash-core/blob/master/docs/PROVIDER_ARCHITECTURE.md) - How connections are stored and used
+-   [Bots, Checks and Jobs](https://github.com/trops/dash-core/blob/master/docs/BOTS_AND_JOBS.md) - User guide
+-   [Bots and Jobs: Developer Guide](https://github.com/trops/dash-core/blob/master/docs/BOTS_DEVELOPER.md) - How they're built
 
 **UI Library:**
 
--   [dash-react README](../dash-react/README.md) - Component library documentation
+-   [dash-react README](https://github.com/trops/dash-react#readme) - Component library documentation
 
 ## Package Scripts
 
-Essential npm commands for development and distribution:
+The commands you'll use most; [docs/SCRIPTS.md](./docs/SCRIPTS.md) covers more.
 
-| Command                          | Description                                                              |
-| -------------------------------- | ------------------------------------------------------------------------ |
-| `npm run setup`                  | Install dependencies and dash-react                                      |
-| `npm run dev`                    | Start dev server with hot reload and Electron                            |
-| `npm run build`                  | Create production build                                                  |
-| `npm run package-widgets`        | Bundle widgets for distribution                                          |
-| `npm run package`                | Create Mac .dmg distributable (requires XCode & Apple Developer account) |
-| `npm run widgetize <WidgetName>` | Generate widget scaffold in src/Widgets                                  |
+| Command                            | Description                                                        |
+| ---------------------------------- | ------------------------------------------------------------------ |
+| `npm run dev`                      | Start the dev server and Electron                                  |
+| `npm run css`                      | Rebuild the Tailwind CSS once                                      |
+| `node scripts/widgetize.js <Name>` | Generate a widget scaffold in `src/Widgets`                        |
+| `npm run package-widgets`          | Bundle the widgets in `src/Widgets` into `dist/`                   |
+| `npm run package-zip`              | Bundle the widgets and make an installable ZIP                     |
+| `npm run publish-to-registry`      | Publish widgets to the Dash Registry                               |
+| `npm run package`                  | Build the app into `out/`, without an installer                    |
+| `npm run make`                     | Build the installers (`.dmg` and `.zip` on Mac, `.exe` on Windows) |
+| `npm test`                         | Run the unit tests                                                 |
+| `npm run test:e2e`                 | Run the Playwright tests                                           |
+| `npm run prettify`                 | Format the code                                                    |
+| `npm run ci`                       | Run the full validation                                            |
 
 ## Widget Development
 
@@ -155,35 +169,35 @@ Widgets are the core building blocks of Dash dashboards. Each widget consists of
 
 #### Using the Scaffold Generator
 
-The easiest way to create a widget:
-
 ```bash
-node ./scripts/widgetize MyWidget
+node scripts/widgetize.js Weather
 ```
 
 This creates:
 
 ```
-src/Widgets/MyWidget/
+src/Widgets/Weather/
 ├── widgets/
-│   ├── MyWidget.js          # Widget component
-│   └── MyWidget.dash.js     # Widget configuration
-├── contexts/                  # Optional context for DI
-│   └── MyWidgetContext.js
-└── index.js                  # Exports
+│   ├── WeatherWidget.js          # Widget component
+│   ├── WeatherWidget.dash.js     # Widget configuration
+│   ├── WeatherWidget.stories.js  # Storybook story
+│   └── index.js
+├── contexts/                     # Optional context for DI
+│   ├── WeatherContext.js
+│   └── index.js
+├── README.md
+└── index.js                      # Exports
 ```
+
+The app finds every `.dash.js` file under `src/Widgets/` by itself, so a new widget needs no registration. `src/SampleWidgets/` has working examples.
 
 ### Building Widgets with Claude Code
 
-The fastest way to build a Dash widget is with [Claude Code](https://claude.ai/claude-code). This project includes a built-in skill that guides you through the entire widget development process.
-
-#### Getting Started
+This project includes a skill for [Claude Code](https://claude.ai/claude-code) that guides you through building a widget.
 
 1. **Create a new repo** — On GitHub, click **Use this template → Create a new repository** from [trops/dash-electron](https://github.com/trops/dash-electron)
-2. **Clone your repo** — `git clone https://github.com/your-org/your-dashboard.git && cd your-dashboard`
-3. **Run setup** — `npm run setup`
-4. **Install Claude Code** — If you don't have it yet, install from [claude.ai/claude-code](https://claude.ai/claude-code)
-5. **Open Claude Code** in your project directory and describe what you want to build:
+2. **Clone it and install** — see [Installation](#installation)
+3. **Open Claude Code** in your project directory and describe what you want to build:
 
 ```
 > I want to build a widget for Slack
@@ -191,71 +205,56 @@ The fastest way to build a Dash widget is with [Claude Code](https://claude.ai/c
 > Create a widget that shows Google Drive files
 ```
 
-The skill automatically activates and walks you through a 5-phase workflow:
-
-1. **Scaffold** — Generate the widget file structure
-2. **MCP Research** — Identify MCP servers and map their tools to widget features
-3. **Build** — Write the widget code with dash-react components and MCP integration
-4. **Test** — Run `npm run dev` and verify the widget works end-to-end
-5. **Package & Distribute** — Bundle, publish to npm, and submit to the Dash Registry
-
-The skill includes reference docs for dash-react components, widget patterns, and MCP integration — located in `.claude/skills/dash-widget-builder/`.
+The skill walks through five phases: scaffold, provider research, build, test, and package & distribute. It's in `.claude/skills/dash-widget-builder/`, with reference docs. A second skill, `dashboard-builder`, assembles widgets into a dashboard.
 
 ### Widget Configuration (.dash.js)
 
 Define widget metadata and user-configurable options:
 
 ```javascript
-// MyWidget.dash.js
-import { MyWidget } from "./MyWidget";
+// WeatherWidget.dash.js
+import { WeatherWidget } from "./WeatherWidget";
 
 export default {
-    component: MyWidget,
+    name: "WeatherWidget",
+    displayName: "Weather",
+    component: WeatherWidget,
     canHaveChildren: false,
-    workspace: "my-cool-workspace-name",
+    workspace: "Weather-workspace",
     type: "widget",
+    events: ["citySelected"], // Events this widget publishes
+    eventHandlers: ["cityChanged"], // Events it can handle
     userConfig: {
         title: {
             type: "text",
-            defaultValue: "My Widget",
+            defaultValue: "Weather",
             instructions: "Widget title displayed to user",
             displayName: "Title",
             required: true,
-        },
-        subtitle: {
-            type: "text",
-            defaultValue: "Subtitle",
-            displayName: "Subtitle",
         },
     },
 };
 ```
 
+A widget that needs a connection also lists it under `providers`. See [Widget Provider Configuration](https://github.com/trops/dash-core/blob/master/docs/WIDGET_PROVIDER_CONFIGURATION.md).
+
 ### Widget Example
 
-A simple widget that uses user configuration and the widget API:
+Each `userConfig` key arrives as a prop, along with the widget's own `api`. `Widget` comes from dash-core; the UI components come from dash-react.
 
 ```javascript
-// MyWidget.js
-import { Widget, Panel, Heading, SubHeading } from "@trops/dash-react";
+// WeatherWidget.js
+import { Widget } from "@trops/dash-core";
+import { Panel, SubHeading2, Button } from "@trops/dash-react";
 
-export const MyWidget = ({
-    title = "Hello",
-    subtitle = "I'm a widget",
-    api,
-    ...props
-}) => {
-    const handleSaveData = () => {
-        const data = { timestamp: Date.now(), title };
-        api.storeData(data);
-    };
+export const WeatherWidget = ({ title = "Weather", api, ...props }) => {
+    const save = () => api.saveState({ savedAt: Date.now() });
 
     return (
         <Widget {...props}>
             <Panel>
-                <Heading text={title} />
-                <SubHeading text={subtitle} />
-                <button onClick={handleSaveData}>Save Data</button>
+                <SubHeading2 title={title} />
+                <Button title="Save" onClick={save} />
             </Panel>
         </Widget>
     );
@@ -264,52 +263,40 @@ export const MyWidget = ({
 
 ### Widget Communication
 
-#### Publishing Events
-
-Widgets communicate via publish/subscribe:
+Widgets publish and listen for events with the `useWidgetEvents` hook, used in a component inside `<Widget>`:
 
 ```javascript
-// Publish an event
-api.publishEvent("user-searched", { query: "my search" });
+import { useEffect } from "react";
+import { useWidgetEvents } from "@trops/dash-core";
+
+const { publishEvent, listen, listeners } = useWidgetEvents();
+
+// Publish an event listed in the config's `events`
+publishEvent("citySelected", { city: "Boston" });
+
+// Handle an event listed in the config's `eventHandlers`
+useEffect(() => {
+    listen(listeners, {
+        cityChanged: ({ message }) => console.log(message.city),
+    });
+}, [listen, listeners]);
 ```
 
-#### Listening for Events
-
-Set up listeners in workspace configuration or in the widget:
-
-```javascript
-// Register event listeners
-api.registerListeners(
-    ["user-searched"], // Events to listen for
-    {
-        "user-searched": (payload) => {
-            console.log("User searched:", payload.query);
-        },
-    }
-);
-```
+Which widget's event reaches which handler is set on the dashboard. A handler gets an envelope; what was published is in its `message`.
 
 ### Widget Data Storage
 
-Store and retrieve data using the widget API:
+Each widget has its own saved state, in a file on this computer:
 
 ```javascript
-// Store data (auto-saved to Electron app)
-api.storeData({
-    searchHistory: ["query1", "query2"],
-    preferences: { theme: "dark" },
-});
+// Save any JSON value (replaces what was saved)
+await api.saveState({ searchHistory: ["query1", "query2"] });
 
-// Read data
-api.readData({
-    callbackComplete: (data) => {
-        console.log("Loaded data:", data);
-    },
-    callbackError: (error) => {
-        console.error("Failed to load data:", error);
-    },
-});
+// Load it, with a fallback for the first time
+const state = await api.loadState({ searchHistory: [] });
 ```
+
+For named files or appending, use `api.storeData` and `api.readData`.
 
 ### Using Contexts for Dependency Injection
 
@@ -321,7 +308,8 @@ import { createContext } from "react";
 export const MyWidgetContext = createContext({});
 
 // MyWidget.js — Context wraps sub-components inside the widget
-import { Widget, Panel } from "@trops/dash-react";
+import { Widget } from "@trops/dash-core";
+import { Panel } from "@trops/dash-react";
 import { MyWidgetContext } from "./MyWidgetContext";
 import { useGoogleMaps } from "./hooks/useGoogleMaps";
 import { MapView } from "./components/MapView";
@@ -354,94 +342,62 @@ export const MapView = () => {
 
 ## Available Components
 
-The [dash-react](../dash-react/) library provides UI components:
+[dash-react](https://github.com/trops/dash-react) provides the themed UI components. Use them instead of raw HTML controls, so your widget follows the user's theme. Some of the most used:
 
-**Layout Components:**
+-   **Layout:** `Panel`, `Card`, `Container`, `Tabs`, `Accordion`
+-   **Text:** `SubHeading2`, `SubHeading3`, `Paragraph`, `SectionLabel`
+-   **Actions:** `Button`, `ButtonIcon`, `Menu`, `MenuItem`, `Modal`
+-   **Form & input:** `InputText`, `TextArea`, `SelectInput`, `SearchInput`, `Checkbox`, `Switch`
+-   **Data & status:** `Table`, `DataList`, `Tag`, `AlertBanner`, `EmptyState`, `ProgressBar`, `Toast`
 
--   `Panel`, `DashPanel` - Card/container components
--   `Container`, `LayoutContainer` - Layout helpers
--   `Header`, `SubHeader`, `Footer`
--   `MainLayout`, `MainSection`, `MainContent`
--   `Widget` - Widget container
-
-**Interactive Components:**
-
--   `Button`, `ButtonIcon` - Action buttons
--   `Menu`, `MenuItem` - Menus and navigation
--   `Toggle` - Toggle switches
--   `Modal` - Modal dialogs
--   `Notification` - Alert notifications
--   `SlidePanelOverlay` - Side panel overlay
--   `Tag` - Labels and tags
-
-**Form & Input:**
-
--   `Form` - Form utilities
--   `CodeEditor`, `CodeRenderer` - Code input/display
-
-**Utilities:**
-
--   `ErrorBoundary`, `ErrorMessage` - Error handling
--   `Text` - Typography helpers
--   `Draggable` - Drag-and-drop support
-
-See [dash-react documentation](../dash-react/README.md#component-overview) for full reference.
+See the [dash-react README](https://github.com/trops/dash-react#readme) for the rest.
 
 ## Distributing Widgets
 
-### Publishing as npm Package
+### To the Dash Registry
 
-1. Update `package.json` with widget name and version
-2. Bundle widgets:
-    ```bash
-    npm run package-widgets
-    ```
-3. Version bump:
-    ```bash
-    npm version patch
-    ```
-4. Push to repository:
-    ```bash
-    git push origin master
-    ```
-
-A GitHub workflow automatically publishes the package.
-
-### Using External Widget Packages
-
-In your main Dash component, import and register external widgets:
-
-```javascript
-import * as MyWidgets from "@your-org/my-widgets-package/dist";
-
-Object.keys(MyWidgets).forEach((widgetName) => {
-    ComponentManager.registerWidget(MyWidgets[widgetName], widgetName);
-});
+```bash
+npm run publish-to-registry -- --widget Weather --dry-run   # Preview the manifest
+npm run publish-to-registry -- --widget Weather             # Publish one widget folder
+npm run publish-to-registry -- --all                        # Publish every widget folder
 ```
+
+Publishing opens your browser to sign in to the registry.
+
+### As a ZIP
+
+```bash
+npm run package-zip -- --widget Weather
+```
+
+This writes `widgets-weather-v<version>.zip` to the project root.
+
+### Installing Widgets
+
+In Dash, open **Settings › Widgets** to browse the registry or install from a ZIP file or a folder. Dash shows the permissions a package asks for before installing it.
 
 ## Packaging for Distribution
 
-### Mac .dmg File
+`npm run make` builds for the computer it runs on: a `.dmg` and a `.zip` on Mac, a Squirrel `.exe` installer on Windows. `npm run make:universal` makes a Mac build for both Intel and Apple silicon. Without signing credentials the build is unsigned.
 
-Create a distributable Mac application:
+### Signing a Mac build
 
-1. Set up Apple Developer account with code signing certificates
-2. Create Application-Specific Password in Apple website
-3. Install and configure XCode
-4. Set environment variables in `.env`
-5. Build the package:
+1. Set up an Apple Developer account with a code signing certificate
+2. Create an app-specific password for your Apple ID
+3. In `.env`, set the `REACT_APP_APPLE_*` variables, and set `REACT_APP_APP_NAME` and `REACT_APP_PACKAGE_NAME` to `Dash`
+4. Run `npm run make`. The app is signed, and notarized, during the build
+5. Notarize and staple the `.dmg` itself:
 
-    ```bash
-    npm run package
-    ```
-
-    This creates an `/out/make/[YourApp].dmg` file
-
-6. Notarize with Apple (required for distribution):
     ```bash
     npm run apple-notarize
     npm run apple-staple
     ```
+
+    Both scripts expect `out/make/Dash.dmg`.
+
+### Releases
+
+Pushing a `v*` tag runs `.github/workflows/release-app.yml`: it runs the end-to-end tests, builds the Mac (universal, signed and notarized) and Windows installers, and publishes them as a GitHub Release. The installed app updates itself from there.
 
 ## Updating from Template Repository
 
@@ -460,28 +416,25 @@ git checkout master
 git merge template/master
 ```
 
+A repo made with **Use this template** shares no history with it, so the first merge needs `--allow-unrelated-histories`.
+
 ## MCP Dash Server
 
-Dash includes a built-in MCP (Model Context Protocol) server that lets external LLM clients — such as Claude Desktop, Cursor, or any MCP-compatible agent — connect to your running Dash instance and control dashboards, widgets, themes, and providers programmatically.
+Dash includes a built-in MCP (Model Context Protocol) server that lets external LLM clients, such as Claude Desktop, Claude Code or Cursor, connect to your running Dash and work with its dashboards, widgets, themes, connections and bot teams.
 
-**Full reference:** [docs/MCP_DASH_SERVER.md](./docs/MCP_DASH_SERVER.md) — complete API documentation with all 19 tools, 3 prompts, 5 resources, and usage examples.
+**Full reference:** [docs/MCP_DASH_SERVER.md](./docs/MCP_DASH_SERVER.md)
 
 ### Overview
 
 -   **Localhost only** — binds to `127.0.0.1` (never exposed to the network)
--   **Default port:** `3141` (configurable in Settings)
--   **Endpoint:** `https://127.0.0.1:3141/mcp`
--   **Authentication:** Bearer token (auto-generated UUID)
--   **Rate limit:** 60 requests per minute
--   **Lifecycle:** Auto-starts when enabled; shuts down gracefully when the app closes
+-   **Endpoint:** `https://127.0.0.1:3141/mcp` (the port can be changed)
+-   **Certificate:** self-signed, made by Dash on first start
+-   **Authentication:** Bearer token (auto-generated)
+-   **Lifecycle:** Off until you start it; after that it starts with the app
 
-### Enabling the Server
+### Connecting a Client
 
-Open **Dash Settings**, find the **MCP Dash Server** section, and toggle it on. Your bearer token is displayed there — copy it for use in client configuration.
-
-### Connecting from Claude Desktop
-
-Add the following to your `claude_desktop_config.json`:
+Open **Settings › Account & app**, find **MCP Server** and choose **Start server**. **Connect an app** there has ready-to-paste setup for most apps and for Claude Code, with your token and certificate path filled in. It looks like this:
 
 ```json
 {
@@ -489,89 +442,61 @@ Add the following to your `claude_desktop_config.json`:
         "dash": {
             "command": "npx",
             "args": [
+                "-y",
                 "mcp-remote",
                 "https://127.0.0.1:3141/mcp",
                 "--header",
                 "Authorization: Bearer YOUR_TOKEN_HERE"
             ],
             "env": {
-                "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+                "NODE_EXTRA_CA_CERTS": "/path/to/Dash/certs/cert.pem"
             }
         }
     }
 }
 ```
 
-Replace `YOUR_TOKEN_HERE` with the token from Dash Settings, then restart Claude Desktop. The `mcp-remote` bridge is downloaded automatically by `npx`.
+`NODE_EXTRA_CA_CERTS` makes the client trust Dash's own certificate, so there's no need to turn certificate checking off.
 
-### Available Tools
+### Tools
 
-| Category  | Tool                    | Description                                                    |
-| --------- | ----------------------- | -------------------------------------------------------------- |
-| Dashboard | `list_dashboards`       | List all dashboards with their IDs, names, and widget counts   |
-| Dashboard | `get_dashboard`         | Get full details of a dashboard including layout and widgets   |
-| Dashboard | `create_dashboard`      | Create a new dashboard with the given name                     |
-| Dashboard | `delete_dashboard`      | Delete a dashboard by ID                                       |
-| Dashboard | `get_app_stats`         | Get counts of dashboards, widgets, themes, and providers       |
-| Widget    | `add_widget`            | Add a widget to a dashboard by component name                  |
-| Widget    | `remove_widget`         | Remove a widget instance from a dashboard by its ID            |
-| Widget    | `configure_widget`      | Update a widget's configuration (merged into existing config)  |
-| Widget    | `list_widgets`          | List available widgets from the registry                       |
-| Widget    | `search_widgets`        | Search the widget registry by keyword                          |
-| Theme     | `list_themes`           | List all saved themes with active state                        |
-| Theme     | `get_theme`             | Get full details of a theme including all color values         |
-| Theme     | `create_theme`          | Create a new theme from a colors object                        |
-| Theme     | `create_theme_from_url` | Extract brand colors from a website URL and generate a theme   |
-| Theme     | `apply_theme`           | Apply a saved theme to the active dashboard                    |
-| Provider  | `list_providers`        | List all configured providers (credentials are never returned) |
-| Provider  | `add_provider`          | Add a new credential or MCP provider (encrypted at rest)       |
-| Provider  | `remove_provider`       | Remove a provider and its stored credentials permanently       |
+Each tool has a switch under **MCP Server › Tools**; a tool that's off isn't offered to clients.
 
-### Available Resources
+| Group              | What a client can do                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| Bots               | List, test, create and change bots (**off by default**)                                    |
+| Teams and tasks    | Ask a team's lead, give it a task and follow it. Answering approvals is **off by default** |
+| Dashboards         | List, read, create and delete dashboards; search the registry                              |
+| Widgets and layout | Find, install, add, configure, move and remove widgets                                     |
+| Connections        | List, add and remove connections (the `*_provider` tools)                                  |
+| Themes and guides  | List, create and apply themes; read Dash's setup guides                                    |
 
-| Resource         | URI                        | Description                                                         |
-| ---------------- | -------------------------- | ------------------------------------------------------------------- |
-| Active Dashboard | `dash://dashboards/active` | Current active dashboard — layout, widgets, theme, and widget count |
-| All Dashboards   | `dash://dashboards`        | Summary of all dashboards — IDs, names, widget counts, active state |
-| All Themes       | `dash://themes`            | All saved themes — names, active state, and color definitions       |
-| All Providers    | `dash://providers`         | All configured providers — names, types, classes (no secrets)       |
-| App Info         | `dash://app/info`          | Application info — version, appId, and aggregate counts             |
+There are also prompts (`build-dashboard`, `design-theme`, `setup-provider`) and read-only resources (`dash://dashboards`, `dash://dashboards/active`, `dash://themes`, `dash://providers`, `dash://app/info`).
 
 ### Security
 
--   **Localhost-only binding** — the server never listens on external interfaces
 -   **Bearer token required** — every request must include the `Authorization` header
 -   **No secrets in responses** — credential values are never returned by any tool or resource
--   **Rate limiting** — 60 requests per minute to prevent abuse
--   **Token regeneration** — generate a new token at any time from Dash Settings
-
-## Advanced Topics
-
-For detailed information on advanced topics, see the documentation:
-
--   **MCP Dash Server** — See [MCP Dash Server](#mcp-dash-server) above
--   **Hot Module Reloading** - See [DEVELOPMENT_WORKFLOW.md](./docs/DEVELOPMENT_WORKFLOW.md)
--   **Widget Registry** - See [WIDGET_REGISTRY.md](./docs/WIDGET_REGISTRY.md)
--   **Provider System** - See [PROVIDER_API_SETUP.md](./docs/PROVIDER_API_SETUP.md)
--   **Web-based Dashboards** - The @trops/dash-react package can be used in React web apps with minimal adaptation
+-   **Rate limiting** — 60 requests per minute
 
 ## Troubleshooting
 
-For common issues and solutions, see [QUICK_START.md](./docs/QUICK_START.md).
+-   **`npm run setup` says Node is too new:** use the commands in [Installation](#installation).
+-   **The app opens without styles:** run `npm run build:css`.
+-   **Anything else:** see [QUICK_START.md](./docs/QUICK_START.md).
+
+## Contributing
+
+Pull requests go against `master` and run `.github/workflows/pr-ci.yml`. Run `npm run ci` first; it needs nvm. [CLAUDE.md](./CLAUDE.md) describes the full development and release process. Framework changes belong in [dash-core](https://github.com/trops/dash-core), and shared UI components in [dash-react](https://github.com/trops/dash-react).
 
 ## Contact & Support
 
 For questions or support, please [open an issue](https://github.com/trops/dash/issues) on GitHub.
 
-## Contributing & Future
+## License
 
-Planned improvements:
-
--   Pre-compiled dashboard configurations for distribution
--   Streamlined Apple notarization process
--   GitHub Actions for automated widget package creation
--   Web-based (non-Electron) dashboard support
+ISC. See [LICENSE](./LICENSE).
 
 ---
 
-**Learn more:** [Full Documentation Index](./docs/INDEX.md) | [dash-react Library](../dash-react/)
+**Learn more:** [Full Documentation Index](./docs/INDEX.md) | [dash-core](https://github.com/trops/dash-core) | [dash-react](https://github.com/trops/dash-react)

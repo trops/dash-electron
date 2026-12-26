@@ -142,6 +142,40 @@ const checkSteps = (b) => (b && b.checks && b.checks.steps) || [];
 const cronOf = (b) =>
     ((b.schedules || []).find((s) => s && s.cron) || {}).cron || null;
 
+// Dashboard settings › Wiring: opens a bot or widget to its events (grouped
+// by sender since dash-core #1176), and returns them.
+async function wiringEvents(scope, sender) {
+    // Whole name, any capitals: a seeded widget reads "Open Tickets".
+    const toggle = (verb) =>
+        scope.getByRole("button", {
+            name: new RegExp(`^${verb} events from ${sender}$`, "i"),
+        });
+    const show = toggle("Show");
+    // The picked event's sender is open already; bots load a moment later.
+    const hide = toggle("Hide");
+    await show.or(hide).first().waitFor();
+    if (await show.count()) await show.click();
+    await hide.waitFor();
+    return scope.locator('[data-testid^="event-"]');
+}
+
+// Workflow complete › On success › + Add › Show the result in a widget, with
+// the end row picked: the widget matching `re`. False when it isn't offered.
+async function showResultIn(page, re) {
+    const c = page.locator('[data-testid="workflow-end-pass"]');
+    const shown = c.locator('select[aria-label="Widget"] option:checked');
+    if ((await shown.allInnerTexts()).some((t) => re.test(t))) return true;
+    await c.getByRole("button", { name: "Add to On success" }).click();
+    await c.getByRole("button", { name: /^Show the result in a wid/ }).click();
+    const sel = c.locator('select[aria-label="Widget"]').last();
+    const label = (await sel.locator("option").allInnerTexts()).find((o) =>
+        re.test(o)
+    );
+    if (!label) return false;
+    await sel.selectOption({ label });
+    return true;
+}
+
 // Polls until fn() is truthy (saves are async). Fails with `what`.
 async function until(fn, what, timeout = 8000) {
     await expect
@@ -243,6 +277,10 @@ const FEATURES = {
     // dash-core DASH-337 (marks 31, 66): a new bot step's panel: Find a
     // bot: yours or the registry, + Make a new bot, On this team with Use
     // here (was the "Which bot" picker and "make a new one").
+    // dash-core bot-teams TEAM-018 AC28: a step opens with its whole flow;
+    // Step N of M with ‹ ›; the line ends with Workflow complete.
+    "step-flow": () =>
+        coreFile("dist/index.js").includes('"workflow-step-flow"'),
     "new-step-panel": () =>
         coreFile("dist/index.js").includes('"workflow-new-step"'),
     // dash-core DASH-337 D8c (John 2026-12-16): Turn off lead on the lead's
@@ -525,7 +563,7 @@ async function pickRow(loc) {
 }
 async function nothingPicked(page) {
     const picked = page.locator(
-        '[data-testid="workflow-view"] [data-selected="true"], [data-testid="workflow-view"] button[data-testid][aria-current="true"]'
+        '[data-testid="workflow-view"] [data-selected="true"]:not([data-testid="workflow-step-block"]), [data-testid="workflow-view"] button[data-testid][aria-current="true"]'
     );
     if (await picked.count()) await picked.first().click();
 }
@@ -842,7 +880,20 @@ async function folderWaitStart(page) {
 // The Create window (DASH-337): a door opened it.
 const createWindow = (page) => page.locator('[data-testid="create-window"]');
 
+// The + beside Dash › Dashboard (the nav's own New dashboard is gone, John
+// 2026-12-25): Create on Making a dashboard.
+async function newDashboard(page) {
+    await page.getByRole("button", { name: "Make something" }).click();
+    await createWindow(page)
+        .locator('[data-testid="create-kinds"]')
+        .getByRole("button", { name: /^(A )?dashboard/i })
+        .click();
+}
+
 module.exports = {
+    newDashboard,
+    wiringEvents,
+    showResultIn,
     test,
     seedCodeFactoryWidgets,
     createWindow,
