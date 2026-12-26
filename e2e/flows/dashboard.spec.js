@@ -739,6 +739,8 @@ async function withFolders(page) {
             await window.mainApi.menuItems.saveMenuItem(appId, m);
     }, F.APP_ID);
     await F.reload(page);
+    // The shown dashboard isn't in a folder: Uncategorized opens by itself.
+    await expect(inFolder(page, "Uncategorized", "Probe")).toBeVisible();
 }
 const menuIdOf = async (page, id) => {
     const ws = await F.workspace(page, id);
@@ -751,9 +753,6 @@ test("SB7 A folder opens and closes; it stays that way", async ({
     await withFolders(page);
     const loose = folderIn(page, "Uncategorized");
     const probe = inFolder(page, "Uncategorized", "Probe");
-    if (!(await probe.isVisible()))
-        await loose.getByRole("button", { name: /^Uncategorized/ }).click();
-    await expect(probe).toBeVisible();
     await loose.getByRole("button", { name: /^Uncategorized/ }).click();
     await expect(probe).toHaveCount(0);
     await F.reload(page);
@@ -767,8 +766,6 @@ test("SB8 Drag a dashboard onto a folder and back out", async ({
     await withFolders(page);
     const id = (await F.workspaces(page)).find((w) => w.name === "Probe").id;
     const loose = folderIn(page, "Uncategorized");
-    if (!(await inFolder(page, "Uncategorized", "Probe").isVisible()))
-        await loose.getByRole("button", { name: /^Uncategorized/ }).click();
     await inFolder(page, "Uncategorized", "Probe").dragTo(
         folderIn(page, "Shop")
     );
@@ -797,9 +794,7 @@ test("SB9 Collapsed: + first, a folder's icon lists its dashboards", async ({
     const menu = page.locator('[data-testid="nav-dashboards-menu"]');
     await menu.getByRole("button", { name: /^Probe$/ }).click();
     await expect(menu).toHaveCount(0);
-    await expect(
-        page.getByRole("heading", { name: "Probe", exact: true }).first()
-    ).toBeVisible();
+    await expect(page.getByText(/^Probe team/).first()).toBeVisible();
 });
 
 test("SB4 Settings opens Settings", async ({ app: { page } }) => {

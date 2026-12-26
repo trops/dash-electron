@@ -145,15 +145,14 @@ const cronOf = (b) =>
 // Dashboard settings › Wiring: opens a bot or widget to its events (grouped
 // by sender since dash-core #1176), and returns them.
 async function wiringEvents(scope, sender) {
-    const show = scope.getByRole("button", {
-        name: `Show events from ${sender}`,
-        exact: true,
-    });
+    // Whole name, any capitals: a seeded widget reads "Open Tickets".
+    const toggle = (verb) =>
+        scope.getByRole("button", {
+            name: new RegExp(`^${verb} events from ${sender}$`, "i"),
+        });
+    const show = toggle("Show");
     // The picked event's sender is open already; bots load a moment later.
-    const hide = scope.getByRole("button", {
-        name: `Hide events from ${sender}`,
-        exact: true,
-    });
+    const hide = toggle("Hide");
     await show.or(hide).first().waitFor();
     if (await show.count()) await show.click();
     await hide.waitFor();
