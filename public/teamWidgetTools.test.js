@@ -315,7 +315,7 @@ describe("guide (DASH-201: short, generated, required)", () => {
         assert.deepEqual(g.tools["made-up"], []);
     });
 
-    it("fits inline: under 8 KB, provider tools aside", () => {
+    it("fits inline: under 9 KB, provider tools aside", () => {
         const { tools } = setup();
         for (const req of [
             {},
@@ -350,7 +350,7 @@ describe("guide (DASH-201: short, generated, required)", () => {
         ]) {
             const g = tools.guide(req);
             assert.ok(
-                checks.guideBytes(g.rules) <= 8 * 1024,
+                checks.guideBytes(g.rules) <= 9 * 1024,
                 `${JSON.stringify(req)}: ${checks.guideBytes(g.rules)} bytes`
             );
         }
@@ -370,7 +370,7 @@ describe("guide (DASH-201: short, generated, required)", () => {
         const g = tools.guide({ providers: ["slack"] });
         assert.equal(g.example, "SlackListChannels");
         assert.match(g.rules, /EXAMPLE — SlackListChannels/);
-        assert.match(g.rules, /useMcpProvider\("slack"\)/);
+        assert.match(g.rules, /useConnection\("<connection ID>"\)/);
     });
 
     it("build_widget refuses until the session read the guide", async () => {

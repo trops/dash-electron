@@ -126,4 +126,10 @@ describe("providerCallProblems", () => {
         const code = `callTool("anything", { a: 1 });`;
         assert.deepEqual(providerCallProblems(code, config, {}), []);
     });
+
+    it("a named connection's calls are checked against its service's tools", () => {
+        const named = `export default { connections: [{ id: "@modelcontextprotocol/server-filesystem" }] };`;
+        const out = providerCallProblems(`callTool("nope", {});`, named, live);
+        assert.match(out[0], /no tool nope/);
+    });
 });

@@ -12,7 +12,7 @@
 2. Why Both Architectures Exist
 3. MCP Research Strategy
 4. The MCP Architecture in Dash
-5. Using `useMcpProvider` in Widgets (mcp class)
+5. Using `useConnection` in Widgets (mcp class)
 6. Using `useWidgetProviders` + IPC in Widgets (credential class)
 7. Provider Configuration for Credentials
 8. Mapping Provider Capabilities to Widget UI
@@ -28,7 +28,7 @@ values in its `.dash.js`:
 | Class        | Hook                                       | When                                                                                        | IPC surface                                         |
 | ------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | `credential` | `useWidgetProviders` + `useProviderClient` | Service has a custom MCP server in dash-electron's main process exposing direct IPC methods | `window.mainApi.<service>.<method>(...)`            |
-| `mcp`        | `useMcpProvider`                           | Service is reached via a generic MCP server                                                 | `mcp.callTool(name, args)` / `mcp.getResource(uri)` |
+| `mcp`        | `useConnection`                            | Service is reached via a generic MCP server                                                 | `mcp.callTool(name, args)` / `mcp.getResource(uri)` |
 
 Look up the project's `src/AiAssistant/providerApiRegistry.js` to see which
 services are `credential`-class and what methods they expose. Anything not in
@@ -137,16 +137,18 @@ Widget (renderer)          Main Process              External Service
 
 ---
 
-## 5. Using `useMcpProvider` in Widgets (mcp class)
+## 5. Using `useConnection` in Widgets (mcp class)
 
-The `useMcpProvider` hook is the primary way widgets interact with MCP servers:
+A widget names the exact connection it was built with, in its config's
+`connections` and in `useConnection`. (`providers` with `useMcpProvider("<type>")`
+is the older form: it still works, but don't write new widgets with it.)
 
 ```javascript
-import { useMcpProvider } from "@trops/dash-core";
+import { useConnection } from "@trops/dash-core";
 
 export const MyWidget = ({ api, ...props }) => {
-    // Connect to the MCP server by name
-    const mcp = useMcpProvider("algolia");
+    // The ID in the config: connections: [{ id: "algolia-mcp", required: true }]
+    const mcp = useConnection("algolia-mcp");
 
     // Call a tool
     const handleSearch = async (query) => {
@@ -346,18 +348,18 @@ Electron app, not in individual widgets.**
 ### What the widget does
 
 The widget simply declares which provider it needs in its `.dash.js` `userConfig`,
-then calls `useMcpProvider()` in the component. It never handles credentials or
+then calls `useConnection()` in the component. It never handles credentials or
 connection setup:
 
 ```javascript
 // In the widget component — that's it
-const mcp = useMcpProvider("slack");
+const mcp = useConnection("slack-mcp-server");
 const channels = await mcp.callTool("list_channels", {});
 ```
 
 The connection is already established by the Electron app. Multiple widgets can
 share the same provider at runtime — a SlackChannels widget and a SlackMessages
-widget both call `useMcpProvider("slack")` and share the same underlying MCP
+widget both call `useConnection("slack-mcp-server")` and share the same underlying MCP
 connection. However, **every widget must declare its own `providers` array in its
 `.dash.js` file** — the Electron app handles deduplication and credential sharing,
 but each widget independently declares what it needs.

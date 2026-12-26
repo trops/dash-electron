@@ -212,6 +212,10 @@ function snapProvidersToSelection(configCode, selectedProvider) {
     if (!type || !providerClass) {
         return { source: configCode, rewrote: false };
     }
+    // It names its connection: that says more than the kind picked.
+    if (providerClass === "mcp" && /connections\s*:\s*\[/.test(configCode)) {
+        return { source: configCode, rewrote: false };
+    }
     const desired = `providers: [{ type: "${type}", providerClass: "${providerClass}", required: true }]`;
     // Replace the existing providers array if present.
     if (/providers\s*:\s*\[[^[\]]*?\]/.test(configCode)) {

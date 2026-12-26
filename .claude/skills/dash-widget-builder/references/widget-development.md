@@ -42,7 +42,7 @@ Without `--output-dir`, `widgetize` defaults to `src/Widgets/` for built-in widg
 For most widgets, you work on these files:
 
 -   **MyWidget.js** — The React component. This is where you build the UI, call
-    `useMcpProvider`, and present data with dash-react components.
+    `useConnection`, and present data with dash-react components.
 -   **MyWidget.dash.js** — Metadata: what component to render, which `workspace` group
     it belongs to, provider requirements, and user-configurable options.
 -   **MyWidgetContext.js** — A React context for sharing state between the widget
@@ -150,7 +150,7 @@ export default {
 ```
 
 These two widgets will be grouped together in the dashboard UI. They share the same
-MCP provider connection automatically (both call `useMcpProvider("slack")`), and they
+MCP provider connection automatically (both call `useConnection("slack-mcp-server")`), and they
 can communicate via pub/sub events (see Section 6).
 
 ### What the workspace key does NOT do
@@ -474,7 +474,7 @@ import { useWidgetProviders } from "@trops/dash-core";
 export const SlackWidget = (props) => {
     const { providers } = useWidgetProviders();
     const slackToken = providers?.slack?.credentials?.token;
-    // Use token to call APIs directly, or use useMcpProvider for MCP
+    // Use token to call APIs directly, or use useConnection for MCP
 };
 ```
 
@@ -482,7 +482,7 @@ export const SlackWidget = (props) => {
 
 There are two ways widgets talk to external services:
 
--   **`useMcpProvider`** — For MCP-based services. The widget calls MCP tools and never
+-   **`useConnection`** — For MCP-based services. The widget calls MCP tools and never
     sees raw credentials. This is the preferred approach for most integrations.
 -   **`useWidgetProviders`** — For direct credential access. The widget gets the raw
     token/key and makes API calls itself. Use this when no MCP server exists for the
@@ -554,7 +554,7 @@ const MyWidgetContent = () => {
 ### When NOT to use context
 
 -   **Cross-widget communication** — use pub/sub events (Section 6)
--   **MCP access** — just call `useMcpProvider()` directly in any component
+-   **MCP access** — just call `useConnection()` directly in any component
 -   **Persisted state** — use `api.saveState` / `api.loadState`
 
 ---
@@ -563,7 +563,7 @@ const MyWidgetContent = () => {
 
 Since providers and MCP connections are managed at the Electron app level, you
 **do not need** React Context to share MCP access between widgets. Multiple widgets
-can each call `useMcpProvider("slack")` independently and they share the same
+can each call `useConnection("slack-mcp-server")` independently and they share the same
 underlying connection automatically.
 
 For coordinating between widgets, use these approaches in order of preference:
@@ -636,7 +636,7 @@ import { FontAwesomeIcon } from "@trops/dash-react";
 // Core hooks and utilities — ALWAYS from @trops/dash-core
 import {
     useWidgetProviders,
-    useMcpProvider,
+    useConnection,
     useDashboard,
 } from "@trops/dash-core";
 ```
@@ -647,7 +647,7 @@ import {
     the `@trops/dash-react` re-export.
 -   **Never** import `ThemeContext` from a local path — always from `@trops/dash-react`
     to avoid dual context instances.
--   **Never** import `useWidgetProviders` or `useMcpProvider` from a local path —
+-   **Never** import `useWidgetProviders` or `useConnection` from a local path —
     always from `@trops/dash-core`.
 
 ---

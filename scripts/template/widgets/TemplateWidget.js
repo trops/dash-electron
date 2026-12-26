@@ -34,6 +34,16 @@ export const TemplateWidget = ({
     }, [listen, listeners]);
     */
 
+    /*
+    // Use a connection named in the .dash.js file's connections, with
+    // useConnection from @trops/dash-core (in the same inner component):
+    const slack = useConnection("slack-mcp-server");
+    useEffect(() => {
+        if (!slack.isConnected || slack.tools.length === 0) return;
+        slack.callTool("channels_list", {}).then(console.log);
+    }, [slack.isConnected, slack.tools.length]);
+    */
+
     // These are dash-react components, so they follow the user's theme.
     return (
         <Widget {...props} width={"w-full"} height={"h-full"}>

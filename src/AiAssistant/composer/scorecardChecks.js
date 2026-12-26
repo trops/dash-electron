@@ -38,7 +38,7 @@ function hasDataFetchSurface(code) {
     if (typeof code !== "string") return false;
     return (
         /window\.mainApi\./.test(code) ||
-        /\buseMcpProvider\s*\(/.test(code) ||
+        /\buse(McpProvider|Connection)\s*\(/.test(code) ||
         /\buseWidgetProviders\s*\(/.test(code) ||
         /\buseWebSocketProvider\s*\(/.test(code)
     );
@@ -109,7 +109,7 @@ const CHECKS = {
     //     to anything yet legitimately has no provider hook.
     5: (code) => {
         if (!hasDataFetchSurface(code)) return { pass: null, matches: [] };
-        const usesMcp = /\buseMcpProvider\s*\(/.test(code);
+        const usesMcp = /\buse(McpProvider|Connection)\s*\(/.test(code);
         const usesCredential = /\buseWidgetProviders\s*\(/.test(code);
         return {
             pass: usesMcp || usesCredential,
@@ -119,7 +119,7 @@ const CHECKS = {
     // 6 — parseMcpResponse for MCP, n/a for credential. We pass when
     //     EITHER the call exists OR the widget is credential-only.
     6: (code) => {
-        const usesMcp = /\buseMcpProvider\s*\(/.test(code);
+        const usesMcp = /\buse(McpProvider|Connection)\s*\(/.test(code);
         if (!usesMcp) return { pass: true, matches: [] };
         return {
             pass: /\bparseMcpResponse\s*\(/.test(code),

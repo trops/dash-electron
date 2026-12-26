@@ -192,14 +192,8 @@ const widgetDefinition = {
         },
     },
 
-    // Provider requirements (MCP or credential-based)
-    providers: [
-        {
-            type: "slack",
-            providerClass: "mcp", // "mcp" or "credential"
-            required: true,
-        },
-    ],
+    // The connections it uses, by ID (its card in Settings › Connections)
+    connections: [{ id: "slack-mcp-server", required: true }],
 
     // Inter-widget events
     events: ["search-completed"],
@@ -219,13 +213,13 @@ export default widgetDefinition;
 
 #### MCP Integration
 
-Access external services through the MCP provider system:
+Read a connection the config names with `useConnection`:
 
 ```javascript
-import { useMcpProvider } from "@trops/dash-core";
+import { useConnection } from "@trops/dash-core";
 
 export const SlackWidget = ({ api, ...props }) => {
-    const mcp = useMcpProvider("slack");
+    const mcp = useConnection("slack-mcp-server");
 
     const searchMessages = async (query) => {
         const result = await mcp.callTool("search_messages", { query });
@@ -268,7 +262,7 @@ UI components **must** come from `@trops/dash-react`. `Widget` and the core hook
 // CORRECT
 import { Panel, Button, ThemeContext } from "@trops/dash-react";
 import { FontAwesomeIcon } from "@trops/dash-react";
-import { Widget, useMcpProvider, useDashboard } from "@trops/dash-core";
+import { Widget, useConnection, useDashboard } from "@trops/dash-core";
 
 // WRONG - creates dual context instances or duplicates dependencies
 import { ThemeContext } from "./Context/ThemeContext";
@@ -902,7 +896,7 @@ npm run ci:release -- -m "feat(widgets): add Slack integration"
 2. Add the service (e.g., Slack, GitHub)
 3. Sign in or enter its credentials
 4. Check that it shows as connected
-5. In your widget, use `useMcpProvider("type")` and check `isConnected`
+5. In your widget, use `useConnection("<its ID>")` and check `isConnected`
 
 ### Getting Help
 

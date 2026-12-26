@@ -19,6 +19,11 @@
  * providers. Both fall back to an empty array when neither source
  * exists.
  */
+jest.mock("@trops/dash-core", () => ({
+    declaredProviders: jest.requireActual(
+        "../../node_modules/@trops/dash-core/dist/scanner/index.js"
+    ).declaredProviders,
+}));
 const {
     buildPreviewWidgetData,
     extractProviderDeclarations,
@@ -201,5 +206,15 @@ describe("extractProviderDeclarations", () => {
             type: "slack",
             providerClass: "credential",
         });
+    });
+
+    test("a named connection, under its service", () => {
+        const code = `export default { connections: [{ id: "slack-mcp-server", required: true }] };`;
+        expect(extractProviderDeclarations(code)).toEqual([
+            expect.objectContaining({
+                type: "slack",
+                named: "slack-mcp-server",
+            }),
+        ]);
     });
 });

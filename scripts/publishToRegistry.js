@@ -24,6 +24,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { connectionsIn } = require("./lib/connectionsIn.cjs");
 const { execSync } = require("child_process");
 const {
     authenticate,
@@ -172,6 +173,8 @@ function parseDashConfig(filePath) {
             }
         }
     }
+
+    providers.push(...connectionsIn(content));
 
     return {
         name: fileName,

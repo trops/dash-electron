@@ -12,8 +12,8 @@ const {
 const { DASH_REACT_PROPS } = require("./widgetGuideData");
 
 describe("buildWidgetGuide", () => {
-    test("fits inline: never over 8 KB", () => {
-        expect(GUIDE_LIMIT).toBe(8 * 1024);
+    test("fits inline: never over 8.75 KB", () => {
+        expect(GUIDE_LIMIT).toBe(8.75 * 1024);
         const many = Object.keys(DASH_REACT_PROPS).slice(0, 60);
         for (const req of [
             {},
@@ -38,7 +38,7 @@ describe("buildWidgetGuide", () => {
         expect(text).toMatch(/userConfig/);
         expect(text).toMatch(/useMcpProvider/);
         // Both kinds of connection, in Dash's own words.
-        expect(text).toMatch(/providerClass: "mcp"\|"credential"/);
+        expect(text).toMatch(/providerClass: "credential"/);
         // The user picks the connection, so its name is never in the code.
         expect(text).toMatch(/name a connection in code/);
     });
@@ -84,4 +84,13 @@ describe("buildWidgetGuide", () => {
         expect(g.example).toBe(null);
         expect(bytes(g.text)).toBeLessThanOrEqual(GUIDE_LIMIT);
     });
+});
+
+test("new widgets name their connections: the rules and the example", () => {
+    const { text } = buildWidgetGuide({ providers: ["slack"] });
+    expect(text).toMatch(/connections: \[\{ id: "<connection ID>"/);
+    expect(text).toMatch(/useConnection\(id, "Work"\)/);
+    const example = text.slice(text.indexOf("EXAMPLE —"));
+    expect(example).toMatch(/useConnection\("<connection ID>"\)/);
+    expect(example).not.toMatch(/useMcpProvider/);
 });
