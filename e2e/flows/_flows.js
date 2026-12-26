@@ -398,6 +398,9 @@ const FEATURES = {
     // by the connector and tools it was built with.
     "connector-identity": () =>
         coreFile("dist/index.js").includes('"provider-from"'),
+    // A widget missing a required connection sets it up in its own place.
+    "widget-connections": () =>
+        coreFile("dist/index.js").includes('"widget-connections"'),
     // DASH-351: Settings › Connections in place of Providers & tools.
     "connect-window": () =>
         coreFile("dist/index.js").includes("connections-page"),
