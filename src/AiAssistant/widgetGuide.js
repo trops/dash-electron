@@ -4,7 +4,7 @@
  * was too big to show, so it was saved to a file and grepped, and pointed
  * at a props reference that never arrived).
  *
- * It fits inline (GUIDE_LIMIT, under 8 KB before the provider tools): the
+ * It fits inline (GUIDE_LIMIT, under 9 KB before the provider tools): the
  * hard rules, the props of the components the widget uses (generated from
  * dash-react — widgetGuideData.js — never hand-written) and the closest
  * example widget's code. Bundled into public/lib/widgetChecks.cjs for the
@@ -13,7 +13,7 @@
 import { DASH_REACT_PROPS, GUIDE_EXAMPLES } from "./widgetGuideData";
 
 /** The guide's size limit (bytes), provider tool lists aside. */
-export const GUIDE_LIMIT = 8 * 1024;
+export const GUIDE_LIMIT = 8.75 * 1024;
 
 /** The most components one guide lists. */
 export const MAX_COMPONENTS = 20;
@@ -38,7 +38,7 @@ export const GUIDE_RULES = `DASH WIDGET GUIDE — build_widget checks every rule
 
 FILES
 - widgets/<Name>.js: the component (export default function <Name>(props)).
-- widgets/<Name>.dash.js: import <Name> from "./<Name>"; export default { component: <Name>, canHaveChildren: false, workspace: "ai-built", type: "widget", userConfig: { key: { type: "text"|"number"|"select"|"url"|"email"|"secret", defaultValue, displayName, instructions, required } }, providers: [{ type: "<provider>", providerClass: "mcp"|"credential" (API key), required: true }] }.
+- widgets/<Name>.dash.js: import <Name> from "./<Name>"; export default { component: <Name>, canHaveChildren: false, workspace: "ai-built", type: "widget", userConfig: { key: { type: "text"|"number"|"select"|"url"|"email"|"secret", defaultValue, displayName, instructions, required } }, connections: [{ id: "<connection ID>", required: true }] }.
 - Every value the user could change (a query, a channel, a path, a URL, a label) is a userConfig setting, read from props — never written into the code. When changing a widget, keep its settings and events as they are.
 
 UI — @trops/dash-react only
@@ -51,8 +51,11 @@ UI — @trops/dash-react only
 - Less is more: label + control, no hint repeating the screen; chosen items first; "Show N more", never an inner scroll box; options, not free text.
 
 DATA
-- MCP: const { callTool, isConnected, tools } = useMcpProvider("<type>") from @trops/dash-core; wait for isConnected and tools.length, then callTool("<tool>", args) with the tool names and inputs below. Results are external: check their shape.
-- Never fetch an API with keys, or name a connection in code: the user picks the "connection".
+- connections: the exact connections it's built for, by the IDs given with the tools below. Each is a row the user sets.
+- const { callTool, isConnected, tools } = useConnection("<connection ID>") from @trops/dash-core; wait for isConnected and tools.length, then callTool("<tool>", args) with the tool names and inputs below. Results are external: check their shape.
+- Several: one entry and one useConnection each (slack.callTool(…)). Two accounts of one: list its ID twice, { id, name: "Work" }, and useConnection(id, "Work").
+- No ID given (an API key): providers: [{ type: "<provider>", providerClass: "credential", required: true }]. Changing a widget that uses useMcpProvider: move it to connections when its ID is given.
+- Never fetch an API with keys, or name a connection in code by the user's own name for it.
 - Events: const { publishEvent } = useWidgetEvents(); publishEvent("thingSelected", data). Widgets never start bots.
 - The widget's own data: api.loadState(default) / api.saveState(value).`;
 
@@ -95,6 +98,15 @@ export function guideComponents(components = []) {
         : CORE_COMPONENTS;
 }
 
+/** An example written with useMcpProvider, in the form new widgets use. */
+export const namedConnections = (code) =>
+    String(code)
+        .replace(
+            /useMcpProvider\(\s*["'][\w-]+["']\s*\)/g,
+            'useConnection("<connection ID>")'
+        )
+        .replace(/\buseMcpProvider\b/g, "useConnection");
+
 /** The closest example: same provider, then the most components shared. */
 export function closestExample({ providers = [], components = [] } = {}) {
     const types = (providers || []).map((p) => String(p).toLowerCase());
@@ -125,7 +137,9 @@ export function buildWidgetGuide({ providers = [], components = [] } = {}) {
     const room = GUIDE_LIMIT - bytes(head + "\n\n");
     let example = null;
     for (const e of closestExample({ providers, components: names })) {
-        const block = `EXAMPLE — ${e.name} (follow its shape, not its provider)\n${e.code}`;
+        const block = `EXAMPLE — ${
+            e.name
+        } (follow its shape, not its connection)\n${namedConnections(e.code)}`;
         if (bytes(block) <= room) {
             example = { name: e.name, block };
             break;

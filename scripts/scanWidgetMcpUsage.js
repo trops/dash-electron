@@ -42,6 +42,18 @@ function _captureAll(code, pattern) {
 
 function scanWidgetMcpUsage(componentCode) {
     if (typeof componentCode !== "string" || !componentCode) return {};
+    // dash-core's own scan, when it has it: each tool with the connection
+    // it's called on.
+    const { scanFileForMcpUsage } = require("@trops/dash-core/scanner");
+    if (scanFileForMcpUsage) {
+        const { providers, tools, byServer } =
+            scanFileForMcpUsage(componentCode);
+        return Object.fromEntries(
+            providers
+                .map((p) => [p, { tools: [...(byServer?.[p] || tools)] }])
+                .filter(([, v]) => v.tools.length)
+        );
+    }
 
     const stripped = _stripLineComments(componentCode);
 

@@ -983,11 +983,27 @@ function isAppIdName(name) {
 
 /** The provider types a .dash.js config declares. */
 function declaredProviderTypes(configCode) {
-    const block = /providers\s*:\s*\[([\s\S]*?)\]/.exec(configCode);
-    if (!block) return [];
-    return [...block[1].matchAll(/type\s*:\s*["'`]([\w.-]+)["'`]/g)].map(
-        (m) => m[1]
+    const list = (key, field) => {
+        const block = new RegExp(`${key}\\s*:\\s*\\[([\\s\\S]*?)\\]`).exec(
+            configCode
+        );
+        const entry = new RegExp(
+            `\\b${field}\\s*:\\s*["'\`]([^"'\`]+)["'\`]`,
+            "g"
+        );
+        return block ? [...block[1].matchAll(entry)].map((m) => m[1]) : [];
+    };
+    // A named connection ("@cocal/google-calendar-mcp") as its service's
+    // words ("google-calendar").
+    const named = list("connections", "id").map((id) =>
+        id
+            .split("/")
+            .pop()
+            .split("-")
+            .filter((w) => !["mcp", "server"].includes(w))
+            .join("-")
     );
+    return [...list("providers", "type"), ...named];
 }
 
 /** The top-level keys of a config's userConfig, with where they are. */
@@ -1047,7 +1063,7 @@ function validateProviderCredentials(componentCode, configCode) {
     const types = declaredProviderTypes(config);
     if (!types.length) return { ok: true, errors: [] };
     const via = (type) =>
-        `window.mainApi.${type}.* or useMcpProvider("${type}")`;
+        `window.mainApi.${type}.* or useConnection("<its ID>")`;
     const errors = [];
     for (const m of code.matchAll(FETCH_PATTERN)) {
         const type = types.find((t) => namesService(m[1], t));
@@ -4845,7 +4861,7 @@ function validateComponentProps(componentCode) {
  * was too big to show, so it was saved to a file and grepped, and pointed
  * at a props reference that never arrived).
  *
- * It fits inline (GUIDE_LIMIT, under 8 KB before the provider tools): the
+ * It fits inline (GUIDE_LIMIT, under 9 KB before the provider tools): the
  * hard rules, the props of the components the widget uses (generated from
  * dash-react — widgetGuideData.js — never hand-written) and the closest
  * example widget's code. Bundled into public/lib/widgetChecks.cjs for the
@@ -4853,7 +4869,7 @@ function validateComponentProps(componentCode) {
  */
 
 /** The guide's size limit (bytes), provider tool lists aside. */
-const GUIDE_LIMIT = 8 * 1024;
+const GUIDE_LIMIT = 8.75 * 1024;
 
 /** The most components one guide lists. */
 const MAX_COMPONENTS = 20;
@@ -4878,7 +4894,7 @@ const GUIDE_RULES = `DASH WIDGET GUIDE — build_widget checks every rule below.
 
 FILES
 - widgets/<Name>.js: the component (export default function <Name>(props)).
-- widgets/<Name>.dash.js: import <Name> from "./<Name>"; export default { component: <Name>, canHaveChildren: false, workspace: "ai-built", type: "widget", userConfig: { key: { type: "text"|"number"|"select"|"url"|"email"|"secret", defaultValue, displayName, instructions, required } }, providers: [{ type: "<provider>", providerClass: "mcp"|"credential" (API key), required: true }] }.
+- widgets/<Name>.dash.js: import <Name> from "./<Name>"; export default { component: <Name>, canHaveChildren: false, workspace: "ai-built", type: "widget", userConfig: { key: { type: "text"|"number"|"select"|"url"|"email"|"secret", defaultValue, displayName, instructions, required } }, connections: [{ id: "<connection ID>", required: true }] }.
 - Every value the user could change (a query, a channel, a path, a URL, a label) is a userConfig setting, read from props — never written into the code. When changing a widget, keep its settings and events as they are.
 
 UI — @trops/dash-react only
@@ -4891,8 +4907,11 @@ UI — @trops/dash-react only
 - Less is more: label + control, no hint repeating the screen; chosen items first; "Show N more", never an inner scroll box; options, not free text.
 
 DATA
-- MCP: const { callTool, isConnected, tools } = useMcpProvider("<type>") from @trops/dash-core; wait for isConnected and tools.length, then callTool("<tool>", args) with the tool names and inputs below. Results are external: check their shape.
-- Never fetch an API with keys, or name a connection in code: the user picks the "connection".
+- connections: the exact connections it's built for, by the IDs given with the tools below. Each is a row the user sets.
+- const { callTool, isConnected, tools } = useConnection("<connection ID>") from @trops/dash-core; wait for isConnected and tools.length, then callTool("<tool>", args) with the tool names and inputs below. Results are external: check their shape.
+- Several: one entry and one useConnection each (slack.callTool(…)). Two accounts of one: list its ID twice, { id, name: "Work" }, and useConnection(id, "Work").
+- No ID given (an API key): providers: [{ type: "<provider>", providerClass: "credential", required: true }]. Changing a widget that uses useMcpProvider: move it to connections when its ID is given.
+- Never fetch an API with keys, or name a connection in code by the user's own name for it.
 - Events: const { publishEvent } = useWidgetEvents(); publishEvent("thingSelected", data). Widgets never start bots.
 - The widget's own data: api.loadState(default) / api.saveState(value).`;
 
@@ -4935,6 +4954,15 @@ function guideComponents(components = []) {
         : CORE_COMPONENTS;
 }
 
+/** An example written with useMcpProvider, in the form new widgets use. */
+const namedConnections = (code) =>
+    String(code)
+        .replace(
+            /useMcpProvider\(\s*["'][\w-]+["']\s*\)/g,
+            'useConnection("<connection ID>")'
+        )
+        .replace(/\buseMcpProvider\b/g, "useConnection");
+
 /** The closest example: same provider, then the most components shared. */
 function closestExample({ providers = [], components = [] } = {}) {
     const types = (providers || []).map((p) => String(p).toLowerCase());
@@ -4965,7 +4993,9 @@ function buildWidgetGuide({ providers = [], components = [] } = {}) {
     const room = GUIDE_LIMIT - bytes(head + "\n\n");
     let example = null;
     for (const e of closestExample({ providers, components: names })) {
-        const block = `EXAMPLE — ${e.name} (follow its shape, not its provider)\n${e.code}`;
+        const block = `EXAMPLE — ${
+            e.name
+        } (follow its shape, not its connection)\n${namedConnections(e.code)}`;
         if (bytes(block) <= room) {
             example = { name: e.name, block };
             break;
@@ -5090,7 +5120,7 @@ function hasDataFetchSurface(code) {
     if (typeof code !== "string") return false;
     return (
         /window\.mainApi\./.test(code) ||
-        /\buseMcpProvider\s*\(/.test(code) ||
+        /\buse(McpProvider|Connection)\s*\(/.test(code) ||
         /\buseWidgetProviders\s*\(/.test(code) ||
         /\buseWebSocketProvider\s*\(/.test(code)
     );
@@ -5161,7 +5191,7 @@ const CHECKS = {
     //     to anything yet legitimately has no provider hook.
     5: (code) => {
         if (!hasDataFetchSurface(code)) return { pass: null, matches: [] };
-        const usesMcp = /\buseMcpProvider\s*\(/.test(code);
+        const usesMcp = /\buse(McpProvider|Connection)\s*\(/.test(code);
         const usesCredential = /\buseWidgetProviders\s*\(/.test(code);
         return {
             pass: usesMcp || usesCredential,
@@ -5171,7 +5201,7 @@ const CHECKS = {
     // 6 — parseMcpResponse for MCP, n/a for credential. We pass when
     //     EITHER the call exists OR the widget is credential-only.
     6: (code) => {
-        const usesMcp = /\buseMcpProvider\s*\(/.test(code);
+        const usesMcp = /\buse(McpProvider|Connection)\s*\(/.test(code);
         if (!usesMcp) return { pass: true, matches: [] };
         return {
             pass: /\bparseMcpResponse\s*\(/.test(code),

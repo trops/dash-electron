@@ -13,27 +13,8 @@ import { TemplateWidget } from "./TemplateWidget";
  *  "workspace":"algolia-analytics",
  *  "author":"Your Name or Organization",
  * "canHaveChildren": false,
- *  "providers": [
- *      {
- *          type: "algolia",
- *          required: true,
- *          credentialSchema: {
- *              appId: {
- *                  type: "text",
- *                  displayName: "Application ID",
- *                  instructions: "Your Algolia Application ID",
- *                  required: true,
- *                  secret: true
- *              },
- *              apiKey: {
- *                  type: "text",
- *                  displayName: "API Key",
- *                  instructions: "Your Algolia API Key",
- *                  required: true,
- *                  secret: true
- *              }
- *          }
- *      }
+ *  "connections": [
+ *      { id: "@oomol-lab/open-connector/algolia", required: true }
  *  ],
  *  "userConfig": {
  *      "report": { type: 'select', displayName: "Report Type", instructions: "Select the report from the list", options: [
@@ -62,22 +43,16 @@ const widgetDefinition = {
     type: "widget",
     events: [],
     eventHandlers: [],
-    // Provider configuration (optional)
-    // Uncomment and configure if your widget requires external services
-    // providers: [
-    //     {
-    //         type: "api-name",           // e.g., "slack", "algolia", "github"
-    //         required: true,             // Is this provider required?
-    //         credentialSchema: {
-    //             apiKey: {
-    //                 type: "text",
-    //                 displayName: "API Key",
-    //                 instructions: "Enter your API key",
-    //                 required: true,
-    //                 secret: true        // Will be encrypted
-    //             }
-    //         }
-    //     }
+    // The connections your widget uses (optional): the ID of each, as shown
+    // on its card in Settings › Connections. Dash asks the user to set up
+    // the ones they don't have. Read one with useConnection("<the ID>").
+    // connections: [
+    //     { id: "slack-mcp-server", required: true },
+    //     // The same one twice, for two accounts:
+    //     // { id: "slack-mcp-server", name: "Work" },
+    //     // { id: "slack-mcp-server", name: "Personal" },
+    //     // A server you run yourself:
+    //     // { id: "own/home-assistant", required: true },
     // ],
     styles: {
         backgroundColor: "bg-blue-900",

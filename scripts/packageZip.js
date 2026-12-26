@@ -17,6 +17,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { connectionsIn } = require("./lib/connectionsIn.cjs");
 const AdmZip = require("adm-zip");
 const { scanPackagePermissions } = require("./lib/packagePermissions.cjs");
 const { withoutComments, configType } = require("./lib/dashConfigText.cjs");
@@ -122,6 +123,8 @@ function parseDashConfig(filePath) {
             });
         }
     }
+
+    providers.push(...connectionsIn(content));
 
     return {
         name: fileName,

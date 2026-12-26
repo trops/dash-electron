@@ -381,7 +381,7 @@ directory. Give them the same `workspace` key in their `.dash.js` files.
 | Class        | When to use                                                                                                                                                                 | Hook                                       |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | `credential` | Service has a custom MCP server in dash-electron's main process exposing direct IPC methods (Algolia, OpenAI, etc.). Widget calls `window.mainApi.<service>.<method>(...)`. | `useWidgetProviders` + `useProviderClient` |
-| `mcp`        | Service is reached via a generic MCP server (Slack, Google Drive, GitHub, etc.). Widget calls `mcp.callTool(name, args)`.                                                   | `useMcpProvider`                           |
+| `mcp`        | Service is reached via a generic MCP server (Slack, Google Drive, GitHub, etc.). Widget calls `mcp.callTool(name, args)`.                                                   | `useConnection`                            |
 
 If the user has already pre-selected a provider (e.g., "build with algolia
 (credential)"), use that class directly. Otherwise, decide based on what's
@@ -395,7 +395,27 @@ available:
    GitHub). It's `mcp`-class.
 3. **Map provider capabilities → widget features** (e.g., `search` method →
    search bar + results list).
-4. **Declare the provider in `.dash.js`** with the matching `providerClass`:
+4. **Name each connection in `.dash.js`** by its own ID (`list_providers`, the
+   guide or its card in Settings › Connections shows it), and read it with
+   `useConnection(id)`:
+
+    ```js
+    connections: [
+        { id: "slack-mcp-server", required: true },
+        { id: "@cocal/google-calendar-mcp", required: false },
+    ],
+    // const slack = useConnection("slack-mcp-server");
+    // const calendar = useConnection("@cocal/google-calendar-mcp");
+    ```
+
+    - Never the user's own name for it, a type or a version.
+    - Each entry is one row the user sets in the widget's settings. Two
+      accounts of one connection: list it twice with a `name`
+      (`{ id, name: "Work" }`) and read `useConnection(id, "Work")`.
+    - A server the user runs: `{ id: "own/home-assistant" }`.
+
+    Only a `credential`-class service (an API key) uses `providers`, with the
+    matching `providerClass`:
 
     ```js
     providers: [
@@ -413,9 +433,9 @@ the right hook and produces silent runtime errors.
 
 Write the widget code using the scaffold from Phase 1 and the MCP mapping from Phase 2:
 
-1. Configure the `.dash.js` file — `workspace` grouping key, `userConfig`, `providers` array
+1. Configure the `.dash.js` file — `workspace` grouping key, `userConfig`, `connections` array
 2. Write the widget component — use `@trops/dash-react` components to present MCP data,
-   wire up `useMcpProvider` to call MCP tools
+   wire up `useConnection` to call their tools
 3. Set up the widget's context if needed — for sharing state with sub-components
 4. Implement widget communication (pub/sub) if multiple widgets coordinate
 5. Save the widget's own data with `api.saveState` / `api.loadState` (below)
@@ -449,7 +469,7 @@ userConfig: {
 },
 // NotesList.js — the setting arrives as a prop
 export default function NotesList({ filePath }) {
-    const { callTool, isConnected } = useMcpProvider("filesystem");
+    const { callTool, isConnected } = useConnection("@modelcontextprotocol/server-filesystem");
     // …callTool("read_text_file", { path: filePath })
 }
 ```
@@ -592,10 +612,12 @@ import {
     EmptyState,
     Skeleton,
 } from "@trops/dash-react";
-import { useMcpProvider } from "@trops/dash-core";
+import { useConnection } from "@trops/dash-core";
 
 export default function SearchWidget({ query = "" }) {
-    const { callTool, tools, isConnected, error } = useMcpProvider("algolia");
+    const { callTool, tools, isConnected, error } = useConnection(
+        "@oomol-lab/open-connector/algolia"
+    );
     const [results, setResults] = useState(null);
 
     useEffect(() => {

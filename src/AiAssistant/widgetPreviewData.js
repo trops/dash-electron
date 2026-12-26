@@ -1,3 +1,5 @@
+import { declaredProviders } from "@trops/dash-core";
+
 /**
  * Pure helpers for the widget-builder live preview's render context.
  * Kept in their own module so they can be unit-tested without
@@ -28,6 +30,19 @@
 export function extractProviderDeclarations(configCode) {
     const providers = [];
     if (!configCode || typeof configCode !== "string") return providers;
+    const named = /connections\s*:\s*(\[[\s\S]*?\])/.exec(configCode);
+    if (named) {
+        const connections = [...named[1].matchAll(/\{([^{}]*)\}/g)].map(
+            ([, entry]) => {
+                const of = (key) =>
+                    (new RegExp(`\\b${key}\\s*:\\s*["']([^"']+)["']`).exec(
+                        entry
+                    ) || [])[1];
+                return { id: of("id"), name: of("name") };
+            }
+        );
+        providers.push(...declaredProviders({ connections }));
+    }
     const providerMatch = configCode.match(/providers\s*:\s*\[([\s\S]*?)\]/);
     if (!providerMatch) return providers;
 

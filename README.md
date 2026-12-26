@@ -236,7 +236,7 @@ const widgetDefinition = {
 export default widgetDefinition;
 ```
 
-A widget that needs a connection also lists it under `providers`. See [Widget Provider Configuration](https://github.com/trops/dash-core/blob/master/docs/WIDGET_PROVIDER_CONFIGURATION.md).
+A widget that needs a connection also names it under `connections`, by its ID, and reads it with `useConnection`. See [Widget Provider Configuration](https://github.com/trops/dash-core/blob/master/docs/WIDGET_PROVIDER_CONFIGURATION.md).
 
 ### Widget Example
 

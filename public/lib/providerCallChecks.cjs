@@ -137,12 +137,24 @@ function findToolCalls(componentCode) {
 }
 
 /**
- * The provider types a widget's config declares: each entry of its
- * providers list, by its own type — not a type nested inside it.
+ * The services a widget's config declares: its providers' types and its
+ * connections' services ("slack-mcp-server" is for slack).
  */
 function declaredTypes(configCode) {
+    const { serviceOfConnection } = require("@trops/dash-core/scanner");
+    const named = fieldsIn(configCode, "connections", "id");
+    return [
+        ...new Set([
+            ...fieldsIn(configCode, "providers", "type"),
+            ...(serviceOfConnection ? named.map(serviceOfConnection) : named),
+        ]),
+    ];
+}
+
+/** Each entry's own `field` in a config's list — none nested inside it. */
+function fieldsIn(configCode, list, field) {
     const src = withoutComments(configCode);
-    const at = /\bproviders\s*:\s*\[/.exec(src);
+    const at = new RegExp(`\\b${list}\\s*:\\s*\\[`).exec(src);
     if (!at) return [];
     const types = [];
     let depth = 0;
@@ -157,7 +169,7 @@ function declaredTypes(configCode) {
         if (c === '"' || c === "'" || c === "`") quote = c;
         else if (c === "{" && depth === 1) {
             const o = objectEntries(src, i);
-            const type = o.entries.find((e) => e.key === "type");
+            const type = o.entries.find((e) => e.key === field);
             if (type && type.literal) types.push(type.literal);
             i = o.end;
         } else if (c === "[" || c === "(" || c === "{") depth += 1;

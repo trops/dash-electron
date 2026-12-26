@@ -535,11 +535,27 @@ function isAppIdName(name) {
 
 /** The provider types a .dash.js config declares. */
 function declaredProviderTypes(configCode) {
-    const block = /providers\s*:\s*\[([\s\S]*?)\]/.exec(configCode);
-    if (!block) return [];
-    return [...block[1].matchAll(/type\s*:\s*["'`]([\w.-]+)["'`]/g)].map(
-        (m) => m[1]
+    const list = (key, field) => {
+        const block = new RegExp(`${key}\\s*:\\s*\\[([\\s\\S]*?)\\]`).exec(
+            configCode
+        );
+        const entry = new RegExp(
+            `\\b${field}\\s*:\\s*["'\`]([^"'\`]+)["'\`]`,
+            "g"
+        );
+        return block ? [...block[1].matchAll(entry)].map((m) => m[1]) : [];
+    };
+    // A named connection ("@cocal/google-calendar-mcp") as its service's
+    // words ("google-calendar").
+    const named = list("connections", "id").map((id) =>
+        id
+            .split("/")
+            .pop()
+            .split("-")
+            .filter((w) => !["mcp", "server"].includes(w))
+            .join("-")
     );
+    return [...list("providers", "type"), ...named];
 }
 
 /** The top-level keys of a config's userConfig, with where they are. */
@@ -599,7 +615,7 @@ export function validateProviderCredentials(componentCode, configCode) {
     const types = declaredProviderTypes(config);
     if (!types.length) return { ok: true, errors: [] };
     const via = (type) =>
-        `window.mainApi.${type}.* or useMcpProvider("${type}")`;
+        `window.mainApi.${type}.* or useConnection("<its ID>")`;
     const errors = [];
     for (const m of code.matchAll(FETCH_PATTERN)) {
         const type = types.find((t) => namesService(m[1], t));
