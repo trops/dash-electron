@@ -97,12 +97,12 @@ The full guide is [Bots, Checks and Jobs](https://github.com/trops/dash-core/blo
 
 ### Settings
 
-| Group                | What's there                                                                    |
-| -------------------- | ------------------------------------------------------------------------------- |
-| **Capabilities**     | Connections, AI models, Skills                                                  |
-| **What you build**   | Bots & teams (with Spending and Activity log), Widgets, Themes, Workflow checks |
-| **How Dash behaves** | Permissions & approvals, Notifications, Account & app (with MCP Server)         |
-| **More**             | Dashboards, Jobs, Issues, Profiles                                              |
+| Group                | What's there                                                                      |
+| -------------------- | --------------------------------------------------------------------------------- |
+| **Capabilities**     | AI models, Connections, Skills                                                    |
+| **What you build**   | Dashboards, Bots & teams, Widgets, Themes, Workflow checks                        |
+| **What's happening** | Jobs, Issues, Spending, Activity log                                              |
+| **How Dash behaves** | Permissions & approvals, Notifications, Account & app (with MCP Server), Profiles |
 
 A **connection** is a service Dash can use. In code and in the MCP tools it's called a **provider**.
 

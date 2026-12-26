@@ -533,6 +533,15 @@ test("SM-W10 Clean up drafts: Delete N drafts", async ({ app: { page } }) => {
 });
 
 // ---- a widget's page --------------------------------------------------------------------
+// The widget page's ⋯ (John, 2026-12-26).
+async function widgetAction(page, name) {
+    await widgetPage(page)
+        .locator('[data-testid="widgets-detail-header"]')
+        .getByRole("button", { name: "More actions", exact: true })
+        .click();
+    await page.getByRole("menuitem", { name, exact: true }).click();
+}
+
 test("SM-W11 Open a widget: its page, and its package from the header", async ({
     app: { page },
 }) => {
@@ -565,9 +574,7 @@ test("SM-W12.1 Change with AI: the Dash Lead opens on the widget, not sent", asy
     await openWidgets(app.page);
     await openWidget(app.page, /^Release ?checklist/i);
     const runs = app.runs().length;
-    await widgetPage(app.page)
-        .getByRole("button", { name: "Change with AI", exact: true })
-        .click();
+    await widgetAction(app.page, "Change with AI");
     await leadOpenNotSent(app, runs);
 });
 
@@ -576,9 +583,7 @@ test("SM-W12.2 Edit the code yourself: the Widget Builder opens with its code", 
 }) => {
     await openWidgets(page);
     await openWidget(page, /^Release ?checklist/i);
-    await widgetPage(page)
-        .getByRole("button", { name: "Edit the code yourself", exact: true })
-        .click();
+    await widgetAction(page, "Edit the code yourself");
     await expect(
         page.locator('[data-testid="widget-builder-modal"]')
     ).toBeAttached();
@@ -870,6 +875,25 @@ test("SM-W19.1 Package ⋯ › Uninstall package…: gone from widgets.list()", 
         "@trops/slack gone from widgets.list()"
     );
     await expect(pkgPage(page)).toBeHidden();
+    await expect(row(page, /^Channel ?digest/i)).toHaveCount(0);
+});
+
+test("SM-W19.3 Widget ⋯ › Uninstall package…: names the package, then it's gone", async ({
+    app: { page },
+}) => {
+    await openWidgets(page);
+    await openWidget(page, /^Channel ?digest/i);
+    await widgetAction(page, "Uninstall package…");
+    await expect(page.getByText("Uninstall slack?")).toBeVisible();
+    await page
+        .getByRole("button", { name: "Uninstall", exact: true })
+        .last()
+        .click();
+    await until(
+        async () => !(await installedIds(page)).includes("@trops/slack"),
+        "@trops/slack gone from widgets.list()"
+    );
+    await expect(widgetPage(page)).toBeHidden();
     await expect(row(page, /^Channel ?digest/i)).toHaveCount(0);
 });
 

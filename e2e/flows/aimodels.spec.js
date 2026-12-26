@@ -62,17 +62,39 @@ test.beforeEach(() => {
     F.core.need("ai-models-board", "Settings window and AI models (DASH-343)");
 });
 
-test("SM-S1 The menu's groups; Spending and Activity log under Bots & teams", async ({
+test("SM-S1 The menu's groups and their order; Spending and Activity log open their views", async ({
     app: { page },
 }) => {
     await open(page);
     for (const g of [
         "Capabilities",
         "What you build",
+        "What's happening",
         "How Dash behaves",
-        "More",
     ])
         await expect(nav(page).getByText(g, { exact: true })).toBeVisible();
+    // Every page, top to bottom, in the owner's order (2026-12-26).
+    const tops = [];
+    for (const name of [
+        "AI models",
+        "Connections",
+        "Skills",
+        "Dashboards",
+        "Bots & teams",
+        "Widgets",
+        "Themes",
+        "Workflow checks",
+        "Jobs",
+        "Issues",
+        "Spending",
+        "Activity log",
+        "Permissions & approvals",
+        "Notifications",
+        "Account & app",
+        "Profiles",
+    ])
+        tops.push((await item(page, name).boundingBox()).y);
+    expect(tops).toEqual([...tops].sort((a, b) => a - b));
     await expect(nav(page).getByText("What bots can use")).toHaveCount(0);
     // Spending opens Bots & teams on its Spending view, marked in the menu.
     await item(page, "Spending").click();
