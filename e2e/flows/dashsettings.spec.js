@@ -1311,6 +1311,98 @@ test("SM-C13 A widget's tool is turned off: Turn it on", async ({ app }) => {
     await expect(conn(page)).toContainText("Tool turned on.");
 });
 
+const SLACK = "slack-mcp-server";
+// Code Factory with Channel digest, built with Slack's MCP server, in its
+// first cell; the fixture has no Slack connection.
+async function openSlackWidget(app) {
+    F.core.need("widget-connections", "a widget setting up its connections");
+    const { page } = app;
+    const file = path.join(app.ud, "widgets/@trops/slack/package.json");
+    const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+    pkg.dash = { connectors: { ChannelDigest: { slack: SLACK } } };
+    fs.writeFileSync(file, JSON.stringify(pkg, null, 2));
+    await plainConnKeychain(app.electronApp);
+    await seedConnProviders(page);
+    await stubConnServer(app.electronApp, {
+        match: { commandIncludes: SLACK },
+        tools: CONN_TOOLS,
+        callResults: {},
+    });
+    await F.seedCodeFactoryWidgets(page);
+    const ws = JSON.parse(
+        JSON.stringify(await F.workspace(page, FX.cf)).replace(
+            /fixture\.jira\.OpenTickets/g,
+            "trops.slack.ChannelDigest"
+        )
+    );
+    await F.api(page, "workspace.saveWorkspaceForApplication", F.APP_ID, ws);
+    await F.reload(page);
+    await F.home(page, "Code Factory");
+}
+const inWidget = (page) =>
+    page
+        .locator('[data-testid="widget-connections"]')
+        .filter({ hasText: "This widget uses Slack" });
+const slackPick = async (page) => {
+    const item = F.allItems(await F.workspace(page, FX.cf)).find(
+        (i) => i.component === "trops.slack.ChannelDigest"
+    );
+    return ((item && item.selectedProviders) || {}).slack;
+};
+
+test("SM-WS4 A widget's missing connection: Set up, in the widget", async ({
+    app,
+}) => {
+    const { page } = app;
+    await openSlackWidget(app);
+    await expect(inWidget(page)).toContainText(SLACK);
+    await inWidget(page).getByRole("button", { name: "Set up Slack" }).click();
+    const win = page.getByRole("dialog", { name: "Connect Slack" });
+    await win
+        .locator('input[type="password"]')
+        .first()
+        .fill("xoxb-fixture-not-a-token");
+    await win.getByRole("button", { name: "Connect", exact: true }).click();
+    await expect(win).toContainText("Slack is connected");
+    await win.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(win).toBeHidden();
+    await expect(inWidget(page)).toHaveCount(0);
+    await until(
+        async () => (await slackPick(page)) === "Slack",
+        "the widget uses the new connection"
+    );
+});
+
+test("SM-WS5 Two that fit: Choose one, in the widget", async ({ app }) => {
+    const { page } = app;
+    await openSlackWidget(app);
+    for (const name of ["Work", "Home"])
+        await F.api(
+            page,
+            "providers.saveProvider",
+            F.APP_ID,
+            name,
+            "slack",
+            { xoxbToken: "xoxb-fixture-not-a-token" },
+            "mcp",
+            { transport: "stdio", command: "npx", args: ["-y", SLACK] }
+        );
+    await F.reload(page);
+    await F.home(page, "Code Factory");
+    await expect(
+        inWidget(page).getByRole("button", { name: "Set up Slack" })
+    ).toHaveCount(0);
+    await inWidget(page)
+        .getByRole("button", { name: "Slack connection" })
+        .click();
+    await page.getByRole("option", { name: /^Home/ }).click();
+    await expect(inWidget(page)).toHaveCount(0);
+    await until(
+        async () => (await slackPick(page)) === "Home",
+        "the pick is saved"
+    );
+});
+
 test("SM-C12 Connect from a Required row clears Required", async ({ app }) => {
     const { page } = app;
     await stubConnServer(app.electronApp, {
