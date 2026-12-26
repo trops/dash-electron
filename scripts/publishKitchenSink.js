@@ -537,12 +537,14 @@ const dashboardConfig = {
         {
             type: "github",
             providerClass: "mcp",
+            connection: "@oomol-lab/open-connector/github",
             required: false,
             usedBy: ["GitHubWidget", "GitHubPRList"],
         },
         {
             type: "slack",
             providerClass: "mcp",
+            connection: "@oomol-lab/open-connector/slack",
             required: false,
             usedBy: [
                 "SlackWidget",
@@ -553,30 +555,35 @@ const dashboardConfig = {
         {
             type: "gmail",
             providerClass: "mcp",
+            connection: "@gongrzhe/server-gmail-autoauth-mcp",
             required: false,
             usedBy: ["GmailWidget", "GmailUnreadCount"],
         },
         {
             type: "google-calendar",
             providerClass: "mcp",
+            connection: "@cocal/google-calendar-mcp",
             required: false,
             usedBy: ["GoogleCalendarWidget"],
         },
         {
             type: "notion",
             providerClass: "mcp",
+            connection: "@oomol-lab/open-connector/notion",
             required: false,
             usedBy: ["NotionWidget", "NotionPageSearch"],
         },
         {
             type: "filesystem",
             providerClass: "mcp",
+            connection: "@modelcontextprotocol/server-filesystem",
             required: false,
             usedBy: ["FilesystemWidget", "FilesystemDirectoryViewer"],
         },
         {
             type: "google-drive",
             providerClass: "mcp",
+            connection: "@trops/dash-core/google-drive",
             required: false,
             usedBy: ["GoogleDriveRecentFiles"],
         },

@@ -17,7 +17,7 @@ const widgetDefinition = {
     type: "widget",
     events: [],
     eventHandlers: ["callSelected"],
-    providers: [{ type: "gong", providerClass: "mcp", required: true }],
+    connections: [{ id: "gongio-mcp", required: true }],
     styles: {
         backgroundColor: "bg-emerald-900",
         borderColor: "border-emerald-700",

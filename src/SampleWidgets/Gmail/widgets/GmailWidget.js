@@ -1,8 +1,8 @@
 /**
  * GmailWidget
  *
- * Search and read emails via the Gmail MCP provider.
- * Requires a Gmail MCP provider to be configured.
+ * Search and read emails via the Gmail connection.
+ * Requires a Gmail connection to be configured.
  *
  * @package Gmail
  */
@@ -19,7 +19,7 @@ import {
     useStatusTokens,
     InputText,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider } from "@trops/dash-core";
+import { Widget, useConnection } from "@trops/dash-core";
 import { McpDebugLog } from "../components/McpDebugLog";
 import { McpReauthBanner } from "../components/McpReauthBanner";
 import {
@@ -40,7 +40,7 @@ function GmailContent({ title, defaultQuery }) {
         provider,
         connect,
         disconnect,
-    } = useMcpProvider("gmail");
+    } = useConnection("@gongrzhe/server-gmail-autoauth-mcp");
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
 

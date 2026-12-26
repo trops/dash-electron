@@ -17,7 +17,7 @@ const widgetDefinition = {
     type: "widget",
     events: [],
     eventHandlers: ["issueSelected"],
-    providers: [{ type: "github", providerClass: "mcp", required: true }],
+    connections: [{ id: "@oomol-lab/open-connector/github", required: true }],
     styles: {
         backgroundColor: "bg-gray-800",
         borderColor: "border-gray-600",

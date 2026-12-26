@@ -18,12 +18,12 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
 import { extractMcpText, isMcpError } from "../utils/mcpUtils";
 
 function SlackPostMessageContent({ title, widgetId }) {
     const { isConnected, isConnecting, error, tools, callTool, status } =
-        useMcpProvider("slack");
+        useConnection("@oomol-lab/open-connector/slack");
     const { listen, listeners } = useWidgetEvents();
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
@@ -52,8 +52,8 @@ function SlackPostMessageContent({ title, widgetId }) {
         setLoading(true);
         setResult(null);
         try {
-            const res = await callTool("conversations_add_message", {
-                channel_id: channelId,
+            const res = await callTool("post_message_slack", {
+                channelId: channelId,
                 text: message.trim(),
             });
             const text = extractMcpText(res);
@@ -62,7 +62,7 @@ function SlackPostMessageContent({ title, widgetId }) {
                 setResult({ type: "error", text: errorMsg });
                 return;
             }
-            setResult({ type: "success", text });
+            setResult({ type: "success", text: "Message sent." });
             setMessage("");
         } catch (err) {
             setResult({ type: "error", text: err.message });

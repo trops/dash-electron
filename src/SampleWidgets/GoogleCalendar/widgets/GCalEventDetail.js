@@ -18,7 +18,7 @@ import {
     useStatusTokens,
     Skeleton,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
 import { McpDebugLog } from "../components/McpDebugLog";
 import { McpReauthBanner } from "../components/McpReauthBanner";
 import { extractMcpText, safeParse } from "../utils/mcpUtils";
@@ -86,7 +86,7 @@ function GCalEventDetailContent({ title }) {
         provider,
         connect,
         disconnect,
-    } = useMcpProvider("google-calendar");
+    } = useConnection("@cocal/google-calendar-mcp");
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
 

@@ -54,7 +54,7 @@ DATA
 - connections: the exact connections it's built for, by the IDs given with the tools below. Each is a row the user sets.
 - const { callTool, isConnected, tools } = useConnection("<connection ID>") from @trops/dash-core; wait for isConnected and tools.length, then callTool("<tool>", args) with the tool names and inputs below. Results are external: check their shape.
 - Several: one entry and one useConnection each (slack.callTool(…)). Two accounts of one: list its ID twice, { id, name: "Work" }, and useConnection(id, "Work").
-- No ID given (an API key): providers: [{ type: "<provider>", providerClass: "credential", required: true }]. Changing a widget that uses useMcpProvider: move it to connections when its ID is given.
+- No ID given (an API key): providers: [{ type: "<provider>", providerClass: "credential", required: true }]. Changing a widget that uses useMcpProvider: move it to connections; Dash refuses one that doesn't name its connection.
 - Never fetch an API with keys, or name a connection in code by the user's own name for it.
 - Events: const { publishEvent } = useWidgetEvents(); publishEvent("thingSelected", data). Widgets never start bots.
 - The widget's own data: api.loadState(default) / api.saveState(value).`;
@@ -98,14 +98,12 @@ export function guideComponents(components = []) {
         : CORE_COMPONENTS;
 }
 
-/** An example written with useMcpProvider, in the form new widgets use. */
+/** An example without its own connection's ID, so it isn't copied. */
 export const namedConnections = (code) =>
-    String(code)
-        .replace(
-            /useMcpProvider\(\s*["'][\w-]+["']\s*\)/g,
-            'useConnection("<connection ID>")'
-        )
-        .replace(/\buseMcpProvider\b/g, "useConnection");
+    String(code).replace(
+        /useConnection\(\s*["'][^"']+["']\s*\)/g,
+        'useConnection("<connection ID>")'
+    );
 
 /** The closest example: same provider, then the most components shared. */
 export function closestExample({ providers = [], components = [] } = {}) {

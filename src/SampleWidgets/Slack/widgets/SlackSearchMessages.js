@@ -18,12 +18,12 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
-import { parseMcpResponse } from "../utils/mcpUtils";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
+import { parseMcpResponse, toMessage } from "../utils/mcpUtils";
 
 function SlackSearchMessagesContent({ title, widgetId }) {
     const { isConnected, isConnecting, error, tools, callTool, status } =
-        useMcpProvider("slack");
+        useConnection("@oomol-lab/open-connector/slack");
     const { publishEvent } = useWidgetEvents();
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
@@ -39,17 +39,19 @@ function SlackSearchMessagesContent({ title, widgetId }) {
         setLoading(true);
         setResult(null);
         try {
-            const res = await callTool("conversations_search_messages", {
-                search_query: query.trim(),
+            const res = await callTool("search_messages_slack", {
+                query: query.trim(),
             });
             const { data, error: mcpError } = parseMcpResponse(res, {
-                arrayKeys: ["messages.matches", "matches", "messages"],
+                arrayKeys: ["matches"],
             });
             if (mcpError) {
                 setResult({ type: "error", text: mcpError });
                 return;
             }
-            const matches = Array.isArray(data) ? data : [];
+            const matches = (Array.isArray(data) ? data : []).map((m) =>
+                toMessage(m)
+            );
             setResults(matches);
             setResult({
                 type: "success",

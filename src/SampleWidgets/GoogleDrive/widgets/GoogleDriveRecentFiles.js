@@ -31,7 +31,7 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
 import {
     extractMcpText,
     safeParse,
@@ -98,7 +98,7 @@ function GoogleDriveRecentFilesContent({
     openInBrowser,
 }) {
     const { isConnected, isConnecting, error, callTool, status } =
-        useMcpProvider("google-drive");
+        useConnection("@trops/dash-core/google-drive");
     const { publishEvent } = useWidgetEvents();
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();

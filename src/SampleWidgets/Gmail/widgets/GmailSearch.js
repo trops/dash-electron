@@ -1,7 +1,7 @@
 /**
  * GmailSearch
  *
- * Search emails via the Gmail MCP provider.
+ * Search emails via the Gmail connection.
  * Publishes emailSelected events when a result is clicked.
  *
  * @package Gmail
@@ -18,7 +18,7 @@ import {
     useStatusTokens,
     InputText,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
 import { McpDebugLog } from "../components/McpDebugLog";
 import { McpReauthBanner } from "../components/McpReauthBanner";
 import {
@@ -38,7 +38,7 @@ function GmailSearchContent({ title }) {
         provider,
         connect,
         disconnect,
-    } = useMcpProvider("gmail");
+    } = useConnection("@gongrzhe/server-gmail-autoauth-mcp");
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
 

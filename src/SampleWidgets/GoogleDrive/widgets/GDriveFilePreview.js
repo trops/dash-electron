@@ -18,7 +18,7 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
 import { McpDebugLog } from "../components/McpDebugLog";
 import { McpReauthBanner } from "../components/McpReauthBanner";
 import { extractMcpText, safeParse } from "../utils/mcpUtils";
@@ -71,7 +71,7 @@ function GDriveFilePreviewContent({ title }) {
         provider,
         connect,
         disconnect,
-    } = useMcpProvider("google-drive");
+    } = useConnection("@trops/dash-core/google-drive");
 
     const { listen, listeners } = useWidgetEvents();
 

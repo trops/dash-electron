@@ -1,7 +1,7 @@
 /**
  * GitHubPRList
  *
- * List pull requests for a GitHub repository via the GitHub MCP provider.
+ * List pull requests for a GitHub repository via the GitHub connection.
  * Listens for repoSelected events and publishes prSelected events.
  *
  * Exemplar widget (post-cohesion rubric): every UI element is a
@@ -24,7 +24,7 @@ import {
     Alert2,
     Skeleton,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
 import { parseMcpResponse } from "../utils/mcpUtils";
 
 function connectionState({ isConnected, isConnecting, error }) {
@@ -53,7 +53,7 @@ function reviewState(decision) {
 
 function GitHubPRListContent({ title, configRepo, stateFilter }) {
     const { isConnected, isConnecting, error, tools, callTool, status } =
-        useMcpProvider("github");
+        useConnection("@oomol-lab/open-connector/github");
     const { publishEvent, listen, listeners } = useWidgetEvents();
 
     const [repo, setRepo] = useState(configRepo || null);
@@ -83,7 +83,7 @@ function GitHubPRListContent({ title, configRepo, stateFilter }) {
                 if (stateFilter && stateFilter !== "open") {
                     args.state = stateFilter;
                 }
-                const res = await callTool("list_pull_requests", args);
+                const res = await callTool("list_pull_requests_github", args);
                 const { data, error: mcpError } = parseMcpResponse(res, {
                     arrayKeys: ["pull_requests", "items", "pulls"],
                 });

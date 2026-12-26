@@ -18,12 +18,16 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
-import { parseMcpResponse } from "../utils/mcpUtils";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
+import {
+    parseGongTextEntries,
+    parseMcpResponse,
+    parseTableRows,
+} from "../utils/mcpUtils";
 
 function GongLibraryFoldersContent({ title }) {
     const { isConnected, isConnecting, error, callTool, status, tools } =
-        useMcpProvider("gong");
+        useConnection("gongio-mcp");
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
     const surface = currentTheme?.["bg-primary-dark"] || "";
@@ -49,6 +53,7 @@ function GongLibraryFoldersContent({ title }) {
             const res = await callTool("list_workspaces", {});
             const { data, error: mcpError } = parseMcpResponse(res, {
                 arrayKeys: ["workspaces"],
+                textParser: parseTableRows,
             });
             if (mcpError) {
                 setErrorMsg(mcpError);
@@ -77,6 +82,7 @@ function GongLibraryFoldersContent({ title }) {
                 });
                 const { data, error: mcpError } = parseMcpResponse(res, {
                     arrayKeys: ["folders"],
+                    textParser: parseTableRows,
                 });
                 if (mcpError) {
                     setErrorMsg(mcpError);
@@ -105,6 +111,7 @@ function GongLibraryFoldersContent({ title }) {
                 });
                 const { data, error: mcpError } = parseMcpResponse(res, {
                     arrayKeys: ["calls"],
+                    textParser: parseGongTextEntries,
                 });
                 if (mcpError) {
                     setErrorMsg(mcpError);

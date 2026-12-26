@@ -12,11 +12,11 @@ const widgetDefinition = {
     package: "GitHub",
     author: "Dash Team",
     icon: "github",
-    description: "Search repos and list issues via the GitHub MCP provider.",
+    description: "Search repos and list issues via the GitHub connection.",
     type: "widget",
     events: [],
     eventHandlers: [],
-    providers: [{ type: "github", providerClass: "mcp", required: true }],
+    connections: [{ id: "@oomol-lab/open-connector/github", required: true }],
     styles: {
         backgroundColor: "bg-gray-800",
         borderColor: "border-gray-600",

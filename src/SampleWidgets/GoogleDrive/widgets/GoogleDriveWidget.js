@@ -1,8 +1,8 @@
 /**
  * GoogleDriveWidget
  *
- * Browse and search files in Google Drive via the Google Drive MCP provider.
- * Requires a Google Drive MCP provider to be configured.
+ * Browse and search files in Google Drive via the Google Drive connection.
+ * Requires a Google Drive connection to be configured.
  *
  * @package GoogleDrive
  */
@@ -18,7 +18,7 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider } from "@trops/dash-core";
+import { Widget, useConnection } from "@trops/dash-core";
 import { McpDebugLog } from "../components/McpDebugLog";
 import { McpReauthBanner } from "../components/McpReauthBanner";
 import {
@@ -52,7 +52,7 @@ function GoogleDriveContent({ title }) {
         provider,
         connect,
         disconnect,
-    } = useMcpProvider("google-drive");
+    } = useConnection("@trops/dash-core/google-drive");
 
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();

@@ -1,8 +1,8 @@
 /**
  * GitHubWidget
  *
- * Search repos and list issues via the GitHub MCP provider.
- * Requires a GitHub MCP provider to be configured.
+ * Search repos and list issues via the GitHub connection.
+ * Requires a GitHub connection to be configured.
  *
  * @package GitHub
  */
@@ -21,12 +21,16 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider } from "@trops/dash-core";
-import { parseMcpResponse, parseGitHubTextEntries } from "../utils/mcpUtils";
+import { Widget, useConnection } from "@trops/dash-core";
+import {
+    onlyIssues,
+    parseMcpResponse,
+    parseGitHubTextEntries,
+} from "../utils/mcpUtils";
 
 function GitHubContent({ title, defaultRepo }) {
     const { isConnected, isConnecting, error, tools, callTool, status } =
-        useMcpProvider("github");
+        useConnection("@oomol-lab/open-connector/github");
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
     const bodyText = currentTheme?.["text-primary-medium"] || "";
@@ -51,7 +55,7 @@ function GitHubContent({ title, defaultRepo }) {
         setLoading(true);
         setResult(null);
         try {
-            const res = await callTool("search_repositories", {
+            const res = await callTool("search_repositories_github", {
                 query: searchQuery.trim(),
             });
             const { data, error: mcpError } = parseMcpResponse(res, {
@@ -78,7 +82,7 @@ function GitHubContent({ title, defaultRepo }) {
         setSelectedRepo(target);
         try {
             const [owner, name] = target.split("/");
-            const res = await callTool("list_issues", {
+            const res = await callTool("list_repository_issues_github", {
                 owner,
                 repo: name,
             });
@@ -89,7 +93,7 @@ function GitHubContent({ title, defaultRepo }) {
                 setResult({ type: "error", text: mcpError });
                 return;
             }
-            setIssues(Array.isArray(data) ? data : []);
+            setIssues(onlyIssues(data));
         } catch (err) {
             setResult({ type: "error", text: err.message });
         } finally {

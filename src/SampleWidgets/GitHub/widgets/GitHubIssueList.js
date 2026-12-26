@@ -1,7 +1,7 @@
 /**
  * GitHubIssueList
  *
- * List GitHub issues for a repository via the GitHub MCP provider.
+ * List GitHub issues for a repository via the GitHub connection.
  * Listens for repoSelected events and publishes issueSelected events.
  *
  * @package GitHub
@@ -19,12 +19,12 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
-import { parseMcpResponse } from "../utils/mcpUtils";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
+import { onlyIssues, parseMcpResponse } from "../utils/mcpUtils";
 
 function GitHubIssueListContent({ title }) {
     const { isConnected, isConnecting, error, tools, callTool, status } =
-        useMcpProvider("github");
+        useConnection("@oomol-lab/open-connector/github");
     const { publishEvent, listen, listeners } = useWidgetEvents();
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
@@ -53,7 +53,7 @@ function GitHubIssueListContent({ title }) {
             setResult(null);
             try {
                 const [owner, name] = fullName.split("/");
-                const res = await callTool("list_issues", {
+                const res = await callTool("list_repository_issues_github", {
                     owner,
                     repo: name,
                 });
@@ -64,7 +64,7 @@ function GitHubIssueListContent({ title }) {
                     setResult({ type: "error", text: mcpError });
                     return;
                 }
-                setIssues(Array.isArray(data) ? data : []);
+                setIssues(onlyIssues(data));
             } catch (err) {
                 setResult({ type: "error", text: err.message });
             } finally {

@@ -29,22 +29,13 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
-import { parseMcpResponse, parseNotionTextEntries } from "../utils/mcpUtils";
-
-function getPageTitle(page) {
-    if (page.title) {
-        if (typeof page.title === "string") return page.title;
-        if (Array.isArray(page.title) && page.title[0]?.plain_text)
-            return page.title[0].plain_text;
-    }
-    const props = page.properties || {};
-    if (props.title?.title?.[0]?.plain_text)
-        return props.title.title[0].plain_text;
-    if (props.Name?.title?.[0]?.plain_text)
-        return props.Name.title[0].plain_text;
-    return page.object === "database" ? "Untitled database" : "Untitled page";
-}
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
+import {
+    isDatabase,
+    pageTitle,
+    parseMcpResponse,
+    parseNotionTextEntries,
+} from "../utils/mcpUtils";
 
 function relativeTime(input) {
     if (!input) return "";
@@ -66,7 +57,7 @@ function relativeTime(input) {
 
 function NotionPageSearchContent({ title, initialQuery, debounceMs }) {
     const { isConnected, isConnecting, error, callTool, status } =
-        useMcpProvider("notion");
+        useConnection("@oomol-lab/open-connector/notion");
     const { publishEvent } = useWidgetEvents();
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
@@ -135,7 +126,7 @@ function NotionPageSearchContent({ title, initialQuery, debounceMs }) {
             setLoading(true);
             setFetchError(null);
             try {
-                const res = await callTool("notion_search", { query: trimmed });
+                const res = await callTool("search_notion", { query: trimmed });
                 const { data, error: mcpError } = parseMcpResponse(res, {
                     arrayKeys: ["results", "pages"],
                     textParser: parseNotionTextEntries,
@@ -163,13 +154,14 @@ function NotionPageSearchContent({ title, initialQuery, debounceMs }) {
 
     const handleSelect = (page) => {
         const pageId = page.id || page.pageId || page.page_id;
-        const pageTitle = getPageTitle(page);
+        const database = isDatabase(page);
+
         setSelectedId(pageId);
         publishRef.current("pageSelected", {
             id: pageId,
-            title: pageTitle,
+            title: pageTitle(page),
             url: page.url || null,
-            object: page.object || "page",
+            object: database ? "database" : "page",
             lastEditedTime: page.last_edited_time || null,
         });
     };
@@ -273,7 +265,7 @@ function NotionPageSearchContent({ title, initialQuery, debounceMs }) {
                             page.page_id ||
                             `page-${i}`;
                         const isSelected = selectedId === pageId;
-                        const isDatabase = page.object === "database";
+                        const database = isDatabase(page);
                         return (
                             <button
                                 key={pageId}
@@ -289,16 +281,14 @@ function NotionPageSearchContent({ title, initialQuery, debounceMs }) {
                                             isSelected ? "" : bodyText
                                         }`}
                                     >
-                                        {getPageTitle(page)}
+                                        {pageTitle(page)}
                                     </span>
                                     <span
                                         className={`px-1.5 py-0.5 rounded text-xs uppercase tracking-wide shrink-0 ${
-                                            isDatabase
-                                                ? databaseBadge
-                                                : pageBadge
+                                            database ? databaseBadge : pageBadge
                                         }`}
                                     >
-                                        {isDatabase ? "db" : "page"}
+                                        {database ? "db" : "page"}
                                     </span>
                                 </div>
                                 {page.last_edited_time && (

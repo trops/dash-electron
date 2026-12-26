@@ -644,6 +644,7 @@ export function collectProviderDeclarations(tree) {
                         type: w.providerType,
                         providerClass: cls,
                         required: true,
+                        ...(w.connection ? { connection: w.connection } : {}),
                     });
                 }
             }
@@ -691,11 +692,26 @@ export function renderConfigCode({
                   .join(",\n") +
               ",\n    },\n";
 
+    const named = providerDeclarations.filter((p) => p.connection);
+    const unnamed = providerDeclarations.filter((p) => !p.connection);
+    const connectionsJs =
+        named.length === 0
+            ? ""
+            : "    connections: [\n" +
+              named
+                  .map(
+                      (p) =>
+                          `        { id: ${JSON.stringify(
+                              p.connection
+                          )}, required: ${p.required ? "true" : "false"} }`
+                  )
+                  .join(",\n") +
+              ",\n    ],\n";
     const providersJs =
-        providerDeclarations.length === 0
+        unnamed.length === 0
             ? ""
             : "    providers: [\n" +
-              providerDeclarations
+              unnamed
                   .map(
                       (p) =>
                           `        { ` +
@@ -718,6 +734,7 @@ export function renderConfigCode({
         `    type: "widget",`,
         `    canHaveChildren: false,`,
         `    workspace: "ai-built",`,
+        connectionsJs,
         providersJs,
         userConfigJs,
         "};",

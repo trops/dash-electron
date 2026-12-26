@@ -1,7 +1,7 @@
 /**
  * GitHubIssueDetail
  *
- * Display full details of a GitHub issue via the GitHub MCP provider.
+ * Display full details of a GitHub issue via the GitHub connection.
  * Listens for issueSelected events to load issue detail.
  *
  * @package GitHub
@@ -18,12 +18,12 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
 import { parseMcpResponse } from "../utils/mcpUtils";
 
 function GitHubIssueDetailContent({ title }) {
     const { isConnected, isConnecting, error, tools, callTool, status } =
-        useMcpProvider("github");
+        useConnection("@oomol-lab/open-connector/github");
     const { listen, listeners } = useWidgetEvents();
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
@@ -40,10 +40,10 @@ function GitHubIssueDetailContent({ title }) {
             setResult(null);
             try {
                 const [owner, name] = repo.split("/");
-                const res = await callTool("get_issue", {
+                const res = await callTool("get_issue_github", {
                     owner,
                     repo: name,
-                    issue_number: issueNumber,
+                    issueNumber: Number(issueNumber),
                 });
                 const { data, error: mcpError } = parseMcpResponse(res);
                 if (mcpError) {

@@ -38,13 +38,17 @@ export function CreateEventForm({ onSubmit, loading }) {
         if (!title.trim() || !date || !startTime || !endTime) return;
         setResult(null);
 
-        const startDateTime = new Date(`${date}T${startTime}:00`).toISOString();
-        const endDateTime = new Date(`${date}T${endTime}:00`).toISOString();
+        // The server refuses a time with milliseconds.
+        const at = (time) =>
+            new Date(`${date}T${time}:00`)
+                .toISOString()
+                .replace(/\.\d{3}Z$/, "Z");
 
         const args = {
+            calendarId: "primary",
             summary: title.trim(),
-            start: startDateTime,
-            end: endDateTime,
+            start: at(startTime),
+            end: at(endTime),
         };
         if (description.trim()) args.description = description.trim();
 
