@@ -710,19 +710,96 @@ test("SB2 Search dashboards, Enter opens the first match", async ({
     ).toHaveAttribute("aria-current", "page");
 });
 
-test("SB3 New dashboard opens the lead", async ({ app: { page } }) => {
+test("SB3 The + › Dashboard opens Making a dashboard", async ({
+    app: { page },
+}) => {
     await F.home(page);
-    await page
-        .getByRole("button", { name: /^New dashboard/ })
-        .first()
-        .click();
-    // DASH-337: the Create window on Making a dashboard (create.spec CR2).
-    if (F.core.has("create-window"))
-        await expect(F.createWindow(page)).toContainText("Making a dashboard");
-    else
-        await expect(
-            page.locator('[data-testid="planner-rail"]')
-        ).toBeVisible();
+    await F.newDashboard(page);
+    await expect(F.createWindow(page)).toContainText("Making a dashboard");
+});
+
+// Folders in the nav (John, 2026-12-25).
+const nav = (page) => page.locator('[data-testid="dash-nav"]');
+const folderIn = (page, name) =>
+    nav(page)
+        .locator('[data-testid^="nav-folder-"]')
+        .filter({ has: page.getByRole("button", { name: `${name}` }) })
+        .first();
+const inFolder = (page, folder, dashboard) =>
+    folderIn(page, folder).getByRole("button", {
+        name: dashboard,
+        exact: true,
+    });
+async function withFolders(page) {
+    await page.evaluate(async (appId) => {
+        for (const m of [
+            { id: 901, name: "Shop", icon: "cart-shopping" },
+            { id: 902, name: "Work", icon: "code" },
+        ])
+            await window.mainApi.menuItems.saveMenuItem(appId, m);
+    }, F.APP_ID);
+    await F.reload(page);
+}
+const menuIdOf = async (page, id) => {
+    const ws = await F.workspace(page, id);
+    return ws.menuId == null ? null : String(ws.menuId);
+};
+
+test("SB7 A folder opens and closes; it stays that way", async ({
+    app: { page },
+}) => {
+    await withFolders(page);
+    const loose = folderIn(page, "Uncategorized");
+    const probe = inFolder(page, "Uncategorized", "Probe");
+    if (!(await probe.isVisible()))
+        await loose.getByRole("button", { name: /^Uncategorized/ }).click();
+    await expect(probe).toBeVisible();
+    await loose.getByRole("button", { name: /^Uncategorized/ }).click();
+    await expect(probe).toHaveCount(0);
+    await F.reload(page);
+    await expect(loose).toBeVisible();
+    await expect(probe, "still closed").toHaveCount(0);
+});
+
+test("SB8 Drag a dashboard onto a folder and back out", async ({
+    app: { page },
+}) => {
+    await withFolders(page);
+    const id = (await F.workspaces(page)).find((w) => w.name === "Probe").id;
+    const loose = folderIn(page, "Uncategorized");
+    if (!(await inFolder(page, "Uncategorized", "Probe").isVisible()))
+        await loose.getByRole("button", { name: /^Uncategorized/ }).click();
+    await inFolder(page, "Uncategorized", "Probe").dragTo(
+        folderIn(page, "Shop")
+    );
+    await until(
+        async () => (await menuIdOf(page, id)) === "901",
+        "Probe saved in Shop"
+    );
+    await expect(inFolder(page, "Shop", "Probe")).toBeVisible();
+    await inFolder(page, "Shop", "Probe").dragTo(loose);
+    await until(
+        async () => (await menuIdOf(page, id)) === null,
+        "Probe saved out of its folder"
+    );
+});
+
+test("SB9 Collapsed: + first, a folder's icon lists its dashboards", async ({
+    app: { page },
+}) => {
+    await withFolders(page);
+    await page.getByRole("button", { name: "Collapse sidebar" }).click();
+    await expect(nav(page).getByRole("button").first()).toHaveAttribute(
+        "title",
+        "Make something"
+    );
+    await nav(page).getByTitle("Uncategorized").click();
+    const menu = page.locator('[data-testid="nav-dashboards-menu"]');
+    await menu.getByRole("button", { name: /^Probe$/ }).click();
+    await expect(menu).toHaveCount(0);
+    await expect(
+        page.getByRole("heading", { name: "Probe", exact: true }).first()
+    ).toBeVisible();
 });
 
 test("SB4 Settings opens Settings", async ({ app: { page } }) => {

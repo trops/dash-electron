@@ -472,7 +472,15 @@ workflow/brief :: button · Save brief :: dash-core #1176
 workflow/brief :: button · Re Reviewer · step N of Fix DASH bugs ▾ :: dash-core #1176
 workflow/brief :: radio · As a file :: dash-core #1176
 workflow/brief :: radio · Sections :: dash-core #1176
+workflow/brief :: textarea · (no name) :: dash-core #1176
 
 # Settings › Notifications: the row's words changed when Do Not Disturb got
 # its hours (dash-core #1176). The switch is still there.
 settings/Notifications :: button · All notifications Master switch · Do Not Disturb :: dash-core #1176
+
+# The left nav (John, 2026-12-25: "not sure if we need New Dashboard we already
+# have the plus button", then "yes" to the drawing): the + beside Dash makes a
+# dashboard. Settings › Dashboards keeps its own + New dashboard. "Not in a
+# folder" is now "Uncategorized".
+* :: button · New dashboard :: dash-core feat/sidebar-folders
+settings/Dashboards :: select · Not in a folder :: dash-core feat/sidebar-folders

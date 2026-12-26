@@ -881,7 +881,18 @@ async function folderWaitStart(page) {
 // The Create window (DASH-337): a door opened it.
 const createWindow = (page) => page.locator('[data-testid="create-window"]');
 
+// The + beside Dash › Dashboard (the nav's own New dashboard is gone, John
+// 2026-12-25): Create on Making a dashboard.
+async function newDashboard(page) {
+    await page.getByRole("button", { name: "Make something" }).click();
+    await createWindow(page)
+        .locator('[data-testid="create-kinds"]')
+        .getByRole("button", { name: /^(A )?dashboard/i })
+        .click();
+}
+
 module.exports = {
+    newDashboard,
     wiringEvents,
     showResultIn,
     test,
