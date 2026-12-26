@@ -54,13 +54,11 @@ The defaults are enough for development. Fill in the signing credentials only if
 ### Step 3: Install Dependencies
 
 ```bash
-npm install
+npm run setup
 npm run build:css
 ```
 
-`build:css` generates `public/tailwind.css`, which isn't in git.
-
-> `npm run setup` still refuses Node 24 (`scripts/setup.sh`), and `npm run build` runs it first. Use the two commands above instead.
+`setup` checks your Node version and installs everything. `build:css` generates `public/tailwind.css`, which isn't in git.
 
 ## Quick Start
 
@@ -142,20 +140,20 @@ For comprehensive guides, see [docs/INDEX.md](./docs/INDEX.md):
 
 The commands you'll use most; [docs/SCRIPTS.md](./docs/SCRIPTS.md) covers more.
 
-| Command                            | Description                                                        |
-| ---------------------------------- | ------------------------------------------------------------------ |
-| `npm run dev`                      | Start the dev server and Electron                                  |
-| `npm run css`                      | Rebuild the Tailwind CSS once                                      |
-| `node scripts/widgetize.js <Name>` | Generate a widget scaffold in `src/Widgets`                        |
-| `npm run package-widgets`          | Bundle the widgets in `src/Widgets` into `dist/`                   |
-| `npm run package-zip`              | Bundle the widgets and make an installable ZIP                     |
-| `npm run publish-to-registry`      | Publish widgets to the Dash Registry                               |
-| `npm run package`                  | Build the app into `out/`, without an installer                    |
-| `npm run make`                     | Build the installers (`.dmg` and `.zip` on Mac, `.exe` on Windows) |
-| `npm test`                         | Run the unit tests                                                 |
-| `npm run test:e2e`                 | Run the Playwright tests                                           |
-| `npm run prettify`                 | Format the code                                                    |
-| `npm run ci`                       | Run the full validation                                            |
+| Command                       | Description                                                        |
+| ----------------------------- | ------------------------------------------------------------------ |
+| `npm run dev`                 | Start the dev server and Electron                                  |
+| `npm run css`                 | Rebuild the Tailwind CSS once                                      |
+| `npm run widgetize <Name>`    | Generate a widget scaffold in `src/Widgets`                        |
+| `npm run package-widgets`     | Bundle the widgets in `src/Widgets` into `dist/`                   |
+| `npm run package-zip`         | Bundle the widgets and make an installable ZIP                     |
+| `npm run publish-to-registry` | Publish widgets to the Dash Registry                               |
+| `npm run package`             | Build the app into `out/`, without an installer                    |
+| `npm run make`                | Build the installers (`.dmg` and `.zip` on Mac, `.exe` on Windows) |
+| `npm test`                    | Run the unit tests                                                 |
+| `npm run test:e2e`            | Run the Playwright tests                                           |
+| `npm run prettify`            | Format the code                                                    |
+| `npm run ci`                  | Run the full validation                                            |
 
 ## Widget Development
 
@@ -170,7 +168,7 @@ Widgets are the core building blocks of Dash dashboards. Each widget consists of
 #### Using the Scaffold Generator
 
 ```bash
-node scripts/widgetize.js Weather
+npm run widgetize Weather
 ```
 
 This creates:
@@ -215,7 +213,7 @@ Define widget metadata and user-configurable options:
 // WeatherWidget.dash.js
 import { WeatherWidget } from "./WeatherWidget";
 
-export default {
+const widgetDefinition = {
     name: "WeatherWidget",
     displayName: "Weather",
     component: WeatherWidget,
@@ -234,6 +232,8 @@ export default {
         },
     },
 };
+
+export default widgetDefinition;
 ```
 
 A widget that needs a connection also lists it under `providers`. See [Widget Provider Configuration](https://github.com/trops/dash-core/blob/master/docs/WIDGET_PROVIDER_CONFIGURATION.md).
@@ -481,7 +481,7 @@ There are also prompts (`build-dashboard`, `design-theme`, `setup-provider`) and
 
 ## Troubleshooting
 
--   **`npm run setup` says Node is too new:** use the commands in [Installation](#installation).
+-   **`npm run setup` says Node is too old:** run `nvm install`, then `nvm use`.
 -   **The app opens without styles:** run `npm run build:css`.
 -   **Anything else:** see [QUICK_START.md](./docs/QUICK_START.md).
 

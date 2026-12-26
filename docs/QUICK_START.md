@@ -1,197 +1,100 @@
-# Quick Reference: Widget Development Commands
+# Quick Start: widget development commands
 
-## Getting Started
+## Install and start
 
-```bash
-# One-time setup
-npm install
-npm run setup
-
-# Start developing
-npm run dev
-```
-
-Opens Electron app at http://localhost:3000 with hot reload enabled.
-
-## Creating & Managing Widgets
+You need Node.js 24, the version in `.nvmrc` (`nvm install`, then `nvm use`).
 
 ```bash
-# Create a new widget
-npm run widgetize MyWidgetName
-
-# This creates:
-# src/Widgets/MyWidgetName/
-#   ├── widgets/
-#   │   ├── MyWidgetName.js              (React component)
-#   │   └── MyWidgetName.dash.js         (Configuration)
-#   └── contexts/
-#       └── MyWidgetNameContext.js       (Context provider)
+cp .env.default .env     # one time
+npm run setup            # one time: checks Node, installs everything
+npm run build:css        # one time: makes public/tailwind.css, which isn't in git
+npm run dev              # start the app
 ```
 
-## Installing Widgets (Runtime)
+`npm run dev` starts the React dev server at http://localhost:3000 and opens Dash.
+
+## Make a widget
+
+```bash
+npm run widgetize Weather
+```
+
+This creates `src/Widgets/Weather/`:
+
+```
+widgets/
+├── WeatherWidget.js           # the React component
+├── WeatherWidget.dash.js      # its settings: name, options, events, connections
+├── WeatherWidget.stories.js   # a Storybook story
+└── index.js
+contexts/                      # an optional React context
+index.js
+README.md
+```
+
+Dash finds the `.dash.js` file by itself. Edit the files and the running app reloads. To see the widget, open a dashboard, choose to edit its layout and add the widget to a cell.
+
+`src/SampleWidgets/` has working examples.
+
+## The `.dash.js` file
 
 ```javascript
-// Install using downloadUrl from widget config
-await window.electron.invoke("widget:install", "Weather");
+import { WeatherWidget } from "./WeatherWidget";
 
-// Install from a specific URL
-await window.electron.invoke(
-    "widget:install",
-    "Weather",
-    "https://github.com/yourname/weather-widget/releases/download/v1.0.0/weather-widget.zip"
-);
-
-// Install from a local ZIP or folder path
-await window.electron.invoke(
-    "widget:install",
-    "Weather",
-    "/Users/you/widgets/weather-widget.zip"
-);
-
-// Drop-in folder (each subfolder = widget)
-await window.electron.invoke("widget:load-folder", "/Users/you/DashWidgets");
-```
-
-## File Locations
-
-```
-src/Widgets/                              # Local widgets
-├── MyFirstWidget/                        # Example widget
-├── MyNewWidget/                          # Your new widget
-└── index.js                              # Auto-exports all widgets
-
-public/electron.js                        # Electron main process
-public/lib/                               # Backend APIs & controllers
-```
-
-## Development Workflow
-
-```bash
-# 1. Create widget
-npm run widgetize WeatherWidget
-
-# 2. Start app
-npm run dev
-
-# 3. Edit files
-# Files auto-reload in app (HMR)
-# - src/Widgets/WeatherWidget/widgets/WeatherWidget.js
-# - src/Widgets/WeatherWidget/widgets/WeatherWidget.dash.js
-
-# 4. Test in app
-# Add widget to dashboard in UI
-# Interact with widget
-# Check console for errors
-
-# 5. Build for distribution (when ready)
-npm run build
-```
-
-## Debugging
-
-```bash
-# DevTools automatically opens in development mode
-# Or press: CMD + Option + I (macOS)
-#          CTRL + Shift + I (Windows/Linux)
-
-# React Components tab: Inspect component tree
-# Console tab: View console.log() messages
-# Network tab: Monitor API calls
-```
-
-## Important Files
-
-| File                              | Purpose                                                      |
-| --------------------------------- | ------------------------------------------------------------ |
-| `src/Dash.js`                     | App entry point, registers all widgets with ComponentManager |
-| `src/Widgets/*/widgets/*.dash.js` | Widget configuration & metadata                              |
-| `src/Widgets/*/widgets/*.js`      | Widget React component                                       |
-| `.env`                            | Environment variables (app ID, signing credentials, etc.)    |
-| `package.json`                    | Dependencies & npm scripts                                   |
-
-## Widget Configuration (.dash.js)
-
-Essential properties:
-
-```javascript
-export default {
-    name: "WidgetName", // Must match component name
-    component: WidgetComponent, // React component
-    canHaveChildren: false, // Can contain other widgets
-    workspace: "WidgetNameWorkspace", // Widget group identifier
-    type: "widget", // Type identifier
-    styles: {
-        // Tailwind classes
-        backgroundColor: "bg-blue-500",
-        borderColor: "border-blue-500",
-    },
+const widgetDefinition = {
+    name: "WeatherWidget", // must match the component's name
+    displayName: "Weather",
+    component: WeatherWidget,
+    type: "widget",
+    canHaveChildren: false,
+    workspace: "Weather-workspace",
+    events: ["citySelected"], // events it sends
+    eventHandlers: ["cityChanged"], // events it can receive
     userConfig: {
-        // User-configurable properties
+        // options the user can set; each arrives as a prop
         title: {
             type: "text",
-            defaultValue: "Default Title",
-            displayName: "Widget Title",
+            defaultValue: "Weather",
+            displayName: "Title",
+            instructions: "The widget's title",
+            required: false,
         },
     },
-    events: [], // Events published by widget
-    eventHandlers: [], // Events this widget handles
 };
+
+export default widgetDefinition;
 ```
 
-## Useful Scripts
+## Share a widget
 
 ```bash
-npm run dev              # Start development (Electron + React dev server)
-npm run build            # Production build
-npm run widgetize NAME   # Create new widget
-npm run rebuild          # Rebuild native modules
-npm run prettify         # Format code
+npm run package-zip -- --widget Weather           # make an installable ZIP
+npm run publish-to-registry -- --widget Weather   # publish to the Dash Registry
 ```
 
-## Common Tasks
+To install a ZIP or a folder, open **Settings › Widgets** in Dash and choose **Install**.
 
-### Check if widget is registered
+## Other commands
 
 ```bash
-# Look in browser DevTools console
-# ComponentManager should list your widget
-# Or check src/Widgets/index.js for export
+npm run css        # rebuild the Tailwind CSS once
+npm run dev:css    # like dev, and rebuilds the CSS as you work
+npm test           # unit tests
+npm run prettify   # format the code
+npm run ci         # the full check, as before a pull request (needs nvm)
 ```
 
-### Find widget in ComponentManager
+See [SCRIPTS.md](./SCRIPTS.md) for the rest.
 
-```javascript
-// In DevTools console
-const map = ComponentManager.map();
-console.log(map["MyWidgetName"]);
-```
+## Problems
 
-### Test widget configuration loads
+| Problem                              | What to do                                                                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `npm run setup` says Node is too old | `nvm install`, then `nvm use`                                                                                       |
+| The app opens without styles         | `npm run build:css`                                                                                                 |
+| A new utility class does nothing     | `npm run css`, or work with `npm run dev:css`                                                                       |
+| The widget isn't in the list         | Look in the console for `[Dash.js] Registered …` or `[Dash.js] Skipping …`, which says why. Restart `npm run dev`   |
+| Changes don't show                   | Changes under `public/` need a restart. For `src/`, restart `npm run dev`                                           |
+| Something else                       | Open the developer tools: Option+Cmd+I on Mac, Ctrl+Shift+I on Windows. `DASH_DEVTOOLS=true npm run dev` opens them |
 
-Start the app (`npm run dev`) and add the widget to a dashboard. The widget
-loader and registry have their own integration suite in @trops/dash-core.
-
-## Troubleshooting
-
-| Problem                | Solution                                                      |
-| ---------------------- | ------------------------------------------------------------- |
-| Widget not appearing   | Check `src/Widgets/index.js` has export, restart app          |
-| Hot reload not working | Restart `npm run dev`                                         |
-| Console errors         | Check DevTools console (CMD+Option+I)                         |
-| Build fails            | Check Node.js version: `node -v` (should be v18, v20, or v22) |
-| Can't install deps     | Run `npm run setup` first                                     |
-
-## Next Steps
-
--   Explore existing widgets in `src/Widgets/MyFirstWidget/`
--   Read full guides in `docs/` folder:
-    -   `WIDGET_DEVELOPMENT.md` - Detailed development guide
-    -   `WIDGET_REGISTRY.md` - Distributing widgets
-    -   `WIDGET_REGISTRY_EXAMPLE.js` - Code examples
-
-## Need Help?
-
--   Check the documentation in `docs/` folder
--   Run `npm run ci` to verify setup
--   Check `package.json` for available scripts
--   Review existing widget examples in `src/Widgets/`
+More: [Developer Guide](./DEVELOPER_GUIDE.md) · [all docs](./INDEX.md)

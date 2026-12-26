@@ -28,6 +28,7 @@ import { InstallExternalMcpModal } from "./AiAssistant/InstallExternalMcpModal";
 import { WidgetMcpConsentModal } from "./AiAssistant/WidgetMcpConsentModal";
 import { JitConsentModal } from "./AiAssistant/JitConsentModal";
 import { PreflightConsentModal } from "./AiAssistant/PreflightConsentModal";
+import { parseLocalWidgetPath } from "./localWidgetPath";
 import { registerWidgetPreview } from "./AiAssistant/registerWidgetPreview";
 import { makeEmbeddedWidgetBuilder } from "./AiAssistant/EmbeddedWidgetBuilder";
 import {
@@ -37,7 +38,8 @@ import {
 } from "./AiAssistant/finalizeWidgetBuilderSession";
 
 // Local widgets that integrate with Dash. We discover every
-// `src/Widgets/<Package>/<Widget>.dash.js` via webpack's require.context
+// `src/Widgets/<Package>/<Widget>.dash.js`, or the same in the package's
+// `widgets/` folder (what `npm run widgetize` makes), via require.context
 // and register each under the canonical scoped id
 // `local.<package>.<Component>`. The folder name becomes the package
 // name; the filename's component prefix becomes the component name.
@@ -76,17 +78,14 @@ console.log("[Dash.js] appId:", appId);
 // might point to e.g. a `local.shared.<Comp>` override.
 function registerLocalWidgets() {
     localWidgetCtx.keys().forEach((modulePath) => {
-        // modulePath looks like `./<Package>/<Widget>.dash.js`. The
-        // first path segment is the package; the file basename minus
-        // `.dash.js` is the component name.
-        const match = modulePath.match(/^\.\/([^/]+)\/([^/]+)\.dash\.js$/);
-        if (!match) {
+        const parsed = parseLocalWidgetPath(modulePath);
+        if (!parsed) {
             console.warn(
-                `[Dash.js] Skipping local widget at non-conforming path: ${modulePath}. Expected src/Widgets/<Package>/<Component>.dash.js.`
+                `[Dash.js] Skipping local widget at non-conforming path: ${modulePath}. Expected src/Widgets/<Package>/<Component>.dash.js or src/Widgets/<Package>/widgets/<Component>.dash.js.`
             );
             return;
         }
-        const [, folder, componentName] = match;
+        const { folder, componentName } = parsed;
         const mod = localWidgetCtx(modulePath);
         const config = mod?.default || mod;
         if (!config || !config.component) {

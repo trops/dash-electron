@@ -94,6 +94,7 @@
         "bump-tag": "npm version -m patch",
         "prettify": "npx prettier --write . ",
         "clean": "npm run cache clean && rm ./npm run.lock",
+        "widgetize": "node scripts/widgetize.js",
         "package-widgets": "NODE_ENV=prod rollup -c",
         "package-zip": "npm run package-widgets && node scripts/packageZip.js",
         "themeize": "node scripts/themeize.js",

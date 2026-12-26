@@ -47,11 +47,11 @@ Dash is an Electron-based dashboard framework built with React. It provides a wi
 
 ### The Three Distribution Channels
 
-| Channel  | Use case                          | Update system | Install path                     |
-| -------- | --------------------------------- | ------------- | -------------------------------- |
-| Registry | Primary path for end users        | Yes           | Discover tab / Dashboard Wizard  |
-| ZIP      | Offline, private, or team sharing | No            | Settings > [asset type] > Import |
-| Built-in | Custom apps with compiled widgets | No            | `src/Widgets/` at build time     |
+| Channel  | Use case                          | Update system | Install path                 |
+| -------- | --------------------------------- | ------------- | ---------------------------- |
+| Registry | Primary path for end users        | Yes           | Create › from the registry   |
+| ZIP      | Offline, private, or team sharing | No            | Create › from a file         |
+| Built-in | Custom apps with compiled widgets | No            | `src/Widgets/` at build time |
 
 ---
 
@@ -59,9 +59,8 @@ Dash is an Electron-based dashboard framework built with React. It provides a wi
 
 ### Prerequisites
 
--   **Node.js** v18, v20, or v22 (LTS). Use [nvm](https://github.com/nvm-sh/nvm) for version management.
--   **Python 3** -- required for `node-gyp` native module compilation
--   **XCode** -- required for packaging Electron applications
+-   **Node.js 24**, the version in `.nvmrc`. With [nvm](https://github.com/nvm-sh/nvm): `nvm install`, then `nvm use`.
+-   **Xcode** -- only for signing and notarizing Mac builds
 -   **npm** -- for installing dependencies
 
 ### Setup
@@ -75,7 +74,9 @@ Dash is an Electron-based dashboard framework built with React. It provides a wi
     ```bash
     git clone https://github.com/your-org/your-dashboard.git
     cd your-dashboard
+    cp .env.default .env
     npm run setup
+    npm run build:css
     ```
 
 3. **Start developing:**
@@ -84,9 +85,9 @@ Dash is an Electron-based dashboard framework built with React. It provides a wi
     npm run dev
     ```
 
-    This launches the React dev server (port 3000), Tailwind CSS watcher, and the Electron app with hot reload.
+    This launches the React dev server (port 3000) and the Electron app with hot reload. Use `npm run dev:css` to rebuild the Tailwind CSS as you work too.
 
-4. **Verify:** The app opens with an empty state. You can create a blank dashboard, use the Wizard, or start building widgets.
+4. **Verify:** The app opens. **Create** makes a dashboard, widget or theme from there.
 
 For detailed setup troubleshooting, see [QUICK_START.md](./QUICK_START.md).
 
@@ -101,23 +102,26 @@ Widgets are the core building blocks of Dash dashboards. The full lifecycle is: 
 Scaffold a new widget:
 
 ```bash
-npm run widgetize MyWidget
+npm run widgetize Weather
 ```
 
 This creates:
 
 ```
-src/Widgets/MyWidget/
+src/Widgets/Weather/
 ├── widgets/
-│   ├── MyWidget.js              # React component
-│   └── MyWidget.dash.js         # Configuration & metadata
-├── contexts/
-│   ├── MyWidgetContext.js        # React context (optional)
+│   ├── WeatherWidget.js          # React component
+│   ├── WeatherWidget.dash.js     # Configuration & metadata
+│   ├── WeatherWidget.stories.js  # Storybook story
 │   └── index.js
-└── index.js                      # Barrel export
+├── contexts/
+│   ├── WeatherContext.js         # React context (optional)
+│   └── index.js
+├── README.md
+└── index.js                      # Exports
 ```
 
-The scaffold is automatically wired into `src/Widgets/index.js`.
+The app finds the `.dash.js` file by itself, in `src/Widgets/<Package>/` or its `widgets/` folder.
 
 ### 3.2 Develop
 
@@ -127,32 +131,37 @@ Start the dev server:
 npm run dev
 ```
 
-Changes auto-reload without restarting the app. Open DevTools with `Cmd+Shift+I` to debug.
+Changes auto-reload without restarting the app. Open DevTools with `Option+Cmd+I` (`Ctrl+Shift+I` on Windows) to debug.
 
 #### Widget Component
 
-Every widget receives an `api` prop for data persistence and event communication:
+Every widget receives an `api` prop for saving its data:
 
 ```javascript
-import { Widget, Panel, Heading, SubHeading } from "@trops/dash-react";
+import { useEffect, useState } from "react";
+import { Widget } from "@trops/dash-core";
+import { Panel, SubHeading2, Button } from "@trops/dash-react";
 
 export const MyWidget = ({ title = "Hello", api, ...props }) => {
-    // Store data (persisted to disk)
-    const handleSave = () => api.storeData({ timestamp: Date.now() });
+    const [saved, setSaved] = useState(null);
 
-    // Read data
+    // Load this widget's saved state, with a fallback for the first time
     useEffect(() => {
-        api.readData({
-            callbackComplete: (data) => console.log("Loaded:", data),
-            callbackError: (err) => console.error(err),
-        });
-    }, []);
+        api.loadState(null).then(setSaved);
+    }, [api]);
+
+    // Save any JSON value (written to disk)
+    const save = async () => {
+        const next = { savedAt: Date.now() };
+        await api.saveState(next);
+        setSaved(next);
+    };
 
     return (
         <Widget {...props}>
             <Panel>
-                <Heading text={title} />
-                <button onClick={handleSave}>Save</button>
+                <SubHeading2 title={saved ? `${title} (saved)` : title} />
+                <Button title="Save" onClick={save} />
             </Panel>
         </Widget>
     );
@@ -230,27 +239,36 @@ export const SlackWidget = ({ api, ...props }) => {
 
 #### Widget Communication (Pub/Sub)
 
-Widgets communicate through events:
+Widgets communicate through events, with the `useWidgetEvents` hook in a component inside `<Widget>`:
 
 ```javascript
-// Publisher
-api.publishEvent("search-completed", { query: "test", results: 42 });
+import { useEffect } from "react";
+import { useWidgetEvents } from "@trops/dash-core";
 
-// Subscriber
-api.registerListeners(["search-completed"], {
-    "search-completed": (payload) => console.log("Query:", payload.query),
-});
+const { publishEvent, listen, listeners } = useWidgetEvents();
+
+// Send an event listed in the config's `events`
+publishEvent("search-completed", { query: "test", results: 42 });
+
+// Handle one listed in `eventHandlers`; what was sent is in `message`
+useEffect(() => {
+    listen(listeners, {
+        "item-selected": ({ message }) => console.log(message),
+    });
+}, [listen, listeners]);
 ```
+
+Which widget's event reaches which handler is set on the dashboard.
 
 #### Import Rules
 
-All UI components **must** come from `@trops/dash-react`. All core hooks **must** come from `@trops/dash-core`:
+UI components **must** come from `@trops/dash-react`. `Widget` and the core hooks **must** come from `@trops/dash-core`:
 
 ```javascript
 // CORRECT
-import { Widget, Panel, Button, ThemeContext } from "@trops/dash-react";
+import { Panel, Button, ThemeContext } from "@trops/dash-react";
 import { FontAwesomeIcon } from "@trops/dash-react";
-import { useMcpProvider, useDashboard } from "@trops/dash-core";
+import { Widget, useMcpProvider, useDashboard } from "@trops/dash-core";
 
 // WRONG - creates dual context instances or duplicates dependencies
 import { ThemeContext } from "./Context/ThemeContext";
@@ -278,7 +296,7 @@ With `npm run dev` running, add your widget to a dashboard and verify:
 
 ```bash
 npm run test:e2e         # Playwright end-to-end tests
-npm run test:all         # Both
+npm test                 # Unit tests
 ```
 
 #### Visual Inspection
@@ -311,7 +329,7 @@ npm run package-zip -- --widget MyWidget
 **Output:** `widgets-{name}-v{version}.zip` in the project root, containing:
 
 ```
-dist/               # Bundled CJS + ESM files
+index.cjs.js, …     # Bundled CJS + ESM files
 configs/            # .dash.js config files
 dash.json           # Package metadata (name, version, widgets, workspaces)
 ```
@@ -368,14 +386,14 @@ The publish pipeline:
 
 ### 3.6 Distribute
 
-| Channel  | How to create                                   | How recipients install                              |
-| -------- | ----------------------------------------------- | --------------------------------------------------- |
-| Registry | `npm run publish-to-registry`                   | Discover tab > Install                              |
-| ZIP      | `npm run package-zip`                           | Settings > Widgets > Install from ZIP               |
-| npm      | `npm publish`                                   | `npm install` + `ComponentManager.registerWidget()` |
-| Built-in | Place in `src/Widgets/`, export from `index.js` | Compiled into the app bundle                        |
+| Channel  | How to create                 | How recipients install                              |
+| -------- | ----------------------------- | --------------------------------------------------- |
+| Registry | `npm run publish-to-registry` | Settings › Widgets › Browse registry                |
+| ZIP      | `npm run package-zip`         | Settings › Widgets › Install                        |
+| npm      | `npm publish`                 | `npm install` + `ComponentManager.registerWidget()` |
+| Built-in | Place in `src/Widgets/`       | Compiled into the app bundle                        |
 
-**Sharing ZIPs:** Email, Slack, internal file share, CDN, or any file transfer method. Recipients install via Settings > Widgets > Install from ZIP.
+**Sharing ZIPs:** Email, Slack, internal file share, CDN, or any file transfer method. Recipients install it in **Settings › Widgets** with **Install › From a .zip file…**.
 
 ---
 
@@ -385,16 +403,9 @@ Dashboards are workspace configurations that combine widgets, grid layouts, even
 
 ### 4.1 Create
 
-#### Using the Dashboard Wizard (Recommended)
+#### In Dash
 
-The built-in Wizard guides you through:
-
-1. Choose a creation method (blank, from template, from registry)
-2. Browse and select widgets from the registry
-3. Auto-installs selected widgets
-4. Creates the dashboard with a configured grid layout
-
-Access the Wizard from the empty state or the sidebar.
+Choose **Create** (the plus at the top of the sidebar), then a dashboard. Describe it and let the Dash team plan and build it with you, or start from the registry, a copy, a blank dashboard or a file.
 
 #### Using the MCP Dash Server
 
@@ -407,10 +418,6 @@ add_widget(dashboardId, "SlackWidget")
 add_widget(dashboardId, "GitHubWidget")
 configure_widget(widgetId, { title: "PR Activity" })
 ```
-
-#### Blank Dashboard
-
-Click "New Dashboard" from the sidebar or empty state. Add widgets manually via the widget dropdown in the layout builder.
 
 ### 4.2 Configure
 
@@ -428,7 +435,7 @@ Dashboards use a grid-based layout system. In edit mode:
 Dashboards can have multiple pages, each with its own independent grid layout:
 
 -   In **edit mode**, a page tab bar appears below the dashboard header
--   Click **"+ Add Page"** to create a new page (starts with a 1x1 grid)
+-   Click **+** to create a new page (starts with a 1x1 grid)
 -   Each page has its own rows, columns, and widgets
 -   **Switch pages** by clicking tabs; **rename** by double-clicking; **reorder** by dragging
 -   All widgets across all pages stay mounted, so event pub/sub works cross-page
@@ -455,23 +462,23 @@ When `pages` is empty, the workspace uses the root `layout` array (backward comp
 
 Connect widgets through the pub/sub system:
 
-1. Open a widget's settings
-2. Under "Event Handlers", select which events the widget listens to
-3. Map each event to a handler function
+1. Open the dashboard's settings and go to **Wiring**
+2. Pick an event; they're grouped by the widget or bot that sends it
+3. Choose what it tells: a widget's handler or a bot
 
 Example: A search widget publishes `search-completed`; a results widget listens for it and updates its display.
 
 #### Provider Requirements
 
-When a dashboard uses widgets that need providers (Slack, GitHub, etc.), users configure credentials in Settings > Providers. The dashboard automatically connects widgets to their configured providers.
+When a dashboard uses widgets that need providers (Slack, GitHub, etc.), users set them up in Settings › Connections. (A connection is called a provider in code.) The dashboard automatically connects widgets to their configured providers.
 
 ### 4.3 Export
 
 #### From the App
 
-1. Go to **Settings > Dashboards**
+1. Go to **Settings › Dashboards**
 2. Click on a dashboard
-3. Click **Export** to save a `.dashboard.json` ZIP
+3. In its menu, choose **Export ZIP**. With bots in its team, you can export with or without them
 
 The exported ZIP contains:
 
@@ -482,7 +489,7 @@ The exported ZIP contains:
 
 #### Sharing Dashboard ZIPs
 
-Share the exported ZIP via email, Slack, or file share. Recipients install via **Settings > Dashboards > Import from File**.
+Share the exported ZIP via email, Slack, or file share. Recipients install it with **Create › a dashboard › from a file**.
 
 When importing, any missing widget dependencies are flagged and can be resolved from the registry.
 
@@ -490,14 +497,14 @@ When importing, any missing widget dependencies are flagged and can be resolved 
 
 #### From the App
 
-1. Go to **Settings > Dashboards**
+1. Go to **Settings › Dashboards**
 2. Click on a dashboard
-3. Click **Publish to Registry**
+3. In its menu, choose **Publish…**
 4. Authenticate via OAuth (if not already authenticated)
 5. Add a description, tags, and icon
 6. Submit
 
-Published dashboards appear in the Discover tab for other users.
+Others then find it with **Create › a dashboard › from the registry**.
 
 **Deep-dive:** [Dashboard Marketplace PRD](https://github.com/trops/dash-core/blob/master/docs/requirements/prd/dashboard-marketplace.md)
 
@@ -505,8 +512,8 @@ Published dashboards appear in the Discover tab for other users.
 
 | Channel  | How to create                      | How recipients install                   |
 | -------- | ---------------------------------- | ---------------------------------------- |
-| Registry | Publish from Settings > Dashboards | Discover tab > Dashboards > Install      |
-| ZIP      | Export from Settings > Dashboards  | Settings > Dashboards > Import from File |
+| Registry | Publish from Settings › Dashboards | Create › a dashboard › from the registry |
+| ZIP      | Export from Settings › Dashboards  | Create › a dashboard › from a file       |
 
 **Auto-dependency resolution:** When a user installs a dashboard from the registry, any missing widget dependencies are automatically installed. ZIP-imported dashboards show missing widgets and offer registry lookup.
 
@@ -520,13 +527,9 @@ Themes define the color palette for the entire Dash application -- 85+ themed co
 
 #### From the Theme Editor (In-App)
 
-1. Go to **Settings > Themes**
-2. Click **Create New Theme**
-3. Choose a method:
-    - **Presets** -- 15 built-in color combinations
-    - **Random** -- algorithmically generated
-    - **Custom** -- pick primary, secondary, and tertiary colors manually
-4. Name your theme and save
+1. Go to **Settings › Themes**
+2. Click **+ New theme** and choose how to start: a preset, a color, a website's colors, or **Surprise me**
+3. Change it with **Edit theme**, or with **Change with AI** in its menu
 
 #### From the CLI (`themeize`)
 
@@ -546,7 +549,7 @@ npm run themeize "Surprise" --random
 npm run themeize -- --list-colors
 ```
 
-**Output:** `themes/{name}.theme.json` -- installable via Settings > Themes > Install from ZIP, or publishable via `npm run publish-themes -- --from-file themes/{name}.theme.json`.
+**Output:** `themes/{name}.theme.json` -- publish it with `npm run publish-themes -- --from-file themes/{name}.theme.json`.
 
 **Harmony strategies:** `complementary`, `triadic`, `analogous`, `split-complementary`
 
@@ -578,17 +581,11 @@ Themes use Tailwind CSS color tokens mapped to component roles:
 
 Each token generates a full shade scale (100-900) for both light and dark mode. The theme engine automatically derives hover, active, disabled, and focus states.
 
-**Preview:** Toggle theme preview in the Theme editor to see changes in real-time without applying them globally.
+**Preview:** The theme's page in Settings › Themes previews it in dark and light. **Use as app theme** applies it.
 
 ### 5.3 Export
 
-#### From the App
-
-1. Go to **Settings > Themes**
-2. Select a theme
-3. Click **Publish** -- the ZIP is saved locally before publishing to the registry
-
-#### Batch Export (Curated Themes)
+The app doesn't export themes or install them from a file: share them through the registry. The command line can save the curated themes as ZIPs:
 
 ```bash
 # Save all 10 curated themes as local ZIPs
@@ -601,9 +598,9 @@ Output: `themes/theme-{name}-v{version}.zip` files.
 
 #### From the App
 
-1. Go to **Settings > Themes**
+1. Go to **Settings › Themes**
 2. Select a theme
-3. Click **Publish to Registry**
+3. In its menu, choose **Publish…**
 4. Authenticate via OAuth
 5. Submit
 
@@ -632,10 +629,7 @@ npm run publish-themes -- --dry-run
 
 | Channel  | How to create                        | How recipients install               |
 | -------- | ------------------------------------ | ------------------------------------ |
-| Registry | Publish from app or `publish-themes` | Discover tab > Themes > Install      |
-| ZIP      | Export from app or `--local` flag    | Settings > Themes > Install from ZIP |
-
-**Sharing ZIPs:** Theme ZIPs are small (manifest.json + .theme.json). Share via email, Slack, or file share. Recipients install via Settings > Themes > Install from ZIP.
+| Registry | Publish from app or `publish-themes` | Create › a theme › from the registry |
 
 ---
 
@@ -650,7 +644,7 @@ The Dash Registry is the primary distribution channel. It supports three package
 1. Publishers authenticate via OAuth device flow (browser-based, no stored credentials)
 2. Assets are uploaded as ZIPs with manifest metadata
 3. The registry assigns scoped identifiers: `@scope/name` (e.g., `@trops/slack`)
-4. Users browse the Discover tab or Dashboard Wizard to find and install assets
+4. Users find and install assets with **Create › from the registry**, or **Settings › Widgets › Browse registry**
 5. Installed registry assets participate in the update system -- the app checks for new versions
 
 **Authentication:** All registry operations (search, install, publish) require OAuth authentication. The device code flow opens your browser, you authorize, and the token is used for the current session.
@@ -668,7 +662,7 @@ ZIP distribution is for offline, private, or team-internal sharing. No registry 
 | Asset     | ZIP contents                                            | Created by                          |
 | --------- | ------------------------------------------------------- | ----------------------------------- |
 | Widget    | `dist/` (bundles) + `configs/` (.dash.js) + `dash.json` | `npm run package-zip`               |
-| Dashboard | `.dashboard.json` (layout, widgets, events, theme)      | Settings > Dashboards > Export      |
+| Dashboard | `.dashboard.json` (layout, widgets, events, theme)      | Settings › Dashboards › Export ZIP  |
 | Theme     | `manifest.json` + `{name}.theme.json`                   | `npm run publish-themes -- --local` |
 
 **Sharing methods:**
@@ -681,11 +675,12 @@ ZIP distribution is for offline, private, or team-internal sharing. No registry 
 
 **Installing ZIPs:**
 
-| Asset     | Install path                             |
-| --------- | ---------------------------------------- |
-| Widget    | Settings > Widgets > Install from ZIP    |
-| Dashboard | Settings > Dashboards > Import from File |
-| Theme     | Settings > Themes > Install from ZIP     |
+| Asset     | Install path                       |
+| --------- | ---------------------------------- |
+| Widget    | Settings › Widgets › Install       |
+| Dashboard | Create › a dashboard › from a file |
+
+Themes can't be installed from a file; use the registry.
 
 **Security:** All ZIP extractions are validated against path traversal attacks. Entries with `..` segments, absolute paths, or paths that resolve outside the target directory are rejected.
 
@@ -695,10 +690,9 @@ For developers who ship custom Dash applications with widgets compiled into the 
 
 **How it works:**
 
-1. Place widgets in `src/Widgets/MyWidget/`
-2. Export from `src/Widgets/index.js`
-3. `Dash.js` auto-registers all exports with `ComponentManager.registerWidget()`
-4. Widgets are compiled into the app bundle -- no download or extraction needed
+1. Place widgets in `src/Widgets/<Package>/`, as `npm run widgetize` does
+2. `Dash.js` finds every `.dash.js` file there (in the package's folder or its `widgets/` folder) and registers it with `ComponentManager.registerWidget()`
+3. Widgets are compiled into the app bundle -- no download or extraction needed
 
 **When to use built-in:**
 
@@ -712,9 +706,9 @@ For developers who ship custom Dash applications with widgets compiled into the 
 -   App bundle grows with each widget
 -   Users cannot install/uninstall individual widgets
 
-**Default state:** The dash-electron template ships with an empty `src/Widgets/index.js`. The registration loop runs but registers nothing. Developers add their own widgets as needed.
+**Default state:** The dash-electron template ships with no widgets in `src/Widgets/`. Developers add their own as needed.
 
-**Reference implementations:** See `src/SampleWidgets/` for 12 full working examples (Slack, Gmail, GitHub, Algolia, etc.). These are not compiled into the app -- they exist purely as developer reference.
+**Reference implementations:** See `src/SampleWidgets/` for full working examples (Slack, Gmail, GitHub, Algolia, etc.). These are not compiled into the app -- they exist purely as developer reference.
 
 ---
 
@@ -783,9 +777,9 @@ Dash includes a built-in MCP server that lets external LLM clients (Claude Deskt
 
 ### Setup
 
-1. Open **Settings > MCP Server**
-2. Toggle the server **On**
-3. Copy the bearer token
+1. Open **Settings › Account & app** and find **MCP Server**
+2. Choose **Start server**
+3. **Connect an app** has the setup for your client ready to paste
 
 ### Connect from Claude Desktop
 
@@ -797,24 +791,25 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
         "dash": {
             "command": "npx",
             "args": [
+                "-y",
                 "mcp-remote",
                 "https://127.0.0.1:3141/mcp",
                 "--header",
                 "Authorization: Bearer YOUR_TOKEN_HERE"
             ],
             "env": {
-                "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+                "NODE_EXTRA_CA_CERTS": "/path/to/Dash/certs/cert.pem"
             }
         }
     }
 }
 ```
 
-Replace `YOUR_TOKEN_HERE` with the token from Settings. Restart Claude Desktop.
+The copy in Settings has your token and certificate path filled in. `NODE_EXTRA_CA_CERTS` makes the client trust the certificate Dash made for itself. Restart Claude Desktop.
 
 ### Available Tools
 
-| Category  | Tools                                                                                       |
+| Category  | Some of the tools                                                                           |
 | --------- | ------------------------------------------------------------------------------------------- |
 | Dashboard | `list_dashboards`, `get_dashboard`, `create_dashboard`, `delete_dashboard`, `get_app_stats` |
 | Widget    | `add_widget`, `remove_widget`, `configure_widget`, `list_widgets`, `search_widgets`         |
@@ -833,7 +828,7 @@ Replace `YOUR_TOKEN_HERE` with the token from Settings. Restart Claude Desktop.
 
 **Security:** Localhost-only binding, bearer token required, no secrets in responses, 60 req/min rate limit.
 
-**Full API reference:** [MCP_DASH_SERVER.md](./MCP_DASH_SERVER.md) — all 19 tools, 3 prompts, 5 resources, setup, and usage examples.
+**Full API reference:** [MCP_DASH_SERVER.md](./MCP_DASH_SERVER.md) — the tools, prompts and resources, setup, and usage examples.
 
 ---
 
@@ -845,7 +840,7 @@ All releases go through `scripts/ci.sh` -- the only approved release path. Manua
 
 | Command              | What it does                                                         |
 | -------------------- | -------------------------------------------------------------------- |
-| `npm run ci`         | Validate only (Prettier, Tailwind, ESLint, build)                    |
+| `npm run ci`         | Validate only (tests, Prettier, Tailwind, ESLint, build)             |
 | `npm run ci:commit`  | Validate + commit + version bump                                     |
 | `npm run ci:push`    | Validate + commit + version bump + push                              |
 | `npm run ci:pr`      | Validate + commit + version bump + push + create PR                  |
@@ -865,22 +860,12 @@ npm run ci:release -- -m "feat(widgets): add Slack integration"
 
 ### What ci.sh Does
 
-1. Ensures Node 24 via nvm
-2. Updates `@trops/dash-core` and `@trops/dash-react` to latest
-3. Runs Prettier (auto-formats)
-4. Rebuilds Tailwind CSS (if `src/index.css` or `tailwind.config.js` changed)
-5. Runs CI build (ESLint warnings treated as errors)
-6. Runs widget integration tests
-7. Commits with message
-8. Bumps patch version
-9. Rebases on latest remote
-10. Pushes to branch
-11. Creates PR
-12. Merges PR
-13. Creates git tag
-14. Cleans up branch
-
-**Important:** Never run `npm run build:css` manually. Tailwind CSS is only rebuilt by ci.sh when source files have changed.
+1. Switches to Node 24 with nvm
+2. From `ci:commit` up, installs the latest `@trops/dash-core` and `@trops/dash-react`
+3. Runs the unit tests, checks the formatting (it doesn't format: run `npm run prettify`), builds the Tailwind CSS and the app (ESLint warnings are errors), and runs the Electron security checks
+4. Commits, and bumps the patch version once per branch
+5. Pushes the branch and creates the PR
+6. Waits for the PR's checks, then merges, tags and cleans up the branch
 
 **Full script reference:** [SCRIPTS.md](./SCRIPTS.md)
 
@@ -890,38 +875,38 @@ npm run ci:release -- -m "feat(widgets): add Slack integration"
 
 ### Common Issues
 
-| Problem                                      | Cause                                          | Solution                                                                     |
-| -------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------- |
-| Widget doesn't appear after scaffold         | Missing export in `src/Widgets/index.js`       | Check that `widgetize` added the export; restart `npm run dev`               |
-| "Cannot find module" after linking           | Symlink not preserved                          | `npm run dev` includes `--preserve-symlinks`; don't use `npm start` directly |
-| ThemeContext is undefined                    | Imported from local path instead of dash-react | Use `import { ThemeContext } from "@trops/dash-react"`                       |
-| Provider not available in widget             | Reading from wrong context                     | Use `AppContext.providers`, NOT `DashboardContext.providers`                 |
-| MCP tool returns error                       | Provider not configured or server not running  | Check Settings > Providers; verify MCP server is listed in catalog           |
-| Hot reload not working                       | Port 3000 occupied from previous session       | Kill process: `lsof -ti:3000 \| xargs kill -9`                               |
-| `npm run ci` fails on Prettier               | Unformatted code                               | Run `npm run prettify` first                                                 |
-| ZIP install fails silently                   | Invalid ZIP structure or path traversal        | Ensure ZIP contains `dash.json` or `package.json` at root                    |
-| Widget shows in Discover but not installable | App missing required providers                 | Toggle "Show all packages" in Discover, or configure the required provider   |
+| Problem                                       | Cause                                          | Solution                                                                     |
+| --------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------- |
+| Widget doesn't appear after scaffold          | Its `.dash.js` file is in the wrong folder     | Look for `[Dash.js] Skipping …` in the console; restart `npm run dev`        |
+| "Cannot find module" after linking            | Symlink not preserved                          | `npm run dev` includes `--preserve-symlinks`; don't use `npm start` directly |
+| ThemeContext is undefined                     | Imported from local path instead of dash-react | Use `import { ThemeContext } from "@trops/dash-react"`                       |
+| Provider not available in widget              | Reading from wrong context                     | Use `AppContext.providers`, NOT `DashboardContext.providers`                 |
+| MCP tool returns error                        | Provider not configured or server not running  | Check Settings › Connections; verify MCP server is listed in catalog         |
+| Hot reload not working                        | Port 3000 occupied from previous session       | Kill process: `lsof -ti:3000 \| xargs kill -9`                               |
+| `npm run ci` fails on Prettier                | Unformatted code                               | Run `npm run prettify` first                                                 |
+| ZIP install fails silently                    | Invalid ZIP structure or path traversal        | Ensure ZIP contains `dash.json` or `package.json` at root                    |
+| Widget is in the registry but not installable | App missing required providers                 | Set up the connection it needs in Settings › Connections                     |
 
 ### Widget Doesn't Render Checklist
 
-1. Is the widget exported from `src/Widgets/index.js`?
+1. Is the `.dash.js` file in `src/Widgets/<Package>/` or its `widgets/` folder?
 2. Does the `.dash.js` file export a default object with a `component` property?
-3. Does the component import from `@trops/dash-react` (not local paths)?
+3. Does the component import `Widget` from `@trops/dash-core` and the UI components from `@trops/dash-react`?
 4. Is `npm run dev` running (not just `npm start`)?
-5. Check DevTools console for errors (`Cmd+Shift+I`)
-6. If using MCP, is the provider configured in Settings > Providers?
+5. Check DevTools console for errors (`Option+Cmd+I`, or `Ctrl+Shift+I` on Windows)
+6. If using MCP, is the provider set up in Settings › Connections?
 
 ### Provider Setup Checklist
 
-1. Go to Settings > Providers
-2. Add the provider type (e.g., Slack, GitHub)
-3. Enter credentials (API token, OAuth token, etc.)
-4. Verify the provider shows as "Connected"
+1. Go to Settings › Connections
+2. Add the service (e.g., Slack, GitHub)
+3. Sign in or enter its credentials
+4. Check that it shows as connected
 5. In your widget, use `useMcpProvider("type")` and check `isConnected`
 
 ### Getting Help
 
--   **Widget examples:** Browse `src/SampleWidgets/` for 12 working implementations
+-   **Widget examples:** Browse `src/SampleWidgets/` for working implementations
 -   **Component library:** See [dash-react README](https://github.com/trops/dash-react)
 -   **Framework docs:** See [dash-core docs](https://github.com/trops/dash-core/tree/master/docs)
 -   **Claude Code:** Open Claude Code in the project and describe what you want to build -- the built-in `dash-widget-builder` skill activates automatically

@@ -1,5 +1,11 @@
 name: Release Widgets
 
+# Adds the widgets in src/Widgets, as an installable ZIP, to the tag's release.
+# With no widgets there (the template, and Dash itself) it does nothing.
+# The release is a DRAFT, shared with release-app.yml, which publishes it once
+# the tests passed and the installers are up. An app that doesn't use
+# release-app.yml publishes the draft by hand.
+
 on:
     push:
         tags:
@@ -15,29 +21,38 @@ jobs:
         steps:
             - uses: actions/checkout@v5
 
+            - name: Look for widgets
+              id: widgets
+              run: |
+                  COUNT=$(find src/Widgets -name "*.dash.js" | wc -l | tr -d ' ')
+                  echo "Found $COUNT widget(s) in src/Widgets"
+                  echo "count=$COUNT" >> $GITHUB_OUTPUT
+
             - uses: actions/setup-node@v5
+              if: steps.widgets.outputs.count != '0'
               with:
                   node-version: "24"
                   registry-url: "https://npm.pkg.github.com"
 
             - name: Install dependencies
+              if: steps.widgets.outputs.count != '0'
               run: npm ci --legacy-peer-deps
               env:
                   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN || secrets.GITHUB_TOKEN }}
 
             - name: Package widgets
+              if: steps.widgets.outputs.count != '0'
               run: npm run package-zip
 
-            - name: Get package info
-              id: pkg
+            - name: Add the ZIP to the draft release
+              if: steps.widgets.outputs.count != '0'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  TAG: ${{ github.ref_name }}
               run: |
-                  NAME=$(node -p "require('./package.json').name.replace(/^@[^/]+\//, '')")
-                  VERSION=$(node -p "require('./package.json').version")
-                  echo "name=$NAME" >> $GITHUB_OUTPUT
-                  echo "version=$VERSION" >> $GITHUB_OUTPUT
-                  echo "zip=${NAME}-v${VERSION}.zip" >> $GITHUB_OUTPUT
-
-            - name: Create GitHub Release
-              uses: softprops/action-gh-release@v2
-              with:
-                  files: ${{ steps.pkg.outputs.zip }}
+                  # Named by scripts/packageZip.js: widgets-<name>-v<version>.zip
+                  ZIP=$(ls widgets-*.zip)
+                  gh release view "$TAG" &>/dev/null ||
+                      gh release create "$TAG" --verify-tag --generate-notes --draft
+                  gh release upload "$TAG" "$ZIP" --clobber

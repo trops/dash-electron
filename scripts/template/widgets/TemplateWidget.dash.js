@@ -4,7 +4,7 @@ import { TemplateWidget } from "./TemplateWidget";
  * Widget & Workspace Configuration options
  *
  * For detailed provider configuration documentation, see:
- * docs/WIDGET_PROVIDER_CONFIGURATION.md
+ * https://github.com/trops/dash-core/blob/master/docs/WIDGET_PROVIDER_CONFIGURATION.md
  *
  * @example
  * {
@@ -52,7 +52,7 @@ import { TemplateWidget } from "./TemplateWidget";
     "eventHandlers":['handleSearchChange','handleRefinementChange']
     },
  */
-export default {
+const widgetDefinition = {
     name: "TemplateWidget",
     displayName: "TemplateWidget",
     component: TemplateWidget,
@@ -102,3 +102,5 @@ export default {
         },
     },
 };
+
+export default widgetDefinition;

@@ -32,6 +32,7 @@ const {
     deleteFromApi,
 } = require("./lib/registryAuth");
 const { scanBundle } = require("./lib/bundleSecurityLint.cjs");
+const { withoutComments, configType } = require("./lib/dashConfigText.cjs");
 const { scanPackagePermissions } = require("./lib/packagePermissions.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -114,7 +115,7 @@ function collectDashConfigs(dir) {
 }
 
 function parseDashConfig(filePath) {
-    const content = fs.readFileSync(filePath, "utf8");
+    const content = withoutComments(fs.readFileSync(filePath, "utf8"));
     const fileName = path.basename(filePath, ".dash.js");
 
     const extract = (key) => {
@@ -146,8 +147,7 @@ function parseDashConfig(filePath) {
         return null;
     };
 
-    const typeMatch = content.match(/type\s*:\s*["'](\w+)["']/);
-    const type = typeMatch ? typeMatch[1] : "widget";
+    const type = configType(content);
 
     let providers = [];
     const providersMatch = content.match(/providers\s*:\s*\[([\s\S]*?)\]/m);
