@@ -192,4 +192,21 @@ export default widgetDefinition;
         assert.equal(r.source, plain);
         assert.deepEqual(r.changed, []);
     });
+    it("the IDs of the connections it names stay", () => {
+        const named = `export default {
+    connections: [{ id: "own/orders" }, { id: "slack-mcp[x]" }],
+    id: "trops.orders.Orders",
+};`;
+        const own = {
+            scope: "ai-built",
+            packageName: "orders",
+            componentName: "Orders",
+        };
+        const r = claimConfigIdentity(named, own);
+        assert.match(r.source, /\{ id: "own\/orders" \}/);
+        assert.match(r.source, /\{ id: "slack-mcp\[x\]" \}/);
+        assert.match(r.source, /\n    id: "ai-built\.orders\.Orders"/);
+        const only = 'export default { connections: [{ id: "own/orders" }] };';
+        assert.equal(claimConfigIdentity(only, own).source, only);
+    });
 });

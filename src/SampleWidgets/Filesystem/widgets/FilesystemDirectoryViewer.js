@@ -33,7 +33,7 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
 import { extractMcpText, isMcpError } from "../utils/mcpUtils";
 
 function parseDirectoryEntries(text) {
@@ -249,7 +249,7 @@ function DirectoryNode({
 
 function FilesystemDirectoryViewerContent({ title, rootPath, maxDepth }) {
     const { isConnected, isConnecting, error, callTool, status } =
-        useMcpProvider("filesystem");
+        useConnection("@modelcontextprotocol/server-filesystem");
     const { publishEvent } = useWidgetEvents();
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();

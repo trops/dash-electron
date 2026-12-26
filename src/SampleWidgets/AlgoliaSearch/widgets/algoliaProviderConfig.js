@@ -2,7 +2,7 @@
  * Shared provider declaration for all Algolia InstantSearch widgets.
  *
  * Uses type "algolia-search" (not "algolia") to avoid conflict with the
- * existing Algolia MCP provider which has different credential fields.
+ * existing Algolia connection which has different credential fields.
  * The user creates a dedicated credential provider with appId, apiKey,
  * and indexName for these InstantSearch widgets.
  */

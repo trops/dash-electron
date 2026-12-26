@@ -77,7 +77,7 @@ function AddInput({ onAdd, placeholder }) {
         <div className="flex gap-2">
             <InputText
                 value={value}
-                onChange={(e) => setValue(e.target.value)}
+                onChange={(value) => setValue(value)}
                 onKeyDown={(e) => e.key === "Enter" && handleAdd()}
                 placeholder={placeholder}
                 className="flex-1"

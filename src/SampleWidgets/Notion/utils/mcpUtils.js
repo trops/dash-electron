@@ -143,3 +143,24 @@ export function parseNotionTextEntries(text) {
     }
     return entries.length > 0 ? entries : null;
 }
+
+/** Notion calls a database a "data source" now; older answers don't. */
+export function isDatabase(item) {
+    return item?.object === "data_source" || item?.object === "database";
+}
+
+/** A page's title is in whichever property has the type "title". */
+export function pageTitle(item) {
+    const plain = (parts) =>
+        Array.isArray(parts)
+            ? parts.map((p) => p?.plain_text || "").join("")
+            : "";
+    const column = Object.values(item?.properties || {}).find((p) =>
+        Array.isArray(p?.title)
+    );
+    return (
+        (typeof item?.title === "string" ? item.title : plain(item?.title)) ||
+        plain(column?.title) ||
+        (isDatabase(item) ? "Untitled database" : "Untitled page")
+    );
+}

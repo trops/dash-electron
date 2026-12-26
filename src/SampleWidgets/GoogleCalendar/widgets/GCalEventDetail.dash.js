@@ -17,9 +17,7 @@ const widgetDefinition = {
     type: "widget",
     events: [],
     eventHandlers: ["eventSelected"],
-    providers: [
-        { type: "google-calendar", providerClass: "mcp", required: true },
-    ],
+    connections: [{ id: "@cocal/google-calendar-mcp", required: true }],
     styles: {
         backgroundColor: "bg-blue-900",
         borderColor: "border-blue-700",

@@ -17,7 +17,7 @@ const widgetDefinition = {
     type: "widget",
     events: ["channelSelected"],
     eventHandlers: [],
-    providers: [{ type: "slack", providerClass: "mcp", required: true }],
+    connections: [{ id: "@oomol-lab/open-connector/slack", required: true }],
     styles: {
         backgroundColor: "bg-purple-900",
         borderColor: "border-purple-700",

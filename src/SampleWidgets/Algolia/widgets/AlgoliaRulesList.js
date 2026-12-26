@@ -218,7 +218,7 @@ function AlgoliaRulesListContent({ title, indexName, hitsPerPage }) {
                         <div className="flex-1">
                             <InputText
                                 value={query}
-                                onChange={(e) => setQuery(e.target.value)}
+                                onChange={(value) => setQuery(value)}
                                 placeholder="Filter rules by query…"
                                 disabled={!hasCredentials || !activeIndex}
                             />

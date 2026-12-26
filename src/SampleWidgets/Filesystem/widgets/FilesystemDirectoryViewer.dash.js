@@ -13,11 +13,13 @@ const widgetDefinition = {
     author: "Dash Team",
     icon: "folder-tree",
     description:
-        "Tree-style directory browser for the Filesystem MCP provider. Folders lazy-expand on click; clicking a file publishes fileSelected with its absolute path so paired viewer widgets can read it.",
+        "Tree-style directory browser for the Filesystem connection. Folders lazy-expand on click; clicking a file publishes fileSelected with its absolute path so paired viewer widgets can read it.",
     type: "widget",
     events: ["fileSelected"],
     eventHandlers: [],
-    providers: [{ type: "filesystem", providerClass: "mcp", required: true }],
+    connections: [
+        { id: "@modelcontextprotocol/server-filesystem", required: true },
+    ],
     styles: {
         backgroundColor: "bg-emerald-900",
         borderColor: "border-emerald-700",

@@ -69,3 +69,14 @@ export function parseEmailBody(text) {
     headers.body = lines.slice(bodyStart).join("\n").trim();
     return headers;
 }
+
+/**
+ * The addresses in a To field, as the list the Gmail server takes:
+ * `Ann <ann@x.com>, bob@x.com` → ["ann@x.com", "bob@x.com"].
+ */
+export function toAddresses(text) {
+    return String(text || "")
+        .split(/[,;](?=(?:[^"]*"[^"]*")*[^"]*$)/)
+        .map((part) => (part.match(/<([^>]+)>/)?.[1] || part).trim())
+        .filter(Boolean);
+}

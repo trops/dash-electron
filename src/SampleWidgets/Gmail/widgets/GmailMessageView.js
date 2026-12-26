@@ -1,12 +1,12 @@
 /**
  * GmailMessageView
  *
- * Displays full email content via the Gmail MCP provider.
+ * Displays full email content via the Gmail connection.
  * Listens for emailSelected events to load the selected email.
  *
  * @package Gmail
  */
-import { useState, useEffect, useContext } from "react";
+import { useState, useEffect, useContext, useRef } from "react";
 import {
     Panel,
     SubHeading2,
@@ -16,7 +16,7 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
 import { McpDebugLog } from "../components/McpDebugLog";
 import { McpReauthBanner } from "../components/McpReauthBanner";
 import { extractMcpText, safeParse, parseEmailBody } from "../utils/mcpUtils";
@@ -32,11 +32,11 @@ function GmailMessageViewContent({ title }) {
         provider,
         connect,
         disconnect,
-    } = useMcpProvider("gmail");
+    } = useConnection("@gongrzhe/server-gmail-autoauth-mcp");
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
 
-    const { listen } = useWidgetEvents();
+    const { listen, listeners } = useWidgetEvents();
 
     const [selectedEmail, setSelectedEmail] = useState(null);
     const [emailBody, setEmailBody] = useState(null);
@@ -96,15 +96,18 @@ function GmailMessageViewContent({ title }) {
         }
     };
 
+    // Kept in a ref so a new render doesn't register the listener again.
+    const emailSelectedRef = useRef(null);
+    emailSelectedRef.current = (envelope) => {
+        // What was published arrives inside { message, event, uuid }.
+        const payload = envelope?.message || envelope;
+        if (payload?.id && isConnected) handleReadEmail(payload);
+    };
     useEffect(() => {
-        const unsubscribe = listen("emailSelected", (payload) => {
-            if (payload?.id && isConnected) {
-                handleReadEmail(payload);
-            }
+        listen(listeners, {
+            emailSelected: (envelope) => emailSelectedRef.current(envelope),
         });
-        return unsubscribe;
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isConnected]);
+    }, [listen, listeners]);
 
     return (
         <div className="flex flex-col gap-4 h-full text-sm overflow-y-auto">

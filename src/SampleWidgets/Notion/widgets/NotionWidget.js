@@ -1,8 +1,8 @@
 /**
  * NotionWidget
  *
- * Search and read Notion pages and databases via the Notion MCP provider.
- * Requires a Notion MCP provider to be configured.
+ * Search and read Notion pages and databases via the Notion connection.
+ * Requires a Notion connection to be configured.
  *
  * @package Notion
  */
@@ -19,12 +19,17 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider } from "@trops/dash-core";
-import { parseMcpResponse, parseNotionTextEntries } from "../utils/mcpUtils";
+import { Widget, useConnection } from "@trops/dash-core";
+import {
+    isDatabase,
+    pageTitle,
+    parseMcpResponse,
+    parseNotionTextEntries,
+} from "../utils/mcpUtils";
 
 function NotionContent({ title }) {
     const { isConnected, isConnecting, error, tools, callTool, status } =
-        useMcpProvider("notion");
+        useConnection("@oomol-lab/open-connector/notion");
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
 
@@ -55,7 +60,7 @@ function NotionContent({ title }) {
         setSelectedPage(null);
         setPageContent(null);
         try {
-            const res = await callTool("notion_search", {
+            const res = await callTool("search_notion", {
                 query: searchQuery.trim(),
             });
             const { data, error: mcpError } = parseMcpResponse(res, {
@@ -79,36 +84,30 @@ function NotionContent({ title }) {
         if (!pageId) return;
 
         setSelectedPage(page);
+        if (isDatabase(page)) {
+            // A database has columns, not text.
+            const columns = Object.keys(page.properties || {});
+            setPageContent(`Columns: ${columns.join(", ") || "none"}`);
+            return;
+        }
         setPageContent(null);
         setLoading(true);
         setErrorMsg(null);
         try {
-            const res = await callTool("notion_retrieve_page", {
-                page_id: pageId,
+            const res = await callTool("retrieve_page_markdown_notion", {
+                pageId,
             });
             const { data, error: mcpError } = parseMcpResponse(res);
             if (mcpError) {
                 setErrorMsg(mcpError);
                 return;
             }
-            setPageContent(data);
+            setPageContent(data?.markdown || "This page has no text.");
         } catch (err) {
             setErrorMsg(err.message);
         } finally {
             setLoading(false);
         }
-    };
-
-    const getPageTitle = (page) => {
-        if (page.title)
-            return typeof page.title === "string"
-                ? page.title
-                : page.title?.[0]?.plain_text || "Untitled";
-        if (page.properties?.title?.title?.[0]?.plain_text)
-            return page.properties.title.title[0].plain_text;
-        if (page.properties?.Name?.title?.[0]?.plain_text)
-            return page.properties.Name.title[0].plain_text;
-        return page.object === "database" ? "Database" : "Untitled";
     };
 
     return (
@@ -175,15 +174,15 @@ function NotionContent({ title }) {
                             <div className="flex items-center gap-2">
                                 <span
                                     className={`px-1.5 py-0.5 rounded text-xs font-medium ${
-                                        page.object === "database"
+                                        isDatabase(page)
                                             ? databaseBadge
                                             : pageBadge
                                     }`}
                                 >
-                                    {page.object || "page"}
+                                    {isDatabase(page) ? "database" : "page"}
                                 </span>
                                 <span className={`truncate ${bodyText}`}>
-                                    {getPageTitle(page)}
+                                    {pageTitle(page)}
                                 </span>
                             </div>
                         </button>
@@ -197,9 +196,7 @@ function NotionContent({ title }) {
                     <div className="flex items-center justify-between">
                         <SubHeading3
                             title={
-                                selectedPage
-                                    ? getPageTitle(selectedPage)
-                                    : "Page"
+                                selectedPage ? pageTitle(selectedPage) : "Page"
                             }
                         />
                         <Button3

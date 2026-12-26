@@ -2,7 +2,7 @@
  * GoogleCalendarWidget
  *
  * View today's agenda, upcoming meetings with join links, and create events
- * via a Google Calendar MCP provider (@cocal/google-calendar-mcp).
+ * via a Google Calendar connection (@cocal/google-calendar-mcp).
  *
  * @package Google Calendar
  */
@@ -18,7 +18,7 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider } from "@trops/dash-core";
+import { Widget, useConnection } from "@trops/dash-core";
 import { EventList } from "./components/EventList";
 import { CreateEventForm } from "./components/CreateEventForm";
 import { McpDebugLog } from "../components/McpDebugLog";
@@ -93,7 +93,7 @@ function GoogleCalendarContent({ title, defaultView }) {
         provider,
         connect,
         disconnect,
-    } = useMcpProvider("google-calendar");
+    } = useConnection("@cocal/google-calendar-mcp");
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
 
@@ -205,6 +205,9 @@ function GoogleCalendarContent({ title, defaultView }) {
             const res = await callTool("create-event", args);
             entry.response = res;
             entry.duration = Date.now() - start;
+            if (res?.isError) {
+                throw new Error(extractMcpText(res) || "Couldn't create it");
+            }
             setCreateLoading(false);
             return true;
         } catch (err) {

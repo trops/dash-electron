@@ -443,10 +443,15 @@ export function buildHookScaffold(
             if (!mcpProvidersSeen.has(wire.providerType)) {
                 const suffix = toIdent(wire.providerType);
                 mcpProvidersSeen.set(wire.providerType, suffix);
-                coreImports.add("useMcpProvider");
+                // By the connection's ID; unnamed only when there was none
+                // to pick (Dash won't install it like that).
+                const hook = wire.connection
+                    ? "useConnection"
+                    : "useMcpProvider";
+                coreImports.add(hook);
                 hookLines.push(
-                    `    const mcp_${suffix} = useMcpProvider(${JSON.stringify(
-                        wire.providerType
+                    `    const mcp_${suffix} = ${hook}(${JSON.stringify(
+                        wire.connection || wire.providerType
                     )});`
                 );
             }

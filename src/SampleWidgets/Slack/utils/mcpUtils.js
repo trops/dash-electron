@@ -224,3 +224,72 @@ export function parseSlackTextEntries(text) {
     }
     return entries.length > 0 ? entries : null;
 }
+
+/**
+ * The workspace's channels as [{ id, name }], all pages up to 1,000. A key
+ * that may not see private channels still gets the public ones.
+ */
+export async function listChannels(callTool) {
+    const page = (types, cursor) =>
+        callTool("list_conversations_slack", {
+            types,
+            limit: 200,
+            excludeArchived: true,
+            ...(cursor ? { cursor } : {}),
+        }).then((res) => parseMcpResponse(res));
+
+    let types = ["public_channel", "private_channel"];
+    let answer = await page(types);
+    if (answer.error && /scope|permission/i.test(answer.error)) {
+        types = ["public_channel"];
+        answer = await page(types);
+    }
+    const channels = [];
+    for (let i = 0; ; i++) {
+        if (answer.error) return { data: null, error: answer.error };
+        channels.push(...(answer.data?.conversations || []));
+        if (!answer.data?.nextCursor || i === 4) break;
+        answer = await page(types, answer.data.nextCursor);
+    }
+    return {
+        data: channels.map((c) => ({
+            id: c.channelId,
+            name: c.name || c.channelId,
+        })),
+        error: null,
+    };
+}
+
+/** { userId: name }. Without permission to read people, IDs are shown. */
+export async function peopleNames(callTool) {
+    try {
+        const { data } = parseMcpResponse(
+            await callTool("list_users_slack", { limit: 200 })
+        );
+        return Object.fromEntries(
+            (data?.users || []).map((u) => [
+                u.userId,
+                u.displayName || u.realName || u.username || u.userId,
+            ])
+        );
+    } catch {
+        return {};
+    }
+}
+
+/** A message as our widgets show it: { ts, text, user, channel }. */
+export function toMessage(m, names = {}) {
+    return {
+        ts: m.ts,
+        text: m.text || "",
+        user: names[m.userId] || m.username || m.userId || "unknown",
+        ...(m.channelId
+            ? {
+                  channel: {
+                      id: m.channelId,
+                      name: m.channelName || m.channelId,
+                  },
+              }
+            : {}),
+    };
+}

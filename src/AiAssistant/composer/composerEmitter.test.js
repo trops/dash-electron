@@ -725,6 +725,27 @@ describe("emitWidgetCode — hook scaffolding for configured wires (C4)", () => 
         expect(componentCode).toContain("<DataList.Item");
     });
 
+    test("a connection with an ID is named by it, in the code and the config", () => {
+        const tree = makeEmptyTree("NamedWidget");
+        const t2 = insertChild(tree, "root", { type: "DataList" }, 1);
+        const t3 = setSlotWire(t2, "node-1", "items", {
+            provider: "MyFs",
+            providerType: "filesystem",
+            providerClass: "mcp",
+            connection: "@modelcontextprotocol/server-filesystem",
+            method: "read_file",
+        });
+        const { componentCode, configCode } = emitWidgetCode(t3);
+        expect(componentCode).toContain(
+            'useConnection("@modelcontextprotocol/server-filesystem")'
+        );
+        expect(componentCode).not.toContain("useMcpProvider");
+        expect(configCode).toContain(
+            '{ id: "@modelcontextprotocol/server-filesystem", required: true }'
+        );
+        expect(configCode).not.toContain("providers:");
+    });
+
     test("mcp-class wire emits useMcpProvider + callTool", () => {
         const tree = makeEmptyTree("McpWidget");
         const t2 = insertChild(tree, "root", { type: "DataList" }, 1);

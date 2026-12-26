@@ -13,11 +13,11 @@ const widgetDefinition = {
     author: "Dash Team",
     icon: "book",
     description:
-        "Search and read Notion pages and databases via the Notion MCP provider.",
+        "Search and read Notion pages and databases via the Notion connection.",
     type: "widget",
     events: [],
     eventHandlers: [],
-    providers: [{ type: "notion", providerClass: "mcp", required: true }],
+    connections: [{ id: "@oomol-lab/open-connector/notion", required: true }],
     styles: {
         backgroundColor: "bg-orange-900",
         borderColor: "border-orange-700",

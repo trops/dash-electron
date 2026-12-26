@@ -9,7 +9,7 @@ import {
 import { PROVIDER_API_REGISTRY } from "../providerApiRegistry";
 import { useMcpTools } from "../mcpToolsQuery";
 import { scoreMethodList } from "./wireMatching";
-import { useWirableTypes } from "./wirableTypes";
+import { connectionIdOf, useWirableTypes } from "./wirableTypes";
 import { getKnownToolsForType, getKnownToolArgs } from "./mcpKnownTools";
 import { parseShapeFields } from "./composerEmitter";
 import { useBuilderTheme } from "../useBuilderTheme";
@@ -111,6 +111,7 @@ export function WirePicker({
         pickedType.configuredInstances.length > 0
             ? pickedType.configuredInstances[0]
             : null);
+    const connection = connectionIdOf(providers?.[autoInstance]);
 
     return (
         <MethodStep
@@ -124,6 +125,7 @@ export function WirePicker({
                     provider: autoInstance,
                     providerType: pickedType.id,
                     providerClass: pickedType.kind,
+                    ...(connection ? { connection } : {}),
                     method,
                 })
             }

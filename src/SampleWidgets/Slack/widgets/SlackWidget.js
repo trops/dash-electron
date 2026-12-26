@@ -1,8 +1,8 @@
 /**
  * SlackWidget
  *
- * List channels and send messages via the Slack MCP provider.
- * Requires a Slack MCP provider to be configured.
+ * List channels and send messages via the Slack connection.
+ * Requires a Slack connection to be configured.
  *
  * @package Slack
  */
@@ -19,17 +19,12 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider } from "@trops/dash-core";
-import {
-    parseMcpResponse,
-    extractMcpText,
-    isMcpError,
-    parseSlackTextEntries,
-} from "../utils/mcpUtils";
+import { Widget, useConnection } from "@trops/dash-core";
+import { extractMcpText, isMcpError, listChannels } from "../utils/mcpUtils";
 
 function SlackContent({ title }) {
     const { isConnected, isConnecting, error, tools, callTool, status } =
-        useMcpProvider("slack");
+        useConnection("@oomol-lab/open-connector/slack");
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
 
@@ -43,11 +38,7 @@ function SlackContent({ title }) {
         setLoading(true);
         setResult(null);
         try {
-            const res = await callTool("channels_list", {});
-            const { data, error: mcpError } = parseMcpResponse(res, {
-                arrayKeys: ["channels"],
-                textParser: parseSlackTextEntries,
-            });
+            const { data, error: mcpError } = await listChannels(callTool);
             if (mcpError) {
                 setResult({ type: "error", text: mcpError });
                 return;
@@ -73,8 +64,8 @@ function SlackContent({ title }) {
         setLoading(true);
         setResult(null);
         try {
-            const res = await callTool("conversations_add_message", {
-                channel_id: selectedChannel,
+            const res = await callTool("post_message_slack", {
+                channelId: selectedChannel,
                 text: message.trim(),
             });
             const text = extractMcpText(res);
@@ -83,7 +74,7 @@ function SlackContent({ title }) {
                 setResult({ type: "error", text: errorMsg });
                 return;
             }
-            setResult({ type: "success", text });
+            setResult({ type: "success", text: "Message sent." });
             setMessage("");
         } catch (err) {
             setResult({ type: "error", text: err.message });
