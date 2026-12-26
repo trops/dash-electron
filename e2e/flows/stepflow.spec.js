@@ -29,7 +29,9 @@ const details = (page) =>
 const card = (page, side) => page.locator(`[data-testid="workflow-${side}"]`);
 const add = async (page, side, what) => {
     const c = card(page, side);
-    await c.getByRole("button", { name: /^Add to When the step/ }).click();
+    await c
+        .getByRole("button", { name: /^Add to On (success|failure)$/ })
+        .click();
     await c.getByRole("button", { name: what }).click();
 };
 const prefs = (page) => F.api(page, "notifications.getPreferences");

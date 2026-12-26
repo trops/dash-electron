@@ -1458,39 +1458,34 @@ test("E6 After another workflow finishes: pick it, Always; off removes it", asyn
 });
 
 // ---- F. Workflow complete ----------------------------------------------------------------------
-test("F1 Change in the brief: its done checks show at the end", async ({
+test("F1 Read the brief: one box, saved, and it asks before losing words", async ({
     app: { page },
 }) => {
+    F.core.need("step-flow", "Read the brief (TEAM-018 AC34)");
     await F.openWorkflow(page);
-    await endRow(page).click();
-    await page.getByRole("button", { name: "Change in the brief" }).click();
-    await expect(page.locator('[data-testid="dashboard-brief"]')).toBeVisible();
-    await page.getByRole("button", { name: "+ Add check" }).click();
-    await page
-        .getByRole("textbox", { name: "What it checks" })
-        .fill("Flow suite check");
-    await page
-        .getByRole("textbox", { name: "dash-check id" })
-        .fill("flow.suite");
-    await page
-        .locator('[data-testid="brief-checks"]')
-        .getByRole("button", { name: "Add", exact: true })
+    const row = page.locator('[data-testid="workflow-brief-row"]');
+    await F.pickRow(row);
+    const box = details(page).getByRole("textbox", {
+        name: "What do you want this workflow to do?",
+    });
+    await box.fill("Flow suite brief");
+    // Unsaved words: picking another row asks first.
+    await page.locator('[data-testid="workflow-start"]').click();
+    const ask = page.getByText("Discard unsaved changes?");
+    await expect(ask).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).last().click();
+    await expect(ask).toBeHidden();
+    await details(page)
+        .getByRole("button", { name: "Save", exact: true })
         .click();
-    await page.getByRole("button", { name: "Save brief" }).click();
-    await until(
-        async () =>
-            JSON.stringify(
-                (await F.workspace(page, FX.cf)).brief || {}
-            ).includes("flow.suite"),
-        "the brief saved its check"
-    );
+    await until(async () => {
+        const b = (await F.workspace(page, FX.cf)).brief || {};
+        return b.goal === "Flow suite brief";
+    }, "the brief saved");
     await reopen(page);
-    await endRow(page).click();
-    await expect(
-        page
-            .locator('[data-testid="workflow-done"]')
-            .getByText("Flow suite check")
-    ).toBeVisible();
+    await expect(row).toContainText("Flow suite brief");
+    await F.pickRow(row);
+    await expect(box).toHaveValue("Flow suite brief");
 });
 
 test("F2 Workflow complete: No actions until one is added", async ({
@@ -2356,12 +2351,14 @@ test("DEC7 picture: Turn off lead, where it is", async ({ app: { page } }) => {
         await F.openStepBot(page, leadRow.first());
         await win(page)
             .getByRole("button", { name: "More actions" })
-            .click()
+            .click({ timeout: 5000 })
             .catch(() => {});
         await page.waitForTimeout(400);
         await mark(
             page,
-            page.getByRole("menuitem", { name: "Turn off lead" }),
+            page
+                .getByRole("menuitem", { name: "Turn off lead" })
+                .or(win(page).getByRole("button", { name: "Turn off lead" })),
             "Turn off lead: only in a step's bot window"
         );
     }

@@ -447,3 +447,32 @@ commandbar :: button · Create New Provider :: dash-core #1171
 commandbar :: button · Settings › Providers :: dash-core #1171
 dashsettings/Team/add-bots :: select · Providers :: dash-core #1171
 settings/Widgets :: select · Providers :: dash-core #1171
+
+# Workflow complete, with On success and On failure, replaced "When it ends"
+# (John, 2026-12-24: "why not just have a Workflow Complete"; dash-core #1176).
+# A message, the lead or a widget is added there with + Add.
+workflow* :: button · Tell me how it went :: dash-core #1176
+botsettings/* :: button · Tell me how it went :: dash-core #1176
+create/blank-bot :: button · Tell me how it went :: dash-core #1176
+workflow/end :: select · Tell me how it went :: dash-core #1176
+workflow/end :: select · Show the result in :: dash-core #1176
+workflow/end :: button · Add it here :: dash-core #1176
+workflow/end :: button · Change in the brief :: dash-core #1176
+
+# The brief is the workflow's first row, one box (John, 2026-12-25: "the intro
+# step should just be a prompt/brief for the workflow"; dash-core #1176): no
+# Goal / House rules / Done when, no file view, no "What a bot sees".
+workflow/brief :: select · Tell me how it went :: dash-core #1176
+workflow/brief :: select · Show the result in :: dash-core #1176
+workflow/brief :: button · Add it here :: dash-core #1176
+workflow/brief :: button · Change in the brief :: dash-core #1176
+workflow/brief :: button · + Add check :: dash-core #1176
+workflow/brief :: button · Close :: dash-core #1176
+workflow/brief :: button · Save brief :: dash-core #1176
+workflow/brief :: button · Re Reviewer · step N of Fix DASH bugs ▾ :: dash-core #1176
+workflow/brief :: radio · As a file :: dash-core #1176
+workflow/brief :: radio · Sections :: dash-core #1176
+
+# Settings › Notifications: the row's words changed when Do Not Disturb got
+# its hours (dash-core #1176). The switch is still there.
+settings/Notifications :: button · All notifications Master switch · Do Not Disturb :: dash-core #1176

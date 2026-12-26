@@ -416,10 +416,11 @@ async function openInboxWiring(page) {
         .getByRole("button", { name: /^Wiring/ })
         .first()
         .click();
-    await m
-        .locator('[data-testid^="event-"]')
-        .filter({ hasText: /completed/ })
-        .filter({ hasText: /Mail summarizer/ })
+    await m.locator('[data-testid="listeners-page"]').waitFor();
+    await (
+        await F.wiringEvents(m, "Mail summarizer")
+    )
+        .filter({ hasText: /^Completed/i })
         .first()
         .click();
     return m.locator('[data-testid="listeners-detail"]').getByRole("checkbox", {

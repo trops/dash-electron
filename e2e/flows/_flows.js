@@ -142,6 +142,24 @@ const checkSteps = (b) => (b && b.checks && b.checks.steps) || [];
 const cronOf = (b) =>
     ((b.schedules || []).find((s) => s && s.cron) || {}).cron || null;
 
+// Dashboard settings › Wiring: opens a bot or widget to its events (grouped
+// by sender since dash-core #1176), and returns them.
+async function wiringEvents(scope, sender) {
+    const show = scope.getByRole("button", {
+        name: `Show events from ${sender}`,
+        exact: true,
+    });
+    // The picked event's sender is open already; bots load a moment later.
+    const hide = scope.getByRole("button", {
+        name: `Hide events from ${sender}`,
+        exact: true,
+    });
+    await show.or(hide).first().waitFor();
+    if (await show.count()) await show.click();
+    await hide.waitFor();
+    return scope.locator('[data-testid^="event-"]');
+}
+
 // Workflow complete › On success › + Add › Show the result in a widget, with
 // the end row picked: the widget matching `re`. False when it isn't offered.
 async function showResultIn(page, re) {
@@ -864,6 +882,7 @@ async function folderWaitStart(page) {
 const createWindow = (page) => page.locator('[data-testid="create-window"]');
 
 module.exports = {
+    wiringEvents,
     showResultIn,
     test,
     seedCodeFactoryWidgets,

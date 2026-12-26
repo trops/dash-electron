@@ -925,10 +925,11 @@ test("SM-G8 Close with a change asks first (DS8 on General)", async ({
 // ---- Dashboard settings › Wiring (DASH-333; screen map mark 15)
 const wiring = (page) =>
     modal(page).locator('[data-testid="dashboard-settings-listeners"]');
-const eventRows = (page) =>
-    wiring(page)
-        .locator('[data-testid="listeners-events"]')
-        .locator('[data-testid^="event-"]');
+const eventsOf = (page, sender) =>
+    F.wiringEvents(
+        wiring(page).locator('[data-testid="listeners-events"]'),
+        sender
+    );
 
 // Code Factory gets the stories' Open tickets, Pull requests (wired to
 // ticketSelected) and Runs this week first (F.seedCodeFactoryWidgets).
@@ -944,8 +945,9 @@ test("SM-WR1 Wiring: pick an event, Tell these follows it", async ({
     app: { page },
 }) => {
     await openWiring(page);
-    const ticket = eventRows(page).filter({ hasText: "ticketSelected" });
-    const pr = eventRows(page).filter({ hasText: "prSelected" });
+    const ticket = (await eventsOf(page, "Open tickets")).filter({
+        hasText: /ticket ?selected/i,
+    });
     await expect(ticket, "ticketSelected from Open tickets").toBeVisible();
     await ticket.click();
     await expect(
@@ -954,7 +956,11 @@ test("SM-WR1 Wiring: pick an event, Tell these follows it", async ({
         }),
         "Pull requests, ticked as stored"
     ).toBeChecked();
-    await pr.click();
+    await (await eventsOf(page, "Pull requests"))
+        .filter({ hasText: /pr ?selected/i })
+        .click();
+    // One sender is open at a time: Open tickets' event is put away.
+    await expect(ticket).toHaveCount(0);
     // A widget isn't offered its own event: Pull requests isn't listed for
     // prSelected; Runs this week is, not ticked.
     await expect(
@@ -969,7 +975,7 @@ test("SM-WR2 Wiring: send a bot's result to a widget", async ({
     app: { page },
 }) => {
     await openWiring(page);
-    const done = eventRows(page)
+    const done = (await eventsOf(page, "Coder"))
         .filter({ hasText: /completed/i })
         .first();
     await expect(done, "a bot's Completed event").toBeVisible();
