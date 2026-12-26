@@ -19,6 +19,7 @@ const fs = require("fs");
 const path = require("path");
 const AdmZip = require("adm-zip");
 const { scanPackagePermissions } = require("./lib/packagePermissions.cjs");
+const { withoutComments, configType } = require("./lib/dashConfigText.cjs");
 const { libraryDependencies } = require("./lib/libraryImports.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -62,7 +63,7 @@ function collectDashConfigs(dir) {
 }
 
 function parseDashConfig(filePath) {
-    const content = fs.readFileSync(filePath, "utf8");
+    const content = withoutComments(fs.readFileSync(filePath, "utf8"));
 
     // Extract metadata from the config using regex (configs are simple objects)
     const extract = (key) => {
@@ -98,8 +99,7 @@ function parseDashConfig(filePath) {
     const fileName = path.basename(filePath, ".dash.js");
 
     // Determine type
-    const typeMatch = content.match(/type\s*:\s*["'](\w+)["']/);
-    const type = typeMatch ? typeMatch[1] : "widget";
+    const type = configType(content);
 
     // Extract providers array if present
     let providers = [];

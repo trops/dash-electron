@@ -1,47 +1,26 @@
 # Change the name of the package if the package name = "dash-electron"
 
-# Check Node.js version compatibility
-echo "Checking Node.js version..."
-NODE_VERSION=$(node -v | cut -d'v' -f2 | cut -d'.' -f1)
+# Check Node.js: 22.12 is the oldest version Electron installs on (its
+# package.json "engines"); .nvmrc has the version CI and the releases use.
+MIN_NODE="22.12"
+WANTED_NODE=$(tr -d 'v[:space:]' < .nvmrc)
+NODE_VERSION=$(node -v | cut -d'v' -f2)
+NODE_MAJOR=$(echo "$NODE_VERSION" | cut -d'.' -f1)
+NODE_MINOR=$(echo "$NODE_VERSION" | cut -d'.' -f2)
 
-if [ "$NODE_VERSION" -lt 18 ]; then
-    echo "❌ ERROR: Node.js version $NODE_VERSION is too old."
-    echo "   This project requires Node.js v18, v20, or v22 (LTS versions)."
+echo "Checking Node.js version..."
+if [ "$NODE_MAJOR" -lt "${MIN_NODE%.*}" ] ||
+    { [ "$NODE_MAJOR" -eq "${MIN_NODE%.*}" ] && [ "$NODE_MINOR" -lt "${MIN_NODE#*.}" ]; }; then
+    echo "❌ ERROR: Node.js v$NODE_VERSION is too old. Dash needs v$MIN_NODE or later; use v$WANTED_NODE."
     echo ""
-    if command -v nvm &> /dev/null || [ -s "$HOME/.nvm/nvm.sh" ]; then
-        echo "   You have nvm installed. Run these commands:"
-        echo "   source \$HOME/.nvm/nvm.sh"
-        echo "   nvm install 20"
-        echo "   nvm use 20"
-    else
-        echo "   Install nvm and Node.js v20:"
-        echo "   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash"
-        echo "   source ~/.zshrc"
-        echo "   nvm install 20"
-    fi
+    echo "   With nvm (https://github.com/nvm-sh/nvm), in this folder:"
+    echo "   nvm install"
+    echo "   nvm use"
     exit 1
-elif [ "$NODE_VERSION" -ge 24 ]; then
-    echo "❌ ERROR: Node.js v$NODE_VERSION is too new and has breaking changes."
-    echo "   This project requires Node.js v18, v20, or v22 (LTS versions)."
-    echo ""
-    if command -v nvm &> /dev/null || [ -s "$HOME/.nvm/nvm.sh" ]; then
-        echo "   You have nvm installed. Run these commands:"
-        echo "   source \$HOME/.nvm/nvm.sh"
-        echo "   nvm install 20"
-        echo "   nvm use 20"
-        echo "   nvm alias default 20"
-    else
-        echo "   Please downgrade to Node.js v20 (LTS)."
-        echo "   Consider using nvm for easier Node.js version management:"
-        echo "   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash"
-    fi
-    exit 1
-elif [ "$NODE_VERSION" -eq 23 ]; then
-    echo "⚠️  WARNING: Node.js v23 may have compatibility issues."
-    echo "   Recommended versions: v18, v20, or v22 (LTS)."
-    echo "   Continuing anyway..."
+elif [ "$NODE_MAJOR" -ne "${WANTED_NODE%%.*}" ]; then
+    echo "⚠️  Node.js v$NODE_VERSION may work, but Dash is built and tested with v$WANTED_NODE. Continuing..."
 else
-    echo "✓ Node.js version v$(node -v) is compatible."
+    echo "✓ Node.js v$NODE_VERSION"
 fi
 
 # creates an .npmrc file with registry config

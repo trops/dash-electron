@@ -10,7 +10,7 @@ Complete reference for all npm scripts in dash-electron. Scripts are organized b
 
 ### `npm run setup`
 
-One-time project setup. Runs the setup shell script, installs npm dependencies, and rebuilds native modules.
+One-time project setup. Checks your Node version (22.12 or later; use the one in `.nvmrc`), installs the npm dependencies, and rebuilds native modules.
 
 ```bash
 npm run setup
@@ -28,13 +28,22 @@ Start the full development environment with hot reload.
 npm run dev
 ```
 
-**What it does:** Runs three processes concurrently:
+**What it does:** Runs two processes concurrently:
 
-1. Tailwind CSS watcher (`build:css:watch`)
-2. React dev server at `http://localhost:3000` (`BROWSER=none craco start`)
-3. Electron app (waits for dev server, then launches with `--preserve-symlinks`)
+1. React dev server at `http://localhost:3000` (`BROWSER=none npm start`)
+2. Electron app (waits for dev server, then launches with `--preserve-symlinks`)
 
-**Notes:** Use this instead of `npm start` -- it includes symlink preservation needed for linked packages.
+**Notes:** It doesn't rebuild the Tailwind CSS: run `npm run css` once after using a new utility class, or use `npm run dev:css`. Use this instead of `npm start` -- it includes symlink preservation needed for linked packages.
+
+---
+
+### `npm run dev:css`
+
+Like `npm run dev`, and also rebuilds the Tailwind CSS as you work.
+
+```bash
+npm run dev:css
+```
 
 ---
 
@@ -66,7 +75,7 @@ npm run electron
 
 ### `npm run build`
 
-Full production build (setup, format, CSS, dev server + Electron).
+Everything from a fresh clone in one command: setup, format, CSS, then the dev server and Electron. It doesn't make an installer; that's [`npm run make`](#npm-run-make).
 
 ```bash
 npm run build
@@ -78,7 +87,7 @@ npm run build
 
 ### `npm run dry`
 
-Quick build without full setup (format, bump version, dev server + Electron).
+Format, bump the version, then start the dev server and Electron.
 
 ```bash
 npm run dry
@@ -96,7 +105,7 @@ Compile Tailwind CSS from `src/index.css` to `public/tailwind.css` (minified).
 npm run build:css
 ```
 
-**Important:** Do not run this manually during development. `ci.sh` handles Tailwind rebuilds automatically when source files change. The `dev` command includes a CSS watcher.
+**When to use:** After a fresh clone (`public/tailwind.css` isn't in git), and after using a new utility class or changing the design tokens. `npm run css` does the same.
 
 ---
 
@@ -108,7 +117,7 @@ Watch mode for Tailwind CSS compilation. Rebuilds on file changes.
 npm run build:css:watch
 ```
 
-**Notes:** Automatically started by `npm run dev`. Rarely needed standalone.
+**Notes:** `npm run dev:css` runs this together with the app.
 
 ---
 
@@ -122,7 +131,7 @@ npm run prettify
 
 **What it does:** `npx prettier --write .`
 
-**Notes:** Run before every commit. Enforced by `ci.sh`.
+**Notes:** Run before every commit. `ci.sh` checks the formatting and stops if a file isn't formatted.
 
 ---
 
@@ -152,23 +161,28 @@ npm run widgetize MyWidget
 
 **What it does:**
 
-1. Copies template from `scripts/template/`
-2. Renames all "Template" references to `<WidgetName>`
-3. Creates `src/Widgets/<WidgetName>/` with widget component, `.dash.js` config, context, and barrel export
-4. Appends export to `src/Widgets/index.js`
+1. Copies the template from `scripts/template/`
+2. Replaces "Template" with `<WidgetName>` in file names and code
+3. Creates `src/Widgets/<WidgetName>/` with the component, its `.dash.js` config, a context and a story
+4. Appends an export to `src/Widgets/index.js`, for `package-widgets`. The app itself finds the `.dash.js` file without it
 
 **Output:**
 
 ```
 src/Widgets/MyWidget/
 ├── widgets/
-│   ├── MyWidget.js
-│   └── MyWidget.dash.js
+│   ├── MyWidgetWidget.js
+│   ├── MyWidgetWidget.dash.js
+│   ├── MyWidgetWidget.stories.js
+│   └── index.js
 ├── contexts/
 │   ├── MyWidgetContext.js
 │   └── index.js
+├── README.md
 └── index.js
 ```
+
+The template adds "Widget" to the name you give, so `npm run widgetize Weather` makes `WeatherWidget`.
 
 ---
 
@@ -216,7 +230,9 @@ npm run package-zip -- --dir src/SampleWidgets
 | `--widget <Name>` | Package a single widget directory |
 | `--dir <path>` | Custom widget source directory |
 
-**Output:** `widgets-{name}-v{version}.zip` containing `dist/`, `configs/`, and `dash.json`
+**Output:** `widgets-{name}-v{version}.zip` with the bundles, `configs/`, the source files and `dash.json`
+
+**On GitHub:** pushing a `v*` tag runs `.github/workflows/release-widgets.yml`, which adds this ZIP to the tag's draft release when `src/Widgets/` has widgets. `release-app.yml` publishes the release once the tests pass and the installers are built.
 
 ---
 
@@ -271,7 +287,8 @@ npm run publish-to-registry -- --widget MyWidget --republish
 Validate widget manifest against the registry schema.
 
 ```bash
-npm run validate:manifest
+npm run validate:manifest -- path/to/manifest.json
+npm run validate:manifest -- path/to/manifest.json --full   # the ZIP too
 ```
 
 **What it does:** `node scripts/validateWidget.cjs`
@@ -314,7 +331,7 @@ npm run themeize -- --list-colors
 
 **Output:** `themes/{name}.theme.json`
 
-**Next steps:** Install via Settings > Themes > Install from ZIP, or publish via `npm run publish-themes -- --from-file themes/{name}.theme.json`
+**Next steps:** Publish it with `npm run publish-themes -- --from-file themes/{name}.theme.json`
 
 ---
 
@@ -372,7 +389,7 @@ npm run publish-themes -- --republish
 
 ### `npm run ci`
 
-Validate the project (Prettier, Tailwind, ESLint errors, build, widget tests). Does not commit or push.
+Validate the project: unit tests, formatting, Tailwind, the build with ESLint warnings as errors, and the Electron security checks. Changes no files; doesn't commit or push. Needs nvm.
 
 ```bash
 npm run ci
@@ -426,20 +443,16 @@ npm run ci:release -- -m "feat(widgets): add Slack integration"
 
 **What it does:**
 
-1. Ensure Node 24 via nvm
-2. Update @trops deps to latest
-3. Run Prettier
-4. Build Tailwind CSS (if changed)
-5. CI build (ESLint errors)
-6. Widget tests
-7. Commit with message
-8. Bump patch version
-9. Rebase on latest remote
-10. Push to branch
-11. Create PR
-12. Merge PR
-13. Create git tag
-14. Clean up branch
+1. Switch to Node 24 with nvm
+2. Install the latest `@trops/dash-core` and `@trops/dash-react`
+3. Run everything `npm run ci` runs
+4. Commit, and bump the patch version once per branch
+5. Push the branch and create the PR
+6. Wait for the PR's checks, and stop if one fails
+7. Merge the PR and tag the merge commit, which starts the app build on GitHub
+8. Clean up the branch
+
+If it stops partway, fix the cause and run the same command again: it carries on from there.
 
 **Important:** This is the **only approved release path**. Do not use manual `git commit`, `git push`, `git tag`, or `gh pr` commands.
 
@@ -623,7 +636,7 @@ npm run prd:coverage
 
 ### `npm run package`
 
-Package the Electron app as a Mac `.dmg` distributable.
+Build the app into `out/`, without an installer.
 
 ```bash
 npm run package
@@ -631,7 +644,7 @@ npm run package
 
 **What it does:** `craco build && electron-forge package`
 
-**Prerequisites:** Apple Developer account, code signing certificates, XCode.
+**Prerequisites:** None for an unsigned build. Signing needs an Apple Developer account, a certificate and Xcode.
 
 ---
 
@@ -647,7 +660,7 @@ npm run package:universal
 
 ### `npm run make`
 
-Build and create the distributable installer.
+Build the installers: a `.dmg` and a `.zip` on Mac, an `.exe` on Windows.
 
 ```bash
 npm run make
@@ -655,7 +668,7 @@ npm run make
 
 **What it does:** `craco build && electron-forge make`
 
-**Output:** `/out/make/[YourApp].dmg`
+**Output:** `out/make/`
 
 ---
 
@@ -677,7 +690,7 @@ Submit the packaged app to Apple for notarization.
 npm run apple-notarize
 ```
 
-**Prerequisites:** Packaged app in `/out/`, Apple Developer credentials in `.env`.
+**Prerequisites:** `out/make/Dash.dmg`, and Apple Developer credentials in `.env`.
 
 ---
 
@@ -724,16 +737,6 @@ npm run bump
 **What it does:** `npm version --no-git-tag-version patch`
 
 **Notes:** Handled automatically by `ci.sh`. Rarely needed standalone.
-
----
-
-### `npm run clean`
-
-Clear npm cache and remove lock file.
-
-```bash
-npm run clean
-```
 
 ---
 

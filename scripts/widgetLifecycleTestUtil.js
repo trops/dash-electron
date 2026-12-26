@@ -12,7 +12,7 @@ const USER_WIDGETS_DIR = path.join(PROJECT_ROOT, "user-widgets"); // Standardize
 
 function runWidgetize(widgetName) {
     console.log(`\n[widgetize] Scaffolding widget: ${widgetName}`);
-    execSync(`npm run widgetize -- --name ${widgetName}`, { stdio: "inherit" });
+    execSync(`npm run widgetize ${widgetName}`, { stdio: "inherit" });
 }
 
 function zipWidget(widgetName) {

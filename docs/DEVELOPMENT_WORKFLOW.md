@@ -10,7 +10,7 @@
 PHASE 1: SETUP
 ┌─────────────┐
 │   npm run   │  Installs dependencies, checks Node.js version
-│   setup     │  Sets up .npmrc file, creates Widgets folder
+│   setup     │  Then: npm run build:css (first time only)
 └──────┬──────┘
        │
        ↓
@@ -50,8 +50,8 @@ PHASE 3: FILE CHANGE DETECTION
 ┌──────────────────────────────────────────────────────────────────┐
 │                                                                   │
 │  Developer saves file                                            │
-│  ├─ src/Widgets/MyWidget/widgets/MyWidget.js                    │
-│  └─ src/Widgets/MyWidget/widgets/MyWidget.dash.js               │
+│  ├─ src/Widgets/Weather/widgets/WeatherWidget.js                │
+│  └─ src/Widgets/Weather/widgets/WeatherWidget.dash.js           │
 │       │                                                            │
 │       ↓                                                            │
 │  Webpack detects change                                          │
@@ -83,7 +83,7 @@ PHASE 4: TESTING IN APP
 ┌──────────────────────────────────────────────────────────────────┐
 │                                                                   │
 │  1. Widget is automatically registered with ComponentManager    │
-│     └─ Because src/Widgets/index.js exports it                  │
+│     └─ Dash.js finds every .dash.js file in src/Widgets         │
 │                                                                   │
 │  2. Dashboard UI shows widget in available widgets list         │
 │                                                                   │
@@ -110,21 +110,12 @@ PHASE 4: TESTING IN APP
 PHASE 5: DISTRIBUTION (OPTIONAL)
 ┌──────────────────────────────────────────────────────────────────┐
 │                                                                   │
-│  1. Create Git repository                                        │
-│     └─ git init && git push to GitHub                            │
+│  To the Dash Registry:                                           │
+│     └─ npm run publish-to-registry -- --widget Weather           │
 │                                                                   │
-│  2. Create Release with ZIP                                     │
-│     └─ GitHub release with widget folder as ZIP                 │
-│                                                                   │
-│  3. Share download URL                                          │
-│     ├─ https://github.com/yourname/my-widget/releases/...      │
-│     └─ Others can install with one line                         │
-│                                                                   │
-│  4. Others install: (in their Dash app)                        │
-│     └─ await window.electron.invoke('widget:install',           │
-│        'MyWidget', 'your-download-url')                         │
-│                                                                   │
-│  5. Widget appears in their app!                                │
+│  Or as a ZIP:                                                    │
+│     ├─ npm run package-zip -- --widget Weather                   │
+│     └─ Others install it in Settings › Widgets › Install         │
 │                                                                   │
 └──────────────────────────────────────────────────────────────────┘
 ```
@@ -138,7 +129,7 @@ PHASE 5: DISTRIBUTION (OPTIONAL)
 │                             │                             │
 │ 1. Creates widget:          │                             │
 │    npm run widgetize        │ widgetize.js:               │
-│    MyWidget                 │ - Copies templates          │
+│    Weather                  │ - Copies templates          │
 │                             │ - Renames files             │
 │                             │ - Updates index.js          │
 │                             │                             │
@@ -146,11 +137,10 @@ PHASE 5: DISTRIBUTION (OPTIONAL)
 │    npm run dev              │ npm start:                  │
 │                             │ - Starts React dev server   │
 │                             │ - Launches Electron         │
-│                             │ - Opens DevTools            │
 │                             │                             │
 │ 3. Edits widget files:      │                             │
-│    Changes MyWidget.js      │ Webpack:                    │
-│    Changes MyWidget.dash.js │ - Detects changes           │
+│    Changes WeatherWidget.js │ Webpack:                    │
+│    Changes its .dash.js     │ - Detects changes           │
 │                             │ - Recompiles               │
 │                             │ - Sends HMR update         │
 │                             │ - Browser applies change    │
@@ -172,9 +162,8 @@ PHASE 5: DISTRIBUTION (OPTIONAL)
 │ 7. Repeat 3-6 as needed     │ (Keep developing...)        │
 │                             │                             │
 │ 8. Publish (optional)       │ Users can install via:      │
-│    - Create GitHub repo     │ widget:install IPC call     │
-│    - Create release ZIP     │                             │
-│    - Share URL              │                             │
+│    - publish-to-registry,   │ Settings › Widgets          │
+│      or package-zip         │                             │
 │                             │                             │
 └─────────────────────────────┴─────────────────────────────┘
 ```
@@ -186,12 +175,11 @@ Time    Activity                Terminal Output
 ────────────────────────────────────────────────────────────
 0:00    npm run dev             Compiling... ✓ Compiled successfully
                                 Electron window opens
-                                DevTools attaches
 
-0:10    npm run widgetize       Creating MyWidget folder...
-        MyWidget                ✓ MyWidget created
+0:10    npm run widgetize       Widgetizing...  Weather
+        Weather
 
-0:20    Edit MyWidget.js        [Webpack detected change]
+0:20    Edit WeatherWidget.js   [Webpack detected change]
         Add console.log         Recompiling...
         Save (CMD+S)            ✓ Compiled successfully
                                 [Update sent to browser]
@@ -199,12 +187,11 @@ Time    Activity                Terminal Output
 
 0:22    See output in DevTools  DevTools shows console.log
 
-0:30    Edit MyWidget.dash.js   [Webpack detected change]
+0:30    Edit its .dash.js file  [Webpack detected change]
         Add new config prop     Recompiling...
         Save                    ✓ Compiled successfully
 
-0:35    Add widget to dashboard Right-click → Add Widget
-                                Select MyWidget
+0:35    Add widget to dashboard Edit the layout, add it to a cell
                                 Configure properties
                                 Widget appears!
 
@@ -213,8 +200,7 @@ Time    Activity                Terminal Output
                                 ✓ Everything works!
 
 1:00    Ready to publish        (Skip if only internal use)
-                                Create GitHub repo
-                                Share download URL
+                                npm run publish-to-registry
 ```
 
 ## What Happens Behind the Scenes

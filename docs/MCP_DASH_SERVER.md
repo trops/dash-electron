@@ -10,13 +10,15 @@ The MCP Dash Server is a built-in Model Context Protocol server that lets extern
 
 ### 1. Enable the Server
 
-1. Run `npm run dev` to start the Dash application
-2. Open **Settings** (click the user icon in the sidebar)
-3. Go to **MCP Server**
-4. Toggle **On**
-5. Copy the **Bearer token** displayed
+1. Open Dash (or run `npm run dev` if you build it from this repo)
+2. Open **Settings › Account & app** and find **MCP Server**
+3. Choose **Start server**
 
 ### 2. Configure Your MCP Client
+
+**Connect an app**, in the same place, has the setup below ready to paste, with your token and the path to your certificate filled in. Copy it from there; the examples here show what it looks like.
+
+The server uses a certificate Dash made itself, so the client has to be told to trust it: that's `NODE_EXTRA_CA_CERTS`. Don't use `NODE_TLS_REJECT_UNAUTHORIZED=0`, which older versions of this page showed: it turns certificate checking off for everything that process connects to.
 
 #### Claude Desktop
 
@@ -30,22 +32,23 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
         "dash": {
             "command": "npx",
             "args": [
+                "-y",
                 "mcp-remote",
                 "https://127.0.0.1:3141/mcp",
                 "--header",
                 "Authorization: Bearer YOUR_TOKEN_HERE"
             ],
             "env": {
-                "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+                "NODE_EXTRA_CA_CERTS": "/path/to/Dash/certs/cert.pem"
             }
         }
     }
 }
 ```
 
-Replace `YOUR_TOKEN_HERE` with the token from Settings. Restart Claude Desktop.
+Replace `YOUR_TOKEN_HERE` with the token from Settings and the path with your certificate's. Restart Claude Desktop.
 
-**How it works:** Claude Desktop spawns `mcp-remote` as a local process. `mcp-remote` connects to the Dash HTTPS server and proxies MCP messages over stdio. The `NODE_TLS_REJECT_UNAUTHORIZED` env var allows the self-signed localhost certificate.
+**How it works:** Claude Desktop spawns `mcp-remote` as a local process. `mcp-remote` connects to the Dash HTTPS server and proxies MCP messages over stdio. `NODE_EXTRA_CA_CERTS` makes it trust Dash's own certificate.
 
 **Note:** `mcp-remote` is downloaded automatically by `npx` on first use. No manual installation required.
 
@@ -54,7 +57,7 @@ Replace `YOUR_TOKEN_HERE` with the token from Settings. Restart Claude Desktop.
 Add the MCP server in Claude Code settings or via the CLI:
 
 ```bash
-claude mcp add dash -- npx mcp-remote https://127.0.0.1:3141/mcp --header "Authorization: Bearer YOUR_TOKEN_HERE"
+claude mcp add dash --env NODE_EXTRA_CA_CERTS="/path/to/Dash/certs/cert.pem" -- npx -y mcp-remote https://127.0.0.1:3141/mcp --header "Authorization: Bearer YOUR_TOKEN_HERE"
 ```
 
 #### Cursor
@@ -62,8 +65,8 @@ claude mcp add dash -- npx mcp-remote https://127.0.0.1:3141/mcp --header "Autho
 Add an MCP server in Cursor settings with:
 
 -   **Type:** Command
--   **Command:** `npx mcp-remote https://127.0.0.1:3141/mcp --header "Authorization: Bearer YOUR_TOKEN_HERE"`
--   **Env:** `NODE_TLS_REJECT_UNAUTHORIZED=0`
+-   **Command:** `npx -y mcp-remote https://127.0.0.1:3141/mcp --header "Authorization: Bearer YOUR_TOKEN_HERE"`
+-   **Env:** `NODE_EXTRA_CA_CERTS=/path/to/Dash/certs/cert.pem`
 
 #### Direct HTTPS (for MCP clients that support HTTP transport)
 
@@ -73,7 +76,7 @@ The server uses HTTPS with an auto-generated self-signed certificate:
 -   **Default port:** `3141` (configurable in Settings)
 -   **Auth:** Bearer token in the `Authorization` header
 -   **TLS:** Self-signed cert for `127.0.0.1` and `localhost`, auto-generated on first start
--   **Health check:** `curl -k https://127.0.0.1:3141/health` (use `-k` to accept self-signed cert)
+-   **Health check:** `curl --cacert /path/to/Dash/certs/cert.pem https://127.0.0.1:3141/health`
 
 ### 3. Verify Connection
 
@@ -83,7 +86,7 @@ Once connected, your MCP client should show the Dash server with its tools, 3 pr
 
 ## Tools
 
-**Which tools a client sees** is set in Dash: Settings › MCP Server › Tools has a switch for every tool. A tool that's off isn't offered at all.
+**Which tools a client sees** is set in Dash: Settings › Account & app › MCP Server › Tools has a switch for every tool. A tool that's off isn't offered at all.
 
 ### Bot Tools (off by default)
 
@@ -331,7 +334,7 @@ Search the widget registry by keyword.
 
 #### `install_widget`
 
-Install a widget package from the Dash registry. Requires the user to be signed in via Settings > Account in the Dash app (OAuth device code flow). Use `search_widgets` first to find available packages, then install by package name.
+Install a widget package from the Dash registry. Requires the user to be signed in in Settings › Account & app (OAuth device code flow). Use `search_widgets` first to find available packages, then install by package name.
 
 | Parameter     | Type   | Required | Description                                                                                                             |
 | ------------- | ------ | -------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -763,23 +766,23 @@ Or from a website:
 
 ## Security
 
--   **HTTPS with self-signed cert** — TLS encryption on all connections. Certificate auto-generated on first start, stored in `~/Library/Application Support/Dash/certs/`
+-   **HTTPS with self-signed cert** — TLS encryption on all connections. Certificate auto-generated on first start, stored in the `certs/` folder of Dash's data folder (on a Mac, `~/Library/Application Support/Dash/certs/`)
 -   **Localhost only** — the server binds to `127.0.0.1` and is never exposed to the network
 -   **Bearer token** — every request must include the `Authorization` header with the correct token
 -   **No secrets in responses** — credential values are never returned by any tool or resource
 -   **Encrypted storage** — all provider credentials are encrypted at rest
 -   **Rate limiting** — 60 requests per minute per IP to prevent abuse
--   **Token regeneration** — generate a new token at any time from Settings > MCP Server
+-   **Token regeneration** — generate a new token at any time from Settings › Account & app
 
 ---
 
 ## Configuration
 
-| Setting | Default             | Location              |
-| ------- | ------------------- | --------------------- |
-| Port    | `3141`              | Settings > MCP Server |
-| Token   | Auto-generated UUID | Settings > MCP Server |
-| Enabled | Off                 | Settings > MCP Server |
+| Setting | Default             | Location                 |
+| ------- | ------------------- | ------------------------ |
+| Port    | `3141`              | Settings › Account & app |
+| Token   | Auto-generated UUID | Settings › Account & app |
+| Enabled | Off                 | Settings › Account & app |
 
 The server auto-starts when enabled and the app launches. It shuts down gracefully when the app closes.
 
@@ -787,18 +790,18 @@ The server auto-starts when enabled and the app launches. It shuts down graceful
 
 ## Troubleshooting
 
-| Problem                                     | Cause                                | Solution                                                                                      |
-| ------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------- |
-| "not valid MCP server configurations: dash" | Wrong config format                  | Use the `command`/`args`/`env` format with `mcp-remote`, not `url`/`headers`. See setup above |
-| Claude Desktop doesn't show Dash tools      | Config not loaded or bridge failed   | Restart Claude Desktop. Check JSON syntax. Ensure `npm run dev` is running with MCP Server on |
-| "Unauthorized" errors                       | Token mismatch                       | Copy the token from Settings > MCP Server. Ensure no extra spaces in the `--header` arg       |
-| "Connection refused"                        | Server not running                   | Ensure `npm run dev` is running and MCP Server is enabled in Settings                         |
-| TLS / certificate errors                    | Self-signed cert rejected            | Add `"NODE_TLS_REJECT_UNAUTHORIZED": "0"` to the `env` object in your config                  |
-| `mcp-remote` not found                      | npx hasn't cached it yet             | Run `npx mcp-remote --help` once manually to download it, then restart Claude Desktop         |
-| Tools return empty results                  | No data in the app                   | Create dashboards, install widgets, or add themes first                                       |
-| `create_theme_from_url` fails               | URL unreachable or no visible colors | Try a different URL. Works best with pages that have visible brand colors                     |
-| Rate limit errors                           | Too many requests                    | Wait 1 minute. Limit is 60 requests/minute                                                    |
-| Port conflict                               | Another service on 3141              | Change the port in Settings > MCP Server                                                      |
+| Problem                                     | Cause                                | Solution                                                                                                                |
+| ------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| "not valid MCP server configurations: dash" | Wrong config format                  | Use the `command`/`args`/`env` format with `mcp-remote`, not `url`/`headers`. See setup above                           |
+| Claude Desktop doesn't show Dash tools      | Config not loaded or bridge failed   | Restart Claude Desktop. Check JSON syntax. Check that Dash is open and its MCP server is started                        |
+| "Unauthorized" errors                       | Token mismatch                       | Copy the token from Settings › Account & app. Ensure no extra spaces in the `--header` arg                              |
+| "Connection refused"                        | Server not running                   | Open Dash and start the MCP server in Settings                                                                          |
+| TLS / certificate errors                    | Self-signed cert rejected            | Set `NODE_EXTRA_CA_CERTS` to the path of Dash's `cert.pem`. **Connect an app** shows the right path. Restart the client |
+| `mcp-remote` not found                      | npx hasn't cached it yet             | Run `npx mcp-remote --help` once manually to download it, then restart Claude Desktop                                   |
+| Tools return empty results                  | No data in the app                   | Create dashboards, install widgets, or add themes first                                                                 |
+| `create_theme_from_url` fails               | URL unreachable or no visible colors | Try a different URL. Works best with pages that have visible brand colors                                               |
+| Rate limit errors                           | Too many requests                    | Wait 1 minute. Limit is 60 requests/minute                                                                              |
+| Port conflict                               | Another service on 3141              | Change the port in Settings › Account & app                                                                             |
 
 ---
 
