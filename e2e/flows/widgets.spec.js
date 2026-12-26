@@ -630,8 +630,10 @@ test("SM-W13.2 Preview › Set up opens that connection's setup", async ({
     await expect(prev).toContainText(
         /Needs a (connection to slack|slack provider)/i
     );
-    await prev.getByRole("button", { name: "Set up", exact: true }).click();
-    await settingsPage(page, PROVIDERS);
+    await prev.getByRole("button", { name: "Set up Slack" }).click();
+    await expect(
+        page.getByRole("dialog", { name: "Connect Slack" })
+    ).toBeVisible();
 });
 
 test("SM-W13.3 Preview › Start preview starts its server (a stand-in)", async ({
