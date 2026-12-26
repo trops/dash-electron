@@ -593,7 +593,13 @@ test("SM-P27 Connections: connect an app by its API, through OpenConnector", asy
         !fs.existsSync(CONNECTOR_HELPER),
         "OpenConnector isn't built here: npm run build:open-connector-node"
     );
-    const { page } = app;
+    const { page, electronApp } = app;
+    // CI's Linux has no keychain, and Dash won't keep a connector's key
+    // without one. This profile is thrown away, so it says it has one.
+    await electronApp.evaluate(({ safeStorage }) => {
+        if (process.platform !== "linux") return;
+        safeStorage.getSelectedStorageBackend = () => "gnome_libsecret";
+    });
     await providersPage(app);
     // Needs no key, so nothing here leaves the computer.
     await page.locator('[data-testid="app-hackernews"]').click();
