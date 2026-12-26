@@ -142,6 +142,23 @@ const checkSteps = (b) => (b && b.checks && b.checks.steps) || [];
 const cronOf = (b) =>
     ((b.schedules || []).find((s) => s && s.cron) || {}).cron || null;
 
+// Workflow complete › On success › + Add › Show the result in a widget, with
+// the end row picked: the widget matching `re`. False when it isn't offered.
+async function showResultIn(page, re) {
+    const c = page.locator('[data-testid="workflow-end-pass"]');
+    const shown = c.locator('select[aria-label="Widget"] option:checked');
+    if ((await shown.allInnerTexts()).some((t) => re.test(t))) return true;
+    await c.getByRole("button", { name: "Add to On success" }).click();
+    await c.getByRole("button", { name: /^Show the result in a wid/ }).click();
+    const sel = c.locator('select[aria-label="Widget"]').last();
+    const label = (await sel.locator("option").allInnerTexts()).find((o) =>
+        re.test(o)
+    );
+    if (!label) return false;
+    await sel.selectOption({ label });
+    return true;
+}
+
 // Polls until fn() is truthy (saves are async). Fails with `what`.
 async function until(fn, what, timeout = 8000) {
     await expect
@@ -244,7 +261,7 @@ const FEATURES = {
     // bot: yours or the registry, + Make a new bot, On this team with Use
     // here (was the "Which bot" picker and "make a new one").
     // dash-core bot-teams TEAM-018 AC28: a step opens with its whole flow;
-    // Step N of M with ‹ ›; "Tell me how it went" is a row, not a menu.
+    // Step N of M with ‹ ›; the line ends with Workflow complete.
     "step-flow": () =>
         coreFile("dist/index.js").includes('"workflow-step-flow"'),
     "new-step-panel": () =>
@@ -847,6 +864,7 @@ async function folderWaitStart(page) {
 const createWindow = (page) => page.locator('[data-testid="create-window"]');
 
 module.exports = {
+    showResultIn,
     test,
     seedCodeFactoryWidgets,
     createWindow,

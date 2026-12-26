@@ -88,7 +88,7 @@ test("SF1 A step opens with everything that happens in it", async ({
     await step(page, "Coder").click();
     for (const t of ["Does the work", "Lint passes", "If it fails"])
         await expect(flow(page)).toContainText(t);
-    for (const t of ["Step passes", "Step fails"])
+    for (const t of ["On success", "On failure"])
         await expect(flow(page)).toContainText(t);
     // One at a time; again closes it.
     await step(page, "Triage").click();
@@ -105,7 +105,7 @@ test("SF2 A line of the open step shows its part at the right", async ({
     await F.openWorkflow(page);
     await step(page, "Coder").click();
     await flow(page)
-        .getByRole("button", { name: /^Step fails/ })
+        .getByRole("button", { name: /^On failure/ })
         .click();
     await expect(card(page, "fail")).toHaveAttribute("data-on", "true");
     await flow(page)
@@ -132,9 +132,7 @@ test("SF3 ‹ › go to the previous and next step", async ({ app: { page } }) =
     await expect(d).toContainText("Triage");
 });
 
-test("SF4 When the step fails: a message, and the lead", async ({
-    app: { page },
-}) => {
+test("SF4 On failure: a message, and the lead", async ({ app: { page } }) => {
     need();
     await F.openWorkflow(page);
     await step(page, "Coder").click();
@@ -247,20 +245,30 @@ test("SF8 Ask me in: where a stop asks", async ({
     }, "the stop asks in both");
 });
 
-test("SF9 When it ends: Send me a message", async ({ app: { page } }) => {
+test("SF9 Workflow complete: On success, On failure › + Add", async ({
+    app: { page },
+}) => {
     need();
     await F.openWorkflow(page);
-    await F.pickRow(page.locator('[data-testid="workflow-end"]'));
-    const box = page.locator('[data-testid="workflow-end-message"]');
+    const row = page.locator('[data-testid="workflow-end"]');
+    await expect(row).toContainText("Workflow complete");
+    await F.pickRow(row);
     const saved = async () =>
-        ((await F.teamSettings(page, FX.cf)) || {}).endMessage?.when;
-    await box.locator("select").selectOption({ label: "Every time" });
-    await until(async () => (await saved()) === "every", "Every time saved");
-    await expect(box).toContainText("Send it to");
-    await box
-        .locator("select")
-        .selectOption({ label: "Never for this workflow" });
-    await until(async () => (await saved()) === "never", "Never saved");
+        ((await F.teamSettings(page, FX.cf)) || {}).endActions;
+    const fail = card(page, "end-fail");
+    await expect(fail).toContainText("No actions");
+    await add(page, "end-fail", /^Send me a message/);
+    await until(
+        async () => (await saved())?.fail?.[0]?.do === "message",
+        "a message on failure saved"
+    );
+    await expect(row).toContainText("Messages me on failure");
+    await expect(fail).toContainText("Send it to");
+    await fail
+        .getByRole("button", { name: "Remove Send me a message" })
+        .click();
+    await until(async () => (await saved()) === null, "taken off");
+    await expect(fail).toContainText("No actions");
 });
 
 test("SF10 Settings › Notifications: where, what and when", async ({
@@ -270,8 +278,7 @@ test("SF10 Settings › Notifications: where, what and when", async ({
     await chat(electronApp, page);
     await F.openWorkflow(page);
     await F.pickRow(page.locator('[data-testid="workflow-end"]'));
-    await page
-        .locator('[data-testid="workflow-end-message"]')
+    await details(page)
         .getByRole("button", { name: "Change", exact: true })
         .click();
     const s = page.getByRole("dialog").last();

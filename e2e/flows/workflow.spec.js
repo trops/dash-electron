@@ -482,7 +482,7 @@ test("B6 + under the start row offers only A bot does work", async ({
     ]);
 });
 
-test("B7 Add a step at the end, before Tell me how it went", async ({
+test("B7 Add a step at the end, before Workflow complete", async ({
     app: { page },
 }) => {
     await F.openWorkflow(page);
@@ -1457,7 +1457,7 @@ test("E6 After another workflow finishes: pick it, Always; off removes it", asyn
     );
 });
 
-// ---- F. When it ends ----------------------------------------------------------------------
+// ---- F. Workflow complete ----------------------------------------------------------------------
 test("F1 Change in the brief: its done checks show at the end", async ({
     app: { page },
 }) => {
@@ -1493,33 +1493,24 @@ test("F1 Change in the brief: its done checks show at the end", async ({
     ).toBeVisible();
 });
 
-test("F2 Tell me how it went: shows In the Activity rail", async ({
+test("F2 Workflow complete: No actions until one is added", async ({
     app: { page },
 }) => {
-    // John's call (ACTIONS.md F2): the dropdowns keep one option for now.
+    F.core.need("step-flow", "Workflow complete (TEAM-018 AC33)");
     await F.openWorkflow(page);
     await F.pickRow(endRow(page));
-    if (F.core.has("step-flow")) {
-        // Its one option is a row now (TEAM-018 AC33).
-        await expect(details(page)).toContainText(
-            /In the lead's panel\s*Always/
-        );
-        return;
-    }
-    const tell = page.locator('select[aria-label="Tell me how it went"]');
-    await expect(tell, 'the "Tell me how it went" picker').toBeVisible();
-    // DASH-337: the board's words, "In the lead's panel".
-    await expect(
-        tell.locator("option:checked"),
-        '"Tell me how it went" shows where'
-    ).toHaveText(/^In the (Activity rail|lead's panel)$/);
+    for (const t of ["On success", "On failure", "No actions"])
+        await expect(details(page)).toContainText(t);
+    await expect(details(page)).toContainText("shows in the lead's panel");
 });
 
-test("F3 Add it here adds a Bot activity widget", async ({ app: { page } }) => {
+test("F3 On success › + Add a Bot activity widget", async ({
+    app: { page },
+}) => {
     await F.openWorkflow(page);
     await endRow(page).click();
-    await page.getByRole("button", { name: "Add it here" }).click();
-    await expect(page.getByText("Added to this dashboard.")).toBeVisible();
+    await F.showResultIn(page, /Add a Bot activity widget/);
+    await expect(page.getByText(/^Added to this dashboard/)).toBeVisible();
     expect(
         F.allItems(await F.workspace(page, FX.cf)).some((i) =>
             /BotActivity$/.test(String(i.component || ""))
@@ -2202,49 +2193,25 @@ test("DR4 A bot whose setup fails says Needs setup and can't be included", async
     await expect(triage.getByRole("checkbox")).toBeDisabled();
 });
 
-test("SM-F9 When it ends › Show the result in wires the last bot to a widget", async ({
+test("SM-F9 Workflow complete › On success › Show the result in a widget", async ({
     app: { page },
 }) => {
-    F.core.need(
-        "workflow-path",
-        "When it ends › Show the result in (DASH-336)"
-    );
+    F.core.need("step-flow", "Workflow complete (TEAM-018 AC33)");
     await F.openWorkflow(page);
     await endRow(page).click();
-    const sel = page.locator('select[aria-label="Show the result in"]');
-    test.skip(
-        await sel.isDisabled(),
-        "Code Factory has no widget with an event handler in the fixture; add one to seed-fixture.js to cover this"
+    // No widget takes it in the fixture: + Add a Bot results widget puts one
+    // on the dashboard, showing the last bot's.
+    await F.showResultIn(page, /Add a Bot results widget/);
+    await until(
+        async () =>
+            F.allItems(await F.workspace(page, FX.cf)).some(
+                (i) =>
+                    /BotResults$/.test(String(i.component || "")) &&
+                    JSON.stringify(i).includes(FX.reviewer)
+            ),
+        "a Bot results widget for the last bot on the dashboard"
     );
-    const opt = (
-        await sel.locator("option").evaluateAll((os) => os.map((o) => o.value))
-    ).find(Boolean);
-    await sel.selectOption(opt);
-    if (opt === "+") {
-        // No widget takes it in the fixture: + Add a Bot results widget
-        // (TEAM-018 AC33) puts one on the dashboard, showing the last bot's.
-        await expect(endRow(page)).toContainText("show the result in the");
-        await until(
-            async () =>
-                F.allItems(await F.workspace(page, FX.cf)).some(
-                    (i) =>
-                        /BotResults$/.test(String(i.component || "")) &&
-                        JSON.stringify(i).includes(FX.reviewer)
-                ),
-            "a Bot results widget for the last bot on the dashboard"
-        );
-        return;
-    }
-    const [itemId, handler] = opt.split("|");
-    await until(async () => {
-        const item = F.allItems(await F.workspace(page, FX.cf)).find(
-            (i) => String(i.id) === itemId
-        );
-        return ((item && item.listeners && item.listeners[handler]) || []).some(
-            (e) => String(e).includes(`[${FX.coder}].completed`)
-        );
-    }, "the widget listens for Coder's completed");
-    await expect(endRow(page)).toContainText("show the result in the");
+    await expect(endRow(page)).toContainText("Shows in ");
 });
 
 // ---- Pictures for the owner's inventory decisions (DASH-337) ----------------------

@@ -435,16 +435,12 @@ const mailOnInbox = {
             ],
         });
         if (mailWas.paused) await F.api(page, "bots.resumeBot", F.FX.mail);
-        // Its result in the Unread email summary widget, as When it ends ›
-        // Show the result in wires it (the same listener).
+        // Its result in the Unread email summary widget, as Workflow complete ›
+        // On success wires it (the same listener).
         await F.reload(page);
         await F.openWorkflow(page, INBOX);
         await F.pickRow(page.locator('[data-testid="workflow-end"]'));
-        const sel = page.locator('select[aria-label="Show the result in"]');
-        const opt = (await sel.locator("option").allInnerTexts()).find((o) =>
-            /Unread email summary/.test(o)
-        );
-        if (opt) await sel.selectOption({ label: opt });
+        await F.showResultIn(page, /Unread email summary/);
         await page.waitForTimeout(800);
     },
     undo: async (page) => {
@@ -754,11 +750,7 @@ const resultWidget = {
         await F.reload(page);
         await F.openWorkflow(page);
         await F.pickRow(page.locator('[data-testid="workflow-end"]'));
-        const sel = page.locator('select[aria-label="Show the result in"]');
-        const opt = (await sel.locator("option").allInnerTexts()).find((o) =>
-            /Open tickets/.test(o)
-        );
-        if (opt) await sel.selectOption({ label: opt });
+        await F.showResultIn(page, /Open tickets/);
         await page.waitForTimeout(800);
     },
     undo: async (page) => {
