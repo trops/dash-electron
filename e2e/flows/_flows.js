@@ -398,6 +398,9 @@ const FEATURES = {
     // by the connector and tools it was built with.
     "connector-identity": () =>
         coreFile("dist/index.js").includes('"provider-from"'),
+    // A connection only the user has is published with what uses it.
+    "own-connections": () =>
+        coreFile("dist/index.js").includes('"own-connections"'),
     // DASH-351: apps connected by their API are on without a switch.
     "api-apps": () =>
         !coreFile("dist/electron/index.js").includes(
