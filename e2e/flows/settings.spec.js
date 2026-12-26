@@ -2,8 +2,16 @@
  * Settings (sidebar › Settings): every page of the Library menu, Search,
  * Back, and the actions that save. See ACTIONS.md › Settings.
  */
+const fs = require("fs");
+const path = require("path");
 const F = require("./_flows");
 const { test, expect, FX, until } = F;
+
+// Built by `npm run build:open-connector-node`; in every packaged app.
+const CONNECTOR_HELPER = path.resolve(
+    __dirname,
+    "../../build-sidecar/open-connector-node/server.mjs"
+);
 
 const nav = (page) => page.locator('nav[aria-label="Settings sections"]');
 async function open(page, item) {
@@ -575,6 +583,40 @@ test("SM-P24 Connections: sign in in the browser; Cancel saves nothing", async (
     await win.getByRole("button", { name: "Done", exact: true }).click();
     const saved = await providerNamed(page, "Canva");
     expect(saved && saved.mcpConfig.url).toBe("https://mcp.canva.com/mcp");
+});
+
+test("SM-P27 Connections: connect an app by its API, through OpenConnector", async ({
+    app,
+}) => {
+    F.core.need("api-apps", "apps connected by their API are on (DASH-351)");
+    test.skip(
+        !fs.existsSync(CONNECTOR_HELPER),
+        "OpenConnector isn't built here: npm run build:open-connector-node"
+    );
+    const { page, electronApp } = app;
+    // CI's Linux has no keychain, and Dash won't keep a connector's key
+    // without one. This profile is thrown away, so it says it has one.
+    await electronApp.evaluate(({ safeStorage }) => {
+        if (process.platform !== "linux") return;
+        safeStorage.getSelectedStorageBackend = () => "gnome_libsecret";
+    });
+    await providersPage(app);
+    // Needs no key, so nothing here leaves the computer.
+    await page.locator('[data-testid="app-hackernews"]').click();
+    const win = connectWindow(page, "Hacker News");
+    await expect(win).toContainText("Hacker News needs no key");
+    await win.getByRole("button", { name: "Connect", exact: true }).click();
+    await expect(win).toContainText("Hacker News is connected");
+    await win.getByRole("button", { name: "Triage" }).first().click();
+    await win.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(win).toBeHidden();
+    const saved = await providerNamed(page, "Hacker News");
+    expect(saved && saved.mcpConfig).toMatchObject({
+        transport: "openconnector",
+        service: "hackernews",
+    });
+    expect(saved.allowedTools).toContain("get_top_stories_hackernews");
+    expect((await F.bot(page, FX.triage)).mcpServers).toContain("Hacker News");
 });
 
 test("SM-P26 Connections: which connector it is, and where it's from", async ({

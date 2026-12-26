@@ -1,5 +1,7 @@
 /**
- * Build the OpenConnector sidecar (DASH-351 spike) for Electron's own Node.
+ * Build the OpenConnector helper (DASH-351) for Electron's own Node. Every
+ * packaged app has it (forge.config.js prePackage); `npm run dev` makes it
+ * when it's missing or for another version (--if-missing).
  *
  * Electron 45 ships Node 24.24, which meets OpenConnector's minimum
  * (^24.22.1), so the sidecar no longer needs its own Bun runtime: Dash
@@ -12,8 +14,10 @@
  *   PROVIDERS=github,slack npm run build:open-connector-node
  *
  * Output: build-sidecar/open-connector-node/ (git-ignored):
- *   server.mjs + chunks, open-connector/ (catalog, migrations).
+ *   server.mjs + chunks, open-connector/ (catalog, migrations), and its
+ *   licenses.
  */
+import { existsSync, readFileSync } from "node:fs";
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -104,6 +108,19 @@ const noNativeAddons = {
     },
 };
 
+const pkgDir = path.join(root, "node_modules/@oomol-lab/open-connector");
+const { version } = JSON.parse(
+    readFileSync(path.join(pkgDir, "package.json"), "utf8")
+);
+const madeFile = path.join(outDir, "package.json");
+if (
+    process.argv.includes("--if-missing") &&
+    existsSync(madeFile) &&
+    JSON.parse(readFileSync(madeFile, "utf8")).version === version
+) {
+    process.exit(0);
+}
+
 await rm(outDir, { recursive: true, force: true });
 await mkdir(outDir, { recursive: true });
 const started = Date.now();
@@ -153,9 +170,14 @@ try {
     await cp(prepared.assets[0], path.join(outDir, "open-connector"), {
         recursive: true,
     });
+    // Its license asks for these beside every copy.
+    for (const f of ["LICENSE.txt", "LICENSE-APACHE-2.0.txt", "NOTICE.md"]) {
+        await cp(path.join(pkgDir, f), path.join(outDir, f));
+    }
+    // Last, so a build that stopped halfway is made again.
     await writeFile(
-        path.join(outDir, "package.json"),
-        `${JSON.stringify({ type: "module", private: true })}\n`
+        madeFile,
+        `${JSON.stringify({ type: "module", private: true, version })}\n`
     );
 } finally {
     await prepared.dispose();

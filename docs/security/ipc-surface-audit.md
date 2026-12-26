@@ -402,8 +402,6 @@ ipcRenderer.invoke(channel, …)`) count.
 ctl)`), and channel names kept in an object of the same file
     (`ipcMain.handle(CHANNELS.STATUS, …)`). The first counts only where that
     call is made: a register function nobody calls that way leaves its
-    channels `dead`. The audit doesn't know about flags: `connectors:*` shows
-    as `system`, though it's registered only with
-    `DASH_EXPERIMENTAL_CONNECTORS=1`. Other registration shapes still need
+    channels `dead`. Other registration shapes still need
     the parser taught about them, or the channels show as
     `dead`/`phantom`.

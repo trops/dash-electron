@@ -70,6 +70,8 @@ npm run dev
 
 This starts the React dev server at http://localhost:3000 and opens the Electron app connected to it. Changes under `src/` reload on their own; changes to the main process (`public/`) need a restart.
 
+The first `npm run dev` also builds OpenConnector (about a second), which connects apps by their API. Every packaged app has it.
+
 `npm run dev` doesn't watch Tailwind. If you use a brand-new utility class or change the design tokens, run `npm run css` once, or use `npm run dev:css`.
 
 ### Production Build
@@ -97,12 +99,12 @@ The full guide is [Bots, Checks and Jobs](https://github.com/trops/dash-core/blo
 
 ### Settings
 
-| Group                | What's there                                                                    |
-| -------------------- | ------------------------------------------------------------------------------- |
-| **Capabilities**     | Connections, AI models, Skills                                                  |
-| **What you build**   | Bots & teams (with Spending and Activity log), Widgets, Themes, Workflow checks |
-| **How Dash behaves** | Permissions & approvals, Notifications, Account & app (with MCP Server)         |
-| **More**             | Dashboards, Jobs, Issues, Profiles                                              |
+| Group                | What's there                                                                      |
+| -------------------- | --------------------------------------------------------------------------------- |
+| **Capabilities**     | AI models, Connections, Skills                                                    |
+| **What you build**   | Dashboards, Bots & teams, Widgets, Themes, Workflow checks                        |
+| **What's happening** | Jobs, Issues, Spending, Activity log                                              |
+| **How Dash behaves** | Permissions & approvals, Notifications, Account & app (with MCP Server), Profiles |
 
 A **connection** is a service Dash can use. In code and in the MCP tools it's called a **provider**.
 

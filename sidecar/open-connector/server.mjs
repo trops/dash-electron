@@ -1,11 +1,10 @@
 /**
- * OpenConnector sidecar (DASH-351 spike, behind DASH_EXPERIMENTAL_CONNECTORS).
+ * OpenConnector sidecar (DASH-351).
  *
  * A small helper program bundled inside Dash.app. Dash's main process
  * (dash-core `electron/connectors/openConnectorHost.js`) starts it on first
- * use and talks to it over 127.0.0.1 only. It runs on its own Bun runtime
- * because Electron 39's Node (22.22.1) is older than OpenConnector's
- * minimum (22.23.4, a Brotli CVE fix).
+ * use and talks to it over 127.0.0.1 only. It runs on Dash's own binary as
+ * Node (ELECTRON_RUN_AS_NODE).
  *
  * Config comes only from the environment Dash passes (never argv, which
  * other processes can read):

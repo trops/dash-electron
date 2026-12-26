@@ -18,10 +18,21 @@
  *   exports WINDOWS_CERTIFICATE_PATH + WINDOWS_CERTIFICATE_PASSWORD
  *   to the build environment.
  */
+const { execFileSync } = require("child_process");
 const packageJson = require("./package.json");
 require("dotenv").config();
 
 module.exports = {
+    hooks: {
+        // Every packaged app has OpenConnector; a failed build stops here.
+        prePackage: async () => {
+            execFileSync(
+                process.execPath,
+                ["scripts/build-open-connector-node.mjs"],
+                { cwd: __dirname, stdio: "inherit" }
+            );
+        },
+    },
     packagerConfig: {
         asar: {
             unpack: "{**/node_modules/@esbuild/**,**/node_modules/esbuild/**}",
@@ -33,22 +44,10 @@ module.exports = {
                 "{Contents/Resources/app.asar.unpacked/node_modules/@esbuild/**,Contents/Resources/app.asar.unpacked/node_modules/esbuild/**}",
         },
         name: process.env.REACT_APP_PACKAGE_NAME,
-        // Connector gateway spike (DASH-351): bundle the OpenConnector
-        // sidecar only when built with DASH_EXPERIMENTAL_CONNECTORS=1. A
-        // normal build is unchanged. DASH_CONNECTORS_RUNTIME=bun ships the
-        // Bun helper (`npm run build:open-connector`); otherwise the bundle
-        // that runs on Dash's own Node (`npm run build:open-connector-node`).
-        ...(process.env.DASH_EXPERIMENTAL_CONNECTORS === "1"
-            ? {
-                  extraResource: [
-                      process.env.DASH_CONNECTORS_RUNTIME === "bun"
-                          ? "./build-sidecar/open-connector-sidecar"
-                          : "./build-sidecar/open-connector-node",
-                  ],
-              }
-            : {}),
-        // Never pack the sidecar build folder into app.asar (it ships once,
-        // as the extra resource above, and only in a flagged build).
+        // OpenConnector, which connects apps by their API (DASH-351): built by
+        // prePackage below, run by Dash's own binary as Node on first use.
+        // Never packed into app.asar too.
+        extraResource: ["./build-sidecar/open-connector-node"],
         ignore: [/^\/build-sidecar($|\/)/],
         icon: "./assets/icons/icon",
         // macOS asks before an app reaches devices on the local network
