@@ -1003,3 +1003,11 @@ SettingsSkillFromBot :: - MOVED: "Jobs" story 45,818 205×36 → app 53,624 189�
 SettingsSkillFromBot :: - MOVED: "Issues" story 45,858 205×36 → app 45,656 205×36 :: DASH-344
 SettingsSkillFromBot :: - EXTRA in app (not in the story): "Connections 1" at 45,241 :: DASH-344
 SettingsSkillFromBot :: - EXTRA in app (not in the story): "Jobs" at 45,616 :: DASH-344
+DashboardSettingsConnections :: - MOVED: "Planner" story 744,379 47×20 → app 744,407 47×20 :: DASH-335
+DashboardSettingsConnections :: - MOVED: "Same as dashboard (trops)" story 1110,379 256×36 → app 1110,460 256×36 :: DASH-335
+DashboardSettingsConnections :: - MOVED: "Coder" story 744,432 39×20 → app 744,460 38×20 :: DASH-335
+DashboardSettingsConnections :: - MOVED: "Same as dashboard (trops)" story 1110,432 256×36 → app 1110,407 256×36 :: DASH-335
+DashboardSettingsConnections :: - MOVED: "Reviewer" story 744,485 58×20 → app 744,513 57×20 :: DASH-335
+DashboardSettingsConnections :: - MOVED: "trops-reviewer" story 1110,485 256×36 → app 1110,513 256×36 :: DASH-335
+DashboardSettingsConnections :: - MOVED: "Plan Reviewer" story 744,538 87×20 → app 744,566 87×20 :: DASH-335
+DashboardSettingsConnections :: - MOVED: "Same as dashboard (trops)" story 1110,538 256×36 → app 1110,566 256×36 :: DASH-335
