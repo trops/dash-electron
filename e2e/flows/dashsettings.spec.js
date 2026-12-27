@@ -714,10 +714,11 @@ test("DS-T9 Bots: each tile has a setup dot with its reason on hover", async ({
         '[data-testid="bot-setup-dot"]'
     );
     await expect(dots.first()).toBeVisible();
+    // "Paused": a paused bot that needs nothing (dash-core #1191).
     for (const t of await dots.evaluateAll((els) =>
         els.map((e) => e.getAttribute("title"))
     ))
-        expect(t).toMatch(/^(Has what it needs|Needs something: .+)$/);
+        expect(t).toMatch(/^(Has what it needs|Paused|Needs something: .+)$/);
 });
 
 test("DS-T10 + Add to team: tick a bot, Add 1 to team", async ({

@@ -484,3 +484,8 @@ settings/Notifications :: button · All notifications Master switch · Do Not Di
 # folder" is now "Uncategorized".
 * :: button · New dashboard :: dash-core feat/sidebar-folders
 settings/Dashboards :: select · Not in a folder :: dash-core feat/sidebar-folders
+
+# A paused bot's setup dot is grey, not green (John, 2026-12-27, "Yes, build
+# it"): same tiles, their dot reads "neutral" instead of "success".
+dashsettings/Team* :: button · Te success Tester Not in the workflow · Paused :: dash-core #1191
+dashsettings/Team* :: button · Tr success Triage Step N · Paused :: dash-core #1191

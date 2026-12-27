@@ -354,8 +354,13 @@ test("SM-L11 The lead's note on a stop, once, with the card; answered elsewhere 
     // Answered on the Jobs screen: the chat's card says how, no buttons.
     await card.getByRole("button", { name: "Open job" }).click();
     await jobsOpenOn(page);
+    // Its buttons are in the Jobs screen's bar (jobs-bar), else its card.
     await page
-        .locator('[data-testid="job-waiting"]:visible')
+        .locator(
+            F.core.has("jobs-bar")
+                ? '[data-testid="job-foot"]'
+                : '[data-testid="job-waiting"]:visible'
+        )
         .first()
         .getByRole("button", { name: "Approve plan" })
         .click();
