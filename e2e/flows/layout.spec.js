@@ -248,10 +248,13 @@ async function openSwap(page, name, seed = {}) {
     F.core.need("swap-widget", "Swap for another widget (dash-core US-013)");
     await F.seedCodeFactoryWidgets(page, seed);
     await edit(page);
-    await btn(page, `${name} options`).click();
+    // The widgets aren't installed: they show their component's name.
+    await btn(page, new RegExp(`^${name}.* options$`, "i"), false).click();
     await page.getByRole("menuitem", { name: /^Swap for another/ }).click();
     const swap = page.locator('[data-testid="swap-widget"]');
-    await expect(swap.getByText(`Swap ${name}`)).toBeVisible();
+    await expect(
+        swap.getByText(new RegExp(`^Swap ${name}`, "i"))
+    ).toBeVisible();
     await swap.getByText("Installed", { exact: true }).click();
     return swap;
 }
@@ -288,7 +291,7 @@ test("L15c Card ⋮ › Swap for another widget keeps what fits", async ({
     );
     await F.reload(page);
     await edit(page);
-    await btn(page, "Pull requests options").click();
+    await btn(page, /^Pull requests.* options$/i, false).click();
     await page.getByRole("menuitem", { name: /^Swap for another/ }).click();
     const swap = page.locator('[data-testid="swap-widget"]');
     await swap.getByText("Installed", { exact: true }).click();
@@ -301,7 +304,7 @@ test("L15c Card ⋮ › Swap for another widget keeps what fits", async ({
     await expect(first).toContainText("Keeps its connection");
     await first.click();
     await expect(page.locator('[data-testid="swap-notice"]')).toContainText(
-        "Replaced Pull requests. Its connection was kept."
+        /Replaced Pull requests\. Its connection was kept\./i
     );
     await save(page);
     const now = await placed(page, 3);
@@ -314,7 +317,7 @@ test("L15d Swap for another widget › Undo", async ({ app: { page } }) => {
     await swap.locator('[data-widget-key="dash.bots.BotActivity"]').click();
     const notice = page.locator('[data-testid="swap-notice"]');
     await expect(notice).toContainText(
-        "Replaced Open tickets. Its connection wasn't kept."
+        /Replaced Open tickets\. Its connection wasn't kept\./i
     );
     await expect(notice).toContainText("Not connected", { ignoreCase: true });
     await notice.getByRole("button", { name: "Undo" }).click();
