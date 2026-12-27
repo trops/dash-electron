@@ -326,6 +326,11 @@ const FEATURES = {
     // Run again from here at its foot). The lead's Running and History
     // open a job there.
     "jobs-screen": () => coreFile("dist/index.js").includes('"job-foot"'),
+    // The Jobs screen's bar has what the waiting step needs (Approve plan,
+    // an answer, Allow once…); the plan is in its own step (John,
+    // 2026-12-27; lead-workspace PRD AC10a, AC10b).
+    "jobs-bar": () =>
+        coreFile("dist/index.js").includes('"job-foot-needs-you"'),
     // dash-core DASH-347 (#1151): a bot can be on more than one team
     // (bot.teams, workspaceId its first), a member, not a copy; a team's
     // Run now runs it for that team.

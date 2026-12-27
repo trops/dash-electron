@@ -325,19 +325,71 @@ test("JS10 Approve on a job waiting on you (fake CLI)", async ({
     await jobsScreen(page);
     // The job waiting on you is listed first and picked on open.
     await expect(current(jobRows(page).first())).toHaveCount(1);
-    await expect(
-        detail(page).locator('[data-testid="job-needs-you-section"]')
-    ).toBeVisible();
-    await detail(page)
-        .getByRole("button", { name: /^Approve/ })
-        .first()
-        .click();
+    if (F.core.has("jobs-bar")) {
+        // The plan is in Planner's step; its buttons are in the bar, once,
+        // and stay there with the step closed.
+        const said = detail(page).locator('[data-testid="job-step-said"]');
+        await expect(said.first()).toBeVisible();
+        await expect(
+            detail(page).getByRole("button", { name: /^Approve/ })
+        ).toHaveCount(1);
+        await detail(page)
+            .getByRole("button", { name: "Planner's log" })
+            .click();
+        await expect(said).toHaveCount(0);
+        await detail(page)
+            .locator('[data-testid="job-foot"]')
+            .getByRole("button", { name: /^Approve/ })
+            .click();
+    } else {
+        await expect(
+            detail(page).locator('[data-testid="job-needs-you-section"]')
+        ).toBeVisible();
+        await detail(page)
+            .getByRole("button", { name: /^Approve/ })
+            .first()
+            .click();
+    }
     await until(
         async () =>
             !((await F.api(page, "bots.listJobs", FX.cf)) || []).some(
                 (j) => j.status === "needs-you"
             ),
         "the job goes on",
+        30000
+    );
+});
+
+test("JS10b Send back… on a job waiting on you, from the bar (fake CLI)", async ({
+    app: { page },
+}) => {
+    F.core.need("jobs-bar", "the Jobs screen's bar has Send back…");
+    F.core.need("dry-run", "bots.dryRun holds a job at Planner's stop");
+    await jobWaitingOnYou(page);
+    const waiting = async () =>
+        ((await F.api(page, "bots.listJobs", FX.cf)) || []).find(
+            (j) => j.status === "needs-you"
+        );
+    const goalId = (await waiting()).steps.find(
+        (s) => s.status === "needs-you"
+    ).goalId;
+    await jobsScreen(page);
+    const foot = detail(page).locator('[data-testid="job-foot"]');
+    await foot.getByRole("button", { name: "Send back…" }).click();
+    await expect(
+        foot.getByRole("button", { name: "Send back", exact: true })
+    ).toBeDisabled();
+    await foot.getByLabel(/^Note for Planner/).fill("Add a test for 0");
+    await foot.getByRole("button", { name: "Send back", exact: true }).click();
+    await until(
+        async () => {
+            const g = await F.api(page, "goals.get", goalId);
+            return ((g && g.tasks[0].history) || []).some(
+                (h) =>
+                    h.status === "send-back" && h.summary === "Add a test for 0"
+            );
+        },
+        "the note is on Planner's work",
         30000
     );
 });
