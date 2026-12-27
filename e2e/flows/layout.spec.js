@@ -301,10 +301,10 @@ test("L15c Card ⋮ › Swap for another widget keeps what fits", async ({
         "data-widget-key",
         "dash.bots.BotResults"
     );
-    await expect(first).toContainText("Keeps its connection");
+    await expect(first).toContainText("Keeps its listener");
     await first.click();
     await expect(page.locator('[data-testid="swap-notice"]')).toContainText(
-        /Replaced Pull requests\. Its connection was kept\./i
+        /Replaced Pull requests\. Its listener was kept\./i
     );
     await save(page);
     const now = await placed(page, 3);
@@ -317,14 +317,36 @@ test("L15d Swap for another widget › Undo", async ({ app: { page } }) => {
     await swap.locator('[data-widget-key="dash.bots.BotActivity"]').click();
     const notice = page.locator('[data-testid="swap-notice"]');
     await expect(notice).toContainText(
-        /Replaced Open tickets\. Its connection wasn't kept\./i
+        /Replaced Open tickets\. Its listener wasn't kept\./i
     );
-    await expect(notice).toContainText("Not connected", { ignoreCase: true });
+    await expect(notice).toContainText("Not listening", { ignoreCase: true });
     await notice.getByRole("button", { name: "Undo" }).click();
     await expect(notice).toBeHidden();
     await save(page);
     expect((await placed(page, 2)).component).toBe("fixture.jira.OpenTickets");
     expect((await placed(page, 3)).listeners.showTicket).toEqual([TICKET]);
+});
+
+test("L15f Widget panel › Swap, then search the list", async ({
+    app: { page },
+}) => {
+    F.core.need("swap-widget", "Swap for another widget (dash-core US-013)");
+    await F.seedCodeFactoryWidgets(page);
+    await edit(page);
+    await btn(page, /^Open tickets.* options$/i, false).click();
+    await page.getByRole("menuitem", { name: /^Edit in panel/ }).click();
+    await page
+        .getByRole("button", {
+            name: /^Swap Open tickets.* for another widget$/i,
+        })
+        .click();
+    const swap = page.locator('[data-testid="swap-widget"]');
+    await swap.getByText("Installed", { exact: true }).click();
+    await swap.getByPlaceholder("Search widgets...").fill("bot activity");
+    await expect(swap.locator("[data-widget-key]")).toHaveCount(1);
+    await swap.locator('[data-widget-key="dash.bots.BotActivity"]').click();
+    await save(page);
+    expect((await placed(page, 2)).component).toBe("dash.bots.BotActivity");
 });
 
 test("L15e Swap for another widget: bots that start on it follow on Save", async ({
