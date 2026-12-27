@@ -347,6 +347,10 @@ const FEATURES = {
     // footer say when a bot is on two or more teams.
     "bot-window-teams": () =>
         coreFile("dist/index.js").includes('"bot-page-many-teams"'),
+    // John 2026-12-27: Pause / Turn on for this one bot is back in its
+    // window's title bar.
+    "bot-window-pause": () =>
+        coreFile("dist/index.js").includes('canPause ? "On" : null'),
     // dash-core DASH-338, C3 (John, 2026-12-17): no When it runs for any bot
     // but a lead (held for its team tasks); a bot runs as a workflow step,
     // a check's verdict, or when asked. No "Runs on its own …" wording.

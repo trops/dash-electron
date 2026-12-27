@@ -530,44 +530,47 @@ test("BS18 Close with changes asks first", async ({ app: { page } }) => {
 });
 
 test("BS19 Pause and Turn on save at once", async ({ app: { page } }) => {
-    // DASH-338 (John, 2026-12-16): no Pause / Turn on in the bot window;
-    // pausing is on the Workflow (and the lead). The Workflow header's
-    // pause and resume pause and turn on Coder with its team.
-    if (F.core.has("bot-window-teams")) {
-        await open(page, "Coder");
+    // In the bot window's title bar, for this one bot. A dash-core between
+    // DASH-338 (2026-12-16) and 2026-12-27 has them only on the Workflow,
+    // for the whole team.
+    const inWindow =
+        !F.core.has("bot-window-teams") || F.core.has("bot-window-pause");
+    const paused = async () =>
+        (await F.api(page, "bots.getPauseState")).bots || [];
+    const before = await paused();
+    await open(page, "Coder");
+    if (inWindow) {
+        await win(page)
+            .getByRole("button", { name: "Pause", exact: true })
+            .click();
+    } else {
         await expect(
             win(page).getByRole("button", { name: "Pause", exact: true })
         ).toHaveCount(0);
         await page.keyboard.press("Escape");
         await expect(win(page)).toBeHidden();
         await page.getByRole("button", { name: "Pause the workflow" }).click();
-    } else {
-        await open(page, "Coder");
-        await win(page)
-            .getByRole("button", { name: "Pause", exact: true })
-            .click();
     }
     await until(
-        async () =>
-            ((await F.api(page, "bots.getPauseState")).bots || []).includes(
-                FX.coder
-            ),
+        async () => (await paused()).includes(FX.coder),
         "Coder paused"
     );
-    if (F.core.has("bot-window-teams"))
-        // "Resume the workflow", a worded "Resume" since DASH-337.
-        await page
-            .getByRole("button", { name: /^Resume( the workflow)?$/ })
-            .click();
-    else
+    // Only this bot: the rest of its team is as it was.
+    if (inWindow)
+        expect((await paused()).filter((id) => id !== FX.coder).sort()).toEqual(
+            before.filter((id) => id !== FX.coder).sort()
+        );
+    if (inWindow)
         await win(page)
             .getByRole("button", { name: "Turn on", exact: true })
             .click();
+    // "Resume the workflow", a worded "Resume" since DASH-337.
+    else
+        await page
+            .getByRole("button", { name: /^Resume( the workflow)?$/ })
+            .click();
     await until(
-        async () =>
-            !((await F.api(page, "bots.getPauseState")).bots || []).includes(
-                FX.coder
-            ),
+        async () => !(await paused()).includes(FX.coder),
         "Coder on again"
     );
 });
