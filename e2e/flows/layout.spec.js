@@ -241,6 +241,135 @@ test("L15b Card ⋮ › View code", async ({ app: { page } }) => {
     await page.getByRole("menuitem", { name: /^View code/ }).click();
 });
 
+// Swap for another widget (layout-builder-hybrid US-013). Code Factory with
+// Open tickets (sends ticketSelected), Pull requests (listens to it) and Runs
+// this week; Triage starts on ticketSelected with `trigger`.
+async function openSwap(page, name, seed = {}) {
+    F.core.need("swap-widget", "Swap for another widget (dash-core US-013)");
+    await F.seedCodeFactoryWidgets(page, seed);
+    await edit(page);
+    // The widgets aren't installed: they show their component's name.
+    await btn(page, new RegExp(`^${name}.* options$`, "i"), false).click();
+    await page.getByRole("menuitem", { name: /^Swap for another/ }).click();
+    const swap = page.locator('[data-testid="swap-widget"]');
+    await expect(
+        swap.getByText(new RegExp(`^Swap ${name}`, "i"))
+    ).toBeVisible();
+    await swap.getByText("Installed", { exact: true }).click();
+    return swap;
+}
+const placed = async (page, id) =>
+    (await F.workspace(page, FX.cf)).pages[0].layout.find((i) => i.id === id);
+const TICKET = "fixture.jira.OpenTickets[2].ticketSelected";
+
+test("L15c Card ⋮ › Swap for another widget keeps what fits", async ({
+    app: { page },
+}) => {
+    F.core.need("swap-widget", "Swap for another widget (dash-core US-013)");
+    await F.seedCodeFactoryWidgets(page);
+    // Pull requests listens with a handler Bot results has too.
+    const ws = await F.workspace(page, FX.cf);
+    const wire = (layout) =>
+        (layout || []).map((i) =>
+            i.id === 3
+                ? {
+                      ...i,
+                      eventHandlers: ["showResult"],
+                      listeners: { showResult: [TICKET] },
+                  }
+                : i
+        );
+    await F.api(
+        page,
+        "workspace.saveWorkspaceForApplication",
+        "@trops/dash-electron",
+        {
+            ...ws,
+            layout: wire(ws.layout),
+            pages: ws.pages.map((p) => ({ ...p, layout: wire(p.layout) })),
+        }
+    );
+    await F.reload(page);
+    await edit(page);
+    await btn(page, /^Pull requests.* options$/i, false).click();
+    await page.getByRole("menuitem", { name: /^Swap for another/ }).click();
+    const swap = page.locator('[data-testid="swap-widget"]');
+    await swap.getByText("Installed", { exact: true }).click();
+    // The one that keeps it is first.
+    const first = swap.locator("[data-widget-key]").first();
+    await expect(first).toHaveAttribute(
+        "data-widget-key",
+        "dash.bots.BotResults"
+    );
+    await expect(first).toContainText("Keeps its listener");
+    await first.click();
+    await expect(page.locator('[data-testid="swap-notice"]')).toContainText(
+        /Replaced Pull requests\. Its listener was kept\./i
+    );
+    await save(page);
+    const now = await placed(page, 3);
+    expect(now.component).toBe("dash.bots.BotResults");
+    expect(now.listeners.showResult).toEqual([TICKET]);
+});
+
+test("L15d Swap for another widget › Undo", async ({ app: { page } }) => {
+    const swap = await openSwap(page, "Open tickets");
+    await swap.locator('[data-widget-key="dash.bots.BotActivity"]').click();
+    const notice = page.locator('[data-testid="swap-notice"]');
+    await expect(notice).toContainText(
+        /Replaced Open tickets\. Its listener wasn't kept\./i
+    );
+    await expect(notice).toContainText("Not listening", { ignoreCase: true });
+    await notice.getByRole("button", { name: "Undo" }).click();
+    await expect(notice).toBeHidden();
+    await save(page);
+    expect((await placed(page, 2)).component).toBe("fixture.jira.OpenTickets");
+    expect((await placed(page, 3)).listeners.showTicket).toEqual([TICKET]);
+});
+
+test("L15f Widget panel › Swap, then search the list", async ({
+    app: { page },
+}) => {
+    F.core.need("swap-widget", "Swap for another widget (dash-core US-013)");
+    await F.seedCodeFactoryWidgets(page);
+    await edit(page);
+    await btn(page, /^Open tickets.* options$/i, false).click();
+    await page.getByRole("menuitem", { name: /^Edit in panel/ }).click();
+    await page
+        .getByRole("button", {
+            name: /^Swap Open tickets.* for another widget$/i,
+        })
+        .click();
+    const swap = page.locator('[data-testid="swap-widget"]');
+    await swap.getByText("Installed", { exact: true }).click();
+    await swap.getByPlaceholder("Search widgets...").fill("bot activity");
+    await expect(swap.locator("[data-widget-key]")).toHaveCount(1);
+    await swap.locator('[data-widget-key="dash.bots.BotActivity"]').click();
+    await save(page);
+    expect((await placed(page, 2)).component).toBe("dash.bots.BotActivity");
+});
+
+test("L15e Swap for another widget: bots that start on it follow on Save", async ({
+    app: { page },
+}) => {
+    const swap = await openSwap(page, "Open tickets", { trigger: true });
+    await swap.locator('[data-widget-key="dash.bots.BotActivity"]').click();
+    const starts = async () =>
+        ((await F.api(page, "bots.get", FX.triage)).subscriptions || []).map(
+            (s) => s.eventType
+        );
+    expect(await starts(), "nothing changes until Save").toContain(TICKET);
+    await save(page);
+    expect((await placed(page, 2)).component).toBe("dash.bots.BotActivity");
+    await until(
+        async () =>
+            (
+                await starts()
+            ).includes("dash.bots.BotActivity[2].ticketSelected"),
+        "Triage starts on the new widget"
+    );
+});
+
 test("L16 Empty cell › Add widget places one", async ({ app: { page } }) => {
     await edit(page);
     await btn(page, "Add widget").first().click();

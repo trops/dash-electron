@@ -381,6 +381,7 @@
         "menuitem · Remove",
         "menuitem · Split side by side",
         "menuitem · Split top and bottom",
+        "menuitem · Swap for another widget Same place, keeps the listeners that fit",
         "radio · Installed",
         "radio · Registry",
         "select · All Packages Bots (built in) fsprobeNfilm fsprobeNread fsprobeNtext github jira ",

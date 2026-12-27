@@ -209,6 +209,10 @@ const coreFile = (() => {
     };
 })();
 const FEATURES = {
+    // dash-core feat/swap-widget (layout-builder-hybrid US-013): a widget's
+    // ⋮ menu and its panel have Swap for another widget.
+    "swap-widget": () =>
+        coreFile("dist/index.js").includes('"Swap for another widget"'),
     // dash-core #1130 (DASH-321): "By hand, or by asking the lead" off
     // means only the schedule starts the workflow.
     "schedule-only": () =>
