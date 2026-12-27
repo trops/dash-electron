@@ -1011,3 +1011,14 @@ DashboardSettingsConnections :: - MOVED: "Reviewer" story 744,485 58×20 → app
 DashboardSettingsConnections :: - MOVED: "trops-reviewer" story 1110,485 256×36 → app 1110,513 256×36 :: DASH-335
 DashboardSettingsConnections :: - MOVED: "Plan Reviewer" story 744,538 87×20 → app 744,566 87×20 :: DASH-335
 DashboardSettingsConnections :: - MOVED: "Same as dashboard (trops)" story 1110,538 256×36 → app 1110,566 256×36 :: DASH-335
+# dash-core #1190 (John 2026-12-27, "Yes, build it", from the drawing of the
+# bot window with Turn on / Pause): Pause beside Duplicate for this one bot,
+# and "On" first in the line under its name, so the title is wider.
+BotWindow :: - RESIZED: "Coder" story 101,49 456×23 → app 101,49 478×23 :: dash-core #1190
+BotWindow :: - EXTRA in app (not in the story): "Pause" at 1184,53 :: dash-core #1190
+BotUsedIn :: - RESIZED: "Coder" story 101,49 456×23 → app 101,49 478×23 :: dash-core #1190
+BotUsedIn :: - EXTRA in app (not in the story): "Pause" at 1184,53 :: dash-core #1190
+BotResults :: - RESIZED: "Coder" story 101,49 456×23 → app 101,49 478×23 :: dash-core #1190
+BotResults :: - EXTRA in app (not in the story): "Pause" at 1184,53 :: dash-core #1190
+BotUnsavedChange :: - RESIZED: "Coder" story 101,49 456×23 → app 101,49 478×23 :: dash-core #1190
+BotUnsavedChange :: - EXTRA in app (not in the story): "Pause" at 1184,53 :: dash-core #1190

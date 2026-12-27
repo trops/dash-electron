@@ -736,8 +736,11 @@ test("SM-B0b The title: its place and how you talk to it", async ({
     F.core.need("bot-window-teams", "the board's title is DASH-338's");
     await open(page, "Coder");
     const status = win(page).locator('[data-testid="bot-page-status"]');
+    // "On" goes with its Pause (John, 2026-12-27).
     await expect(status).toHaveText(
-        /^Step \d+ of .+ · you talk to it through /
+        F.core.has("bot-window-pause")
+            ? /^On · Step \d+ of .+ · you talk to it through /
+            : /^Step \d+ of .+ · you talk to it through /
     );
     await expect(status).not.toContainText("Idle");
     // Each page shows What this is, and no When you'd change it (board).
