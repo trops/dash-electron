@@ -17,7 +17,9 @@ const widgetDefinition = {
     type: "widget",
     events: ["unreadCountUpdated"],
     eventHandlers: [],
-    providers: [{ type: "gmail", providerClass: "mcp", required: true }],
+    connections: [
+        { id: "@gongrzhe/server-gmail-autoauth-mcp", required: true },
+    ],
     styles: {
         backgroundColor: "bg-red-900",
         borderColor: "border-red-700",

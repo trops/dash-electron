@@ -12,11 +12,13 @@ const widgetDefinition = {
     package: "Gmail",
     author: "Dash Team",
     icon: "envelope",
-    description: "Search and read emails via the Gmail MCP provider.",
+    description: "Search and read emails via the Gmail connection.",
     type: "widget",
     events: [],
     eventHandlers: [],
-    providers: [{ type: "gmail", providerClass: "mcp", required: true }],
+    connections: [
+        { id: "@gongrzhe/server-gmail-autoauth-mcp", required: true },
+    ],
     styles: {
         backgroundColor: "bg-red-900",
         borderColor: "border-red-700",

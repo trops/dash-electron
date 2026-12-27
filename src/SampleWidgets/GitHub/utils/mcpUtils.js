@@ -145,3 +145,8 @@ export function parseGitHubTextEntries(text) {
     }
     return entries.length > 0 ? entries : null;
 }
+
+/** GitHub lists pull requests among a repository's issues: leave them out. */
+export function onlyIssues(data) {
+    return Array.isArray(data) ? data.filter((i) => !i.pull_request) : [];
+}

@@ -147,12 +147,26 @@ function prepareWidgetConfig(configSource, opts = {}) {
     return { source: typed.source, fixes };
 }
 
+/** Whether `index` is inside a list: a connection's id, a choice's id. */
+function insideList(source, index) {
+    const tokens =
+        /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\/\/.*|\/\*[\s\S]*?\*\/|[[\]]/g;
+    let depth = 0;
+    for (const m of source.matchAll(tokens)) {
+        if (m.index >= index) break;
+        if (m[0] === "[") depth += 1;
+        if (m[0] === "]") depth -= 1;
+    }
+    return depth > 0;
+}
+
 /**
  * A widget's config names the package it's installed in: its id, scope
  * and packageName (when it declares them) are rewritten to that package.
  * A copy of another package's widget otherwise keeps the original's id
  * and the app would treat it as the original. Only string values are
- * touched (a setting called id is an object). → { source, changed }.
+ * touched (a setting called id is an object), and none inside a list (the
+ * id of a connection it names). → { source, changed }.
  */
 function claimConfigIdentity(
     configSource,
@@ -170,9 +184,11 @@ function claimConfigIdentity(
         // after whitespace, { or , — so a name like userId isn't matched.
         const re = new RegExp(
             "(^|[\\s{,])(" + field + "\\s*:\\s*)([\"'`])([^\"'`]*)\\3",
-            "m"
+            "gm"
         );
-        const m = re.exec(source);
+        const m = [...source.matchAll(re)].find(
+            (found) => !insideList(source, found.index + found[1].length)
+        );
         if (!m) continue;
         if (m[4] === want[field]) continue;
         source =

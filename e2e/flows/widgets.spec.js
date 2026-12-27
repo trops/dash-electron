@@ -630,8 +630,10 @@ test("SM-W13.2 Preview › Set up opens that connection's setup", async ({
     await expect(prev).toContainText(
         /Needs a (connection to slack|slack provider)/i
     );
-    await prev.getByRole("button", { name: "Set up", exact: true }).click();
-    await settingsPage(page, PROVIDERS);
+    await prev.getByRole("button", { name: "Set up Slack" }).click();
+    await expect(
+        page.getByRole("dialog", { name: "Connect Slack" })
+    ).toBeVisible();
 });
 
 test("SM-W13.3 Preview › Start preview starts its server (a stand-in)", async ({
@@ -768,45 +770,48 @@ test("SM-W17 Package › Publish…: Version bump, Allow remixes, Publish", asyn
     expect(JSON.stringify(sent[0].manifest || {})).toMatch(/releasechecklist/i);
 });
 
-test("SM-W27 Package › Publish…: a widget on your own server asks first", async ({
-    app: { page, electronApp, ud },
-}) => {
-    F.core.need("connector-identity", "publish asks about your own server");
-    // As Dash saves a widget it built with a server only this user has.
-    const file = path.join(
-        ud,
-        "widgets/@ai-built/releasechecklist/package.json"
+/** Release checklist, as built with a connection only this user has. */
+async function builtWith(page, ud, { name, type, connector, creds, server }) {
+    await F.api(
+        page,
+        "providers.saveProvider",
+        F.APP_ID,
+        name,
+        type,
+        creds,
+        "mcp",
+        server
     );
+    const dir = path.join(ud, "widgets/@ai-built/releasechecklist");
+    const file = path.join(dir, "package.json");
     const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
-    const servers = { filesystem: { tools: ["read_text_file"] } };
     pkg.dash = {
         ...pkg.dash,
-        permissions: { mcpByComponent: { ReleaseChecklist: { servers } } },
-        connectors: { ReleaseChecklist: { filesystem: "own" } },
+        permissions: { mcp: { servers: { [type]: { tools: ["echo"] } } } },
     };
     fs.writeFileSync(file, JSON.stringify(pkg, null, 2));
-    // Publish reads the tools from the code again, so the code calls it.
-    const code = path.join(path.dirname(file), "widgets/ReleaseChecklist");
-    fs.appendFileSync(
-        `${code}.js`,
-        `import { useMcpProvider } from "@trops/dash-core";
-export const useNotes = () => {
-    const { callTool } = useMcpProvider("filesystem");
-    return () => callTool("read_text_file", { path: "notes.md" });
-};
+    fs.writeFileSync(
+        path.join(dir, "widgets/ReleaseChecklist.js"),
+        `import React from "react";
+import { useConnection } from "@trops/dash-core";
+export default function ReleaseChecklist() {
+    const c = useConnection("${connector}");
+    return <button onClick={() => c.callTool("echo", { message: "hi" })}>Load</button>;
+}
 `
     );
-    const config = fs.readFileSync(`${code}.dash.js`, "utf8");
     fs.writeFileSync(
-        `${code}.dash.js`,
-        config.replace(
-            '"providers": []',
-            '"providers": [{ "type": "filesystem", "providerClass": "mcp", "required": true }]'
-        )
+        path.join(dir, "widgets/ReleaseChecklist.dash.js"),
+        `import ReleaseChecklist from "./ReleaseChecklist";
+export default { component: ReleaseChecklist, canHaveChildren: false, workspace: "ai-built", type: "widget", userConfig: {}, connections: [{ id: "${connector}" }] };
+`
     );
-    await plainKeychainIfMissing(electronApp);
-    await seedAuthToken(electronApp);
-    const before = reg.getPublishHistory().length;
+    // The window read its connections before this one was added.
+    await F.reload(page);
+}
+
+/** Its Publish window; the first one makes this machine's signing key. */
+async function openPublish(page) {
     await openWidgets(page);
     await openPackageOf(page, /^Release ?checklist/i);
     await pkgPage(page)
@@ -821,16 +826,80 @@ export const useNotes = () => {
     await expect(page.getByText("Version Bump")).toBeVisible({
         timeout: 30000,
     });
+}
+
+test("SM-W27 Package › Publish…: your own connection goes out with it, without what you filled in", async ({
+    app: { page, electronApp, ud },
+}) => {
+    F.core.need("own-connections", "publishing a connection of your own");
+    await plainKeychainIfMissing(electronApp);
+    await seedAuthToken(electronApp);
+    await builtWith(page, ud, {
+        name: "Orders",
+        type: "orders",
+        connector: "acme-orders-mcp",
+        creds: { apiKey: "never-sent-1" },
+        server: {
+            transport: "stdio",
+            command: "npx",
+            args: ["-y", "acme-orders-mcp"],
+            envMapping: { ORDERS_KEY: "apiKey" },
+        },
+    });
+    const before = reg.getPublishHistory().length;
+    await openPublish(page);
+    const own = page.getByTestId("own-connections");
+    await expect(own).toContainText("Your connection, published with it");
+    await expect(own).toContainText("npx acme-orders-mcp");
+    await expect(own).toContainText("What you filled in isn't published");
     await page.getByRole("button", { name: "Publish", exact: true }).click();
-    await expect(
-        page.getByText("This widget only works with your own filesystem server")
-    ).toBeVisible({ timeout: 30000 });
-    expect(reg.getPublishHistory(), "nothing sent yet").toHaveLength(before);
-    await page.getByRole("button", { name: "Publish anyway" }).click();
     await expect(page.getByText(/^Published v/)).toBeVisible({
         timeout: 60000,
     });
-    expect(reg.getPublishHistory()).toHaveLength(before + 1);
+    await expect(page.getByText(/Published your connection/)).toBeVisible();
+    // The connection first, so nobody can get the widget without it.
+    const sent = reg.getPublishHistory().slice(before);
+    expect(sent.map((s) => s.manifest.type || "widget")).toEqual([
+        "connection",
+        "widget",
+    ]);
+    const id = `@trops/${sent[0].manifest.name}`;
+    await expect(page.getByText(id).first()).toBeVisible();
+    expect(JSON.stringify(sent[1].manifest)).toContain(id);
+    expect(JSON.stringify(sent)).not.toContain("never-sent-1");
+});
+
+test("SM-W28 Package › Publish…: a connection only your Mac can reach stops it", async ({
+    app: { page, electronApp, ud },
+}) => {
+    F.core.need("own-connections", "publishing a connection of your own");
+    await plainKeychainIfMissing(electronApp);
+    await seedAuthToken(electronApp);
+    await builtWith(page, ud, {
+        name: "Stock",
+        type: "stock",
+        connector: "own/stock",
+        creds: {},
+        server: {
+            transport: "streamable_http",
+            url: "http://localhost:7777/mcp",
+        },
+    });
+    const before = reg.getPublishHistory().length;
+    await openPublish(page);
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(
+        page.getByText("This widget can't be published yet")
+    ).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId("cant-publish")).toContainText("Stock");
+    await expect(
+        page.getByRole("button", { name: "Publish anyway" })
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Open Connections" }).click();
+    await expect(page.getByText("http://localhost:7777/mcp")).toBeVisible({
+        timeout: 20000,
+    });
+    expect(reg.getPublishHistory(), "nothing was sent").toHaveLength(before);
 });
 
 test("SM-W18.1 Package ⋯ › View code: the code window, Close", async ({

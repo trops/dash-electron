@@ -16,13 +16,13 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
 import { CallList } from "./components/CallList";
 import { parseMcpResponse, parseGongTextEntries } from "../utils/mcpUtils";
 
 function GongCallSearchContent({ title, defaultDaysBack }) {
     const { isConnected, isConnecting, error, tools, callTool, status } =
-        useMcpProvider("gong");
+        useConnection("gongio-mcp");
     const { publishEvent } = useWidgetEvents();
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
@@ -47,7 +47,7 @@ function GongCallSearchContent({ title, defaultDaysBack }) {
 
             const toolName = searchQuery.trim() ? "search_calls" : "list_calls";
             const args = { fromDateTime: from, toDateTime: to };
-            if (searchQuery.trim()) args.query = searchQuery.trim();
+            if (searchQuery.trim()) args.titleContains = searchQuery.trim();
 
             const res = await callTool(toolName, args);
             const { data, error: mcpError } = parseMcpResponse(res, {

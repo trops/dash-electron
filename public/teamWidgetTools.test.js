@@ -13,6 +13,7 @@ const {
     codeProblems,
     helperProblems,
     configProblems,
+    connectionProblems,
     scorecardSummary,
 } = require("./lib/teamWidgetTools.cjs");
 
@@ -1156,6 +1157,18 @@ describe("settings shape (consolidation Phase 3 live test)", () => {
         'userConfig: { title: { type: "text", defaultValue: "Hello" } }',
         'userConfig: [{ key: "title", label: "Title", type: "text" }]'
     );
+
+    it("connectionProblems: a connection is named, not just its service", () => {
+        const mcp = `export default { providers: [{ type: "slack", providerClass: "mcp" }] };`;
+        const key = `export default { providers: [{ type: "algolia", providerClass: "credential" }] };`;
+        const named = `export default { connections: [{ id: "@acme/slack" }] };`;
+        const uses = `const s = useMcpProvider("slack");`;
+        assert.match(connectionProblems("", mcp)[0], /without naming it/);
+        assert.match(connectionProblems(uses, key)[0], /without naming it/);
+        assert.deepEqual(connectionProblems(uses, named), []);
+        assert.deepEqual(connectionProblems("", key), []);
+        assert.deepEqual(connectionProblems("", undefined), []);
+    });
 
     it("configProblems names a list-shaped userConfig, not the object", () => {
         assert.match(configProblems(LIST_CONFIG)[0], /userConfig is a list/);

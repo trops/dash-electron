@@ -324,13 +324,11 @@ function examples() {
                   .map((s) => s.trim())
                   .filter(Boolean)
             : [];
-        const provider =
-            /useMcpProvider\(\s*["']([\w-]+)["']/.exec(source) ||
-            /mainApi\.([\w]+)\./.exec(source);
         return {
             name: path.basename(rel, ".js"),
             path: rel,
-            provider: provider ? provider[1].toLowerCase() : null,
+            // Its package is its service: src/SampleWidgets/<Service>/widgets/
+            provider: rel.split("/")[2].toLowerCase(),
             components,
             code: compactCode(source),
         };

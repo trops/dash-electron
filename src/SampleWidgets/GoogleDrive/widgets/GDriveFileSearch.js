@@ -1,7 +1,7 @@
 /**
  * GDriveFileSearch
  *
- * Search files in Google Drive via the Google Drive MCP provider.
+ * Search files in Google Drive via the Google Drive connection.
  * Uses the `search` tool with user-provided queries.
  * Publishes `fileSelected` events when a result is clicked.
  *
@@ -20,7 +20,7 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
 import { McpDebugLog } from "../components/McpDebugLog";
 import { McpReauthBanner } from "../components/McpReauthBanner";
 import {
@@ -54,7 +54,7 @@ function GDriveFileSearchContent({ title }) {
         provider,
         connect,
         disconnect,
-    } = useMcpProvider("google-drive");
+    } = useConnection("@trops/dash-core/google-drive");
 
     const { publishEvent } = useWidgetEvents();
 

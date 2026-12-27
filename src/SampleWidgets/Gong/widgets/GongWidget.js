@@ -2,7 +2,7 @@
  * GongWidget
  *
  * Browse Gong call transcripts and AI-generated summaries via gongio-mcp.
- * Requires a Gong MCP provider to be configured.
+ * Requires a Gong connection to be configured.
  *
  * @package Gong
  */
@@ -19,11 +19,15 @@ import {
     SubHeading3,
     ThemeContext,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider } from "@trops/dash-core";
+import { Widget, useConnection } from "@trops/dash-core";
 import { CallList } from "./components/CallList";
 import { CallSummary } from "./components/CallSummary";
 import { CallTranscript } from "./components/CallTranscript";
-import { parseMcpResponse, parseGongTextEntries } from "../utils/mcpUtils";
+import {
+    MAX_TRANSCRIPT,
+    parseMcpResponse,
+    parseGongTextEntries,
+} from "../utils/mcpUtils";
 
 /**
  * RawResponsePanel — shows the raw MCP response so the user always sees
@@ -63,7 +67,7 @@ function RawResponsePanel({ raw, label }) {
 
 function GongContent({ title, defaultDaysBack }) {
     const { isConnected, isConnecting, error, tools, callTool, status } =
-        useMcpProvider("gong");
+        useConnection("gongio-mcp");
 
     const [view, setView] = useState("list");
     const [calls, setCalls] = useState([]);
@@ -94,7 +98,7 @@ function GongContent({ title, defaultDaysBack }) {
 
             const toolName = searchQuery.trim() ? "search_calls" : "list_calls";
             const args = { fromDateTime: from, toDateTime: to };
-            if (searchQuery.trim()) args.query = searchQuery.trim();
+            if (searchQuery.trim()) args.titleContains = searchQuery.trim();
 
             const res = await callTool(toolName, args);
             const {
@@ -166,7 +170,10 @@ function GongContent({ title, defaultDaysBack }) {
                     setDetailLoading((prev) => ({ ...prev, summary: false }))
                 );
 
-            callTool("get_call_transcript", { callId })
+            callTool("get_call_transcript", {
+                callId,
+                maxLength: MAX_TRANSCRIPT,
+            })
                 .then((res) => {
                     const { data, error: mcpError } = parseMcpResponse(res);
                     if (mcpError) {

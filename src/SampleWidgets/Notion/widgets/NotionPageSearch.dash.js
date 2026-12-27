@@ -17,7 +17,7 @@ const widgetDefinition = {
     type: "widget",
     events: ["pageSelected"],
     eventHandlers: [],
-    providers: [{ type: "notion", providerClass: "mcp", required: true }],
+    connections: [{ id: "@oomol-lab/open-connector/notion", required: true }],
     styles: {
         backgroundColor: "bg-purple-900",
         borderColor: "border-purple-700",

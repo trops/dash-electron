@@ -1,8 +1,8 @@
 /**
  * AlgoliaSearchWidget
  *
- * Browse indices, search records, and view record details via the Algolia MCP provider.
- * Requires an Algolia MCP provider to be configured.
+ * Browse indices, search records, and view record details via the Algolia connection.
+ * Requires an Algolia connection to be configured.
  *
  * @package Algolia
  */
@@ -23,13 +23,11 @@ import {
     useStatusTokens,
     readableError,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, DashboardContext } from "@trops/dash-core";
+import { Widget, useConnection, DashboardContext } from "@trops/dash-core";
 
 import {
     extractMcpText,
     parseMcpJson,
-    listSearchIndices,
-    buildSearchParams,
     normalizeSearchResult,
 } from "../utils/mcpUtils";
 
@@ -41,7 +39,7 @@ function AlgoliaSearchContent({
     uuid,
 }) {
     const { isConnected, isConnecting, error, tools, callTool, status } =
-        useMcpProvider("algolia");
+        useConnection("@oomol-lab/open-connector/algolia");
     const { widgetApi } = useContext(DashboardContext);
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
@@ -56,51 +54,54 @@ function AlgoliaSearchContent({
     const [debugData, setDebugData] = useState(null);
     const [showDebug, setShowDebug] = useState(false);
 
-    // One search tool per index: algolia_search_index_<index> (see listSearchIndices)
-    const indexTools = listSearchIndices(tools);
-    const indices = indexTools.map((t) => t.index);
-    const toolSuffix =
-        indexTools.find((t) => t.index === selectedIndex)?.suffix || null;
-
-    // Auto-select defaultIndex or first available index when tools change
+    // The indices this key may list. A search-only key can't list any: then
+    // the widget searches its Default Index.
+    const [indices, setIndices] = useState([]);
     useEffect(() => {
-        if (indices.length === 0) return;
-        if (defaultIndex && indices.includes(defaultIndex)) {
-            setSelectedIndex(defaultIndex);
-        } else if (!selectedIndex || !indices.includes(selectedIndex)) {
-            setSelectedIndex(indices[0]);
-        }
-    }, [tools.length, defaultIndex]); // eslint-disable-line react-hooks/exhaustive-deps
+        if (!isConnected) return undefined;
+        let current = true;
+        callTool("list_indices_algolia", { hitsPerPage: 100 })
+            .then((res) => {
+                if (!current) return;
+                const items = res?.isError ? null : parseMcpJson(res)?.items;
+                const names = (items || []).map((i) => i.name);
+                if (defaultIndex && !names.includes(defaultIndex))
+                    names.unshift(defaultIndex);
+                setIndices(names);
+                setSelectedIndex((now) =>
+                    names.includes(now) ? now : defaultIndex || names[0] || ""
+                );
+                if (names.length === 0)
+                    setErrorMsg(
+                        res?.isError
+                            ? readableError(res, "Couldn't list the indices")
+                            : null
+                    );
+            })
+            .catch((err) => current && setErrorMsg(readableError(err)));
+        return () => {
+            current = false;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isConnected, defaultIndex]);
 
     const handleSearch = useCallback(
         async (page = 0) => {
-            if (!toolSuffix) return;
+            if (!selectedIndex) return;
             setLoading(true);
             setErrorMsg(null);
             setCurrentPage(page);
             try {
-                // Build params from the tool's input schema so all required fields are provided
-                const toolDef = tools.find(
-                    (t) => (t.name || t) === `algolia_search_${toolSuffix}`
-                );
-                const schema =
-                    toolDef?.inputSchema?.properties ||
-                    toolDef?.schema?.properties ||
-                    {};
-                const params = buildSearchParams(schema, {
+                const params = {
+                    indexName: selectedIndex,
                     query,
                     page,
-                    hitsPerPage,
-                    sessionId: uuid || id || "default",
-                });
-                const res = await callTool(
-                    `algolia_search_${toolSuffix}`,
-                    params
-                );
+                    hitsPerPage: Number(hitsPerPage) || 10,
+                };
+                const res = await callTool("search_index_algolia", params);
                 const extracted = extractMcpText(res);
                 const parsed = parseMcpJson(res);
                 setDebugData({
-                    toolSchema: JSON.stringify(schema, null, 2),
                     sentParams: JSON.stringify(params, null, 2),
                     raw: JSON.stringify(res, null, 2),
                     extracted:
@@ -127,7 +128,7 @@ function AlgoliaSearchContent({
             }
         },
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [toolSuffix, query, hitsPerPage, callTool]
+        [selectedIndex, query, hitsPerPage, callTool]
     );
 
     const handleIndexChange = (indexName) => {
@@ -275,20 +276,8 @@ function AlgoliaSearchContent({
                         <div
                             className={`border rounded p-2 space-y-2 max-h-96 overflow-y-auto ${surfaceClass} ${borderClass}`}
                         >
-                            {debugData.toolSchema && (
-                                <div>
-                                    <div
-                                        className={`${debugLabelClass} ${statusTokens.warning.icon}`}
-                                    >
-                                        Tool Schema
-                                    </div>
-                                    <Caption2 block className={debugBodyClass}>
-                                        {debugData.toolSchema}
-                                    </Caption2>
-                                </div>
-                            )}
                             {debugData.sentParams && (
-                                <div className={`border-t pt-2 ${borderClass}`}>
+                                <div>
                                     <div
                                         className={`${debugLabelClass} ${statusTokens.warning.icon}`}
                                     >

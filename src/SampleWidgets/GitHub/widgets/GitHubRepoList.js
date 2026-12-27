@@ -1,7 +1,7 @@
 /**
  * GitHubRepoList
  *
- * Search and browse GitHub repositories via the GitHub MCP provider.
+ * Search and browse GitHub repositories via the GitHub connection.
  * Publishes repoSelected events when a repo is clicked.
  *
  * @package GitHub
@@ -18,12 +18,12 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
 import { parseMcpResponse, parseGitHubTextEntries } from "../utils/mcpUtils";
 
 function GitHubRepoListContent({ title }) {
     const { isConnected, isConnecting, error, tools, callTool, status } =
-        useMcpProvider("github");
+        useConnection("@oomol-lab/open-connector/github");
     const { publishEvent } = useWidgetEvents();
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
@@ -48,7 +48,7 @@ function GitHubRepoListContent({ title }) {
         setLoading(true);
         setResult(null);
         try {
-            const res = await callTool("search_repositories", {
+            const res = await callTool("search_repositories_github", {
                 query: searchQuery.trim(),
             });
             const { data, error: mcpError } = parseMcpResponse(res, {

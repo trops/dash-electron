@@ -246,7 +246,7 @@ function AlgoliaSearchableAttributesContent({ title }) {
                         <InputText
                             type="text"
                             value={newAttr}
-                            onChange={(e) => setNewAttr(e.target.value)}
+                            onChange={(value) => setNewAttr(value)}
                             onKeyDown={(e) => e.key === "Enter" && addAttr()}
                             placeholder="Attribute name"
                             className="flex-1"

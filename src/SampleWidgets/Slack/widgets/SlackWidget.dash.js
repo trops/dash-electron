@@ -12,11 +12,11 @@ const widgetDefinition = {
     package: "Slack",
     author: "Dash Team",
     icon: "slack",
-    description: "List channels and send messages via the Slack MCP provider.",
+    description: "List channels and send messages via the Slack connection.",
     type: "widget",
     events: [],
     eventHandlers: [],
-    providers: [{ type: "slack", providerClass: "mcp", required: true }],
+    connections: [{ id: "@oomol-lab/open-connector/slack", required: true }],
     styles: {
         backgroundColor: "bg-purple-900",
         borderColor: "border-purple-700",

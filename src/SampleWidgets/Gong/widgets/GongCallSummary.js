@@ -16,13 +16,13 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
 import { CallSummary } from "./components/CallSummary";
 import { parseMcpResponse } from "../utils/mcpUtils";
 
 function GongCallSummaryContent({ title }) {
     const { isConnected, isConnecting, error, callTool, status, tools } =
-        useMcpProvider("gong");
+        useConnection("gongio-mcp");
     const { listen, listeners } = useWidgetEvents();
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
@@ -37,7 +37,7 @@ function GongCallSummaryContent({ title }) {
             if (!callId) return;
             if (!isConnected) {
                 setErrorMsg(
-                    "Gong provider not connected. Assign the Gong MCP provider to this widget."
+                    "Gong isn't connected. Pick a Gong connection in this widget's settings."
                 );
                 return;
             }

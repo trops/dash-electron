@@ -3,7 +3,7 @@
  *
  * Slice 7 — pin the AI builder's static MCP-permissions scan + manifest
  * write end-to-end:
- *   1. Submit a pre-baked widget that uses `useMcpProvider("...")` +
+ *   1. Submit a pre-baked widget that uses `useConnection("...")` +
  *      `callTool("...")` via the `widget:ai-build` IPC.
  *   2. Verify the installed widget's `package.json` carries the
  *      canonical `dash.permissions.mcp` block.
@@ -36,11 +36,11 @@ test.afterEach(async () => {
 });
 
 const WIDGET_COMPONENT = (name) => `import React, { useEffect } from "react";
-import { useMcpProvider } from "@trops/dash-core";
+import { useConnection } from "@trops/dash-core";
 import { Panel } from "@trops/dash-react";
 
 export default function ${name}() {
-  const { callTool, isConnected } = useMcpProvider("test-server");
+  const { callTool, isConnected } = useConnection("own/test-server");
   useEffect(() => {
     if (!isConnected) return;
     callTool("alpha_tool", { x: 1 });
@@ -53,9 +53,7 @@ export default function ${name}() {
 const WIDGET_CONFIG = (name) => `export default {
   name: "${name}",
   displayName: "${name}",
-  providers: [
-    { type: "test-server", providerClass: "mcp", required: false },
-  ],
+  connections: [{ id: "own/test-server", required: false }],
 };
 `;
 

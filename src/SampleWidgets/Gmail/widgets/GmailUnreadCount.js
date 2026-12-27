@@ -23,7 +23,7 @@ import {
     StatusBadge,
     Alert2,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
 import {
     extractMcpText,
     safeParse,
@@ -40,7 +40,7 @@ function connectionState({ isConnected, isConnecting, error, loading }) {
 
 function GmailUnreadCountContent({ title, query, autoRefreshSeconds, label }) {
     const { isConnected, isConnecting, error, callTool, status } =
-        useMcpProvider("gmail");
+        useConnection("@gongrzhe/server-gmail-autoauth-mcp");
     const { publishEvent } = useWidgetEvents();
 
     const [count, setCount] = useState(null);

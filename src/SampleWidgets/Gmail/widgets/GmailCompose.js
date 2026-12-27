@@ -1,7 +1,7 @@
 /**
  * GmailCompose
  *
- * Compose and send emails via the Gmail MCP provider.
+ * Compose and send emails via the Gmail connection.
  * Listens for emailSelected events to pre-fill reply-to.
  *
  * @package Gmail
@@ -19,10 +19,10 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
 import { McpDebugLog } from "../components/McpDebugLog";
 import { McpReauthBanner } from "../components/McpReauthBanner";
-import { extractMcpText, safeParse } from "../utils/mcpUtils";
+import { extractMcpText, safeParse, toAddresses } from "../utils/mcpUtils";
 
 function GmailComposeContent({ title }) {
     const {
@@ -35,11 +35,11 @@ function GmailComposeContent({ title }) {
         provider,
         connect,
         disconnect,
-    } = useMcpProvider("gmail");
+    } = useConnection("@gongrzhe/server-gmail-autoauth-mcp");
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
 
-    const { listen } = useWidgetEvents();
+    const { listen, listeners } = useWidgetEvents();
 
     const [to, setTo] = useState("");
     const [subject, setSubject] = useState("");
@@ -49,19 +49,20 @@ function GmailComposeContent({ title }) {
     const [debugLog, setDebugLog] = useState([]);
 
     useEffect(() => {
-        const unsubscribe = listen("emailSelected", (payload) => {
-            if (payload) {
+        listen(listeners, {
+            // What was published arrives inside { message, event, uuid }.
+            emailSelected: (envelope) => {
+                const payload = envelope?.message || envelope;
+                if (!payload) return;
                 setTo(payload.from || "");
                 setSubject(
                     payload.subject
                         ? `Re: ${payload.subject.replace(/^Re:\s*/i, "")}`
                         : ""
                 );
-            }
+            },
         });
-        return unsubscribe;
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [listen, listeners]);
 
     const handleSend = async () => {
         if (!to.trim() || !subject.trim()) return;
@@ -71,7 +72,11 @@ function GmailComposeContent({ title }) {
             id: Date.now(),
             timestamp: new Date(),
             toolName: "send_email",
-            args: { to: to.trim(), subject: subject.trim(), body: body.trim() },
+            args: {
+                to: toAddresses(to),
+                subject: subject.trim(),
+                body: body.trim(),
+            },
             response: null,
             error: null,
             duration: 0,
@@ -79,7 +84,7 @@ function GmailComposeContent({ title }) {
         const start = Date.now();
         try {
             const res = await callTool("send_email", {
-                to: to.trim(),
+                to: toAddresses(to),
                 subject: subject.trim(),
                 body: body.trim(),
             });

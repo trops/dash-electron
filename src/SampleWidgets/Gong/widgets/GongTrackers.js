@@ -17,12 +17,12 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider } from "@trops/dash-core";
-import { parseMcpResponse } from "../utils/mcpUtils";
+import { Widget, useConnection } from "@trops/dash-core";
+import { parseMcpResponse, parseTrackers } from "../utils/mcpUtils";
 
 function GongTrackersContent({ title }) {
     const { isConnected, isConnecting, error, callTool, status, tools } =
-        useMcpProvider("gong");
+        useConnection("gongio-mcp");
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
     const surface = currentTheme?.["bg-primary-dark"] || "";
@@ -40,6 +40,7 @@ function GongTrackersContent({ title }) {
             const res = await callTool("get_trackers", {});
             const { data, error: mcpError } = parseMcpResponse(res, {
                 arrayKeys: ["trackers"],
+                textParser: parseTrackers,
             });
             if (mcpError) {
                 setErrorMsg(mcpError);

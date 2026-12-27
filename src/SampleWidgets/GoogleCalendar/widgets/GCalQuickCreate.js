@@ -17,7 +17,7 @@ import {
     useStatusTokens,
     InputText,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider } from "@trops/dash-core";
+import { Widget, useConnection } from "@trops/dash-core";
 import { McpDebugLog } from "../components/McpDebugLog";
 import { McpReauthBanner } from "../components/McpReauthBanner";
 import { extractMcpText } from "../utils/mcpUtils";
@@ -51,7 +51,7 @@ function GCalQuickCreateContent({ title }) {
         provider,
         connect,
         disconnect,
-    } = useMcpProvider("google-calendar");
+    } = useConnection("@cocal/google-calendar-mcp");
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
 
@@ -73,13 +73,17 @@ function GCalQuickCreateContent({ title }) {
         setErrorMsg(null);
         setResult(null);
 
-        const startDateTime = new Date(`${date}T${startTime}:00`).toISOString();
-        const endDateTime = new Date(`${date}T${endTime}:00`).toISOString();
+        // The server refuses a time with milliseconds.
+        const at = (time) =>
+            new Date(`${date}T${time}:00`)
+                .toISOString()
+                .replace(/\.\d{3}Z$/, "Z");
 
         const args = {
+            calendarId: "primary",
             summary: eventTitle.trim(),
-            start: startDateTime,
-            end: endDateTime,
+            start: at(startTime),
+            end: at(endTime),
         };
         if (location.trim()) args.location = location.trim();
 

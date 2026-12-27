@@ -17,7 +17,7 @@ const widgetDefinition = {
     type: "widget",
     events: ["algolia-record-selected", "algolia-index-selected"],
     eventHandlers: [],
-    providers: [{ type: "algolia", providerClass: "mcp", required: true }],
+    connections: [{ id: "@oomol-lab/open-connector/algolia", required: true }],
     styles: {
         backgroundColor: "bg-indigo-900",
         borderColor: "border-indigo-700",

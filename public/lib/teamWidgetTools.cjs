@@ -97,6 +97,23 @@ function configProblems(configCode, previousConfigCode = null) {
         : settingTypeProblems(configCode, previousConfigCode);
 }
 
+/**
+ * A widget that uses a connection says which one, by its ID: another to the
+ * same service has other tools. Dash won't install one that doesn't.
+ */
+function connectionProblems(componentCode, configCode) {
+    const config = String(configCode || "");
+    const unnamed =
+        /\bproviderClass["']?\s*:\s*["']mcp["']/.test(config) ||
+        (/\buseMcpProvider\s*\(/.test(String(componentCode || "")) &&
+            !/\bconnections["']?\s*:\s*\[/.test(config));
+    return unnamed
+        ? [
+              'it uses a connection without naming it — in the config write connections: [{ id: "<connection ID>", required: true }] instead of providers, and useConnection("<connection ID>") in the code, with the ID given with its tools',
+          ]
+        : [];
+}
+
 // A setting for a web address or an email, typed "text": Dash can only check
 // it (and say "Not a web address" under a URL missing its ":") when it's
 // "url" or "email". Hosts, servers and postal addresses aren't web
@@ -606,6 +623,7 @@ function createTeamWidgetTools(deps) {
                 previousCode,
                 imports: true,
             }),
+            ...connectionProblems(componentCode, configCode),
             ...configProblems(
                 configCode,
                 before && before.success ? before.configCode || "" : null
@@ -744,6 +762,7 @@ function createTeamWidgetTools(deps) {
                 previousCode,
                 imports: true,
             }),
+            ...connectionProblems(componentCode, configCode),
             ...configProblems(
                 configCode,
                 before && before.success ? before.configCode || "" : null
@@ -1179,6 +1198,7 @@ module.exports = {
     createTeamWidgetTools,
     codeProblems,
     configProblems,
+    connectionProblems,
     settingTypeProblems,
     helperProblems,
     NOT_WIDGET_CODE,

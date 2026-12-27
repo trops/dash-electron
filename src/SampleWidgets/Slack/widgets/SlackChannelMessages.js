@@ -18,12 +18,12 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
-import { parseMcpResponse } from "../utils/mcpUtils";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
+import { parseMcpResponse, peopleNames, toMessage } from "../utils/mcpUtils";
 
 function SlackChannelMessagesContent({ title, widgetId }) {
     const { isConnected, isConnecting, error, tools, callTool, status } =
-        useMcpProvider("slack");
+        useConnection("@oomol-lab/open-connector/slack");
     const { publishEvent, listen, listeners } = useWidgetEvents();
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
@@ -62,8 +62,8 @@ function SlackChannelMessagesContent({ title, widgetId }) {
         setLoading(true);
         setResult(null);
         try {
-            const res = await callTool("conversations_history", {
-                channel_id: id,
+            const res = await callTool("get_channel_messages_slack", {
+                channelId: id,
             });
             const { data, error: mcpError } = parseMcpResponse(res, {
                 arrayKeys: ["messages"],
@@ -72,7 +72,10 @@ function SlackChannelMessagesContent({ title, widgetId }) {
                 setResult({ type: "error", text: mcpError });
                 return;
             }
-            const list = Array.isArray(data) ? data : [];
+            const names = await peopleNames(callTool);
+            const list = (Array.isArray(data) ? data : []).map((m) =>
+                toMessage(m, names)
+            );
             setMessages(list);
             setResult({
                 type: list.length > 0 ? "success" : "error",

@@ -354,3 +354,45 @@ describe("parseMcpResponse", () => {
         expect(error).toBeNull();
     });
 });
+
+describe("the server's other lists (text from gongio-mcp 2.0.0)", () => {
+    const { parseTableRows, parseTrackers } = require("./mcpUtils");
+
+    test("users, workspaces and folders are tables", () => {
+        expect(
+            parseTableRows(
+                "**Users** (2 total)\n\n| ID | Name | Email | Title | Active |\n|---|---|---|---|---|\n| 1 | Ann Lee | ann@x.com | VP \\| Sales | Yes |\n| 2 | Bob | - | - | No |\n\n*More results available. Cursor:* `abc`"
+            )
+        ).toEqual([
+            {
+                id: "1",
+                name: "Ann Lee",
+                email: "ann@x.com",
+                title: "VP | Sales",
+                active: "Yes",
+            },
+            { id: "2", name: "Bob", email: "", title: "", active: "No" },
+        ]);
+    });
+
+    test("no rows is not a table", () => {
+        expect(
+            parseTableRows("**Users** (0 total)\n\nNo users found.")
+        ).toBeNull();
+    });
+
+    test("trackers are headed blocks", () => {
+        expect(
+            parseTrackers(
+                "**Keyword Trackers** (2 total)\n\n### Pricing\n**Affiliation:** Company | **Keyword count:** 2\n**Keywords:** cost, price\n\n### Empty\n**Keyword count:** 0\n"
+            )
+        ).toEqual([
+            {
+                name: "Pricing",
+                affiliation: "Company",
+                phrases: ["cost", "price"],
+            },
+            { name: "Empty", affiliation: undefined, phrases: [] },
+        ]);
+    });
+});

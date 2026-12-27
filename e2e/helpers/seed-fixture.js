@@ -1123,15 +1123,40 @@ function widgetSource(pkg, w) {
     return { js, dash };
 }
 
+// The connection each service's widgets were built with, kept in their
+// package as Dash's own build keeps it: Dash refuses a widget that doesn't
+// say which one it is.
+const BUILT_WITH = {
+    jira: "mcp-atlassian",
+    github: "@modelcontextprotocol/server-github",
+    slack: "slack-mcp-server",
+    gmail: "@gongrzhe/server-gmail-autoauth-mcp",
+};
+const builtWith = (pkg) => {
+    const out = {};
+    for (const w of pkg.widgets) {
+        for (const p of w.providers || []) {
+            if (p.providerClass !== "mcp" || !BUILT_WITH[p.type]) continue;
+            out[w.name] = { ...out[w.name], [p.type]: BUILT_WITH[p.type] };
+        }
+    }
+    return Object.keys(out).length ? out : null;
+};
+
 function writePackage(dir, pkg, { draft = false } = {}) {
     const [scope, name] = pkg.id.slice(1).split("/");
+    const connectors = builtWith(pkg);
+    const dash = {
+        ...(draft ? { draft: true } : {}),
+        ...(connectors ? { connectors } : {}),
+    };
     write(path.join(dir, "package.json"), {
         name: pkg.id,
         version: pkg.version,
         description: pkg.description || "",
         author: scope,
         main: `widgets/${pkg.widgets[0].name}.js`,
-        ...(draft ? { dash: { draft: true } } : {}),
+        ...(Object.keys(dash).length ? { dash } : {}),
     });
     if (!draft) {
         write(path.join(dir, "dash.json"), {

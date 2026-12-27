@@ -393,6 +393,7 @@ describe("WirePicker — MCP method step", () => {
                         MyGmail: {
                             type: "gmail",
                             providerClass: "mcp",
+                            connector: { id: "@acme/gmail-mcp" },
                         },
                     }}
                     onPick={onPick}
@@ -415,6 +416,7 @@ describe("WirePicker — MCP method step", () => {
             provider: "MyGmail",
             providerType: "gmail",
             providerClass: "mcp",
+            connection: "@acme/gmail-mcp",
             method: "list_messages",
         });
     });

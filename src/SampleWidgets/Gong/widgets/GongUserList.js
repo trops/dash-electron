@@ -17,12 +17,12 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
-import { parseMcpResponse } from "../utils/mcpUtils";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
+import { parseMcpResponse, parseTableRows } from "../utils/mcpUtils";
 
 function GongUserListContent({ title }) {
     const { isConnected, isConnecting, error, callTool, status, tools } =
-        useMcpProvider("gong");
+        useConnection("gongio-mcp");
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
     const surface = currentTheme?.["bg-primary-dark"] || "";
@@ -46,6 +46,7 @@ function GongUserListContent({ title }) {
             const res = await callTool("list_users", {});
             const { data, error: mcpError } = parseMcpResponse(res, {
                 arrayKeys: ["users"],
+                textParser: parseTableRows,
             });
             if (mcpError) {
                 setErrorMsg(mcpError);

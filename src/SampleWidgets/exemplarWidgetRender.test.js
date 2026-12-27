@@ -123,7 +123,7 @@ jest.mock("@trops/dash-core", () => {
                 props.children
             );
         },
-        useMcpProvider: () => ({
+        useConnection: () => ({
             isConnected: false,
             isConnecting: false,
             error: null,

@@ -1,8 +1,8 @@
 /**
  * FilesystemWidget
  *
- * Browse and search files on the local filesystem via the Filesystem MCP provider.
- * Requires a Filesystem MCP provider to be configured.
+ * Browse and search files on the local filesystem via the Filesystem connection.
+ * Requires a Filesystem connection to be configured.
  *
  * @package Filesystem
  */
@@ -19,7 +19,7 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider } from "@trops/dash-core";
+import { Widget, useConnection } from "@trops/dash-core";
 import { extractMcpText, isMcpError } from "../utils/mcpUtils";
 
 function getEntryIcon(name, isDir) {
@@ -91,7 +91,7 @@ function Breadcrumb({ currentPath, onNavigate }) {
 
 function FilesystemContent({ title }) {
     const { isConnected, isConnecting, error, tools, callTool, status } =
-        useMcpProvider("filesystem");
+        useConnection("@modelcontextprotocol/server-filesystem");
     const { currentTheme } = useContext(ThemeContext);
     const statusTokens = useStatusTokens();
 

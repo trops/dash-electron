@@ -26,8 +26,8 @@ import {
     Alert2,
     Skeleton,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
-import { parseMcpResponse, parseSlackTextEntries } from "../utils/mcpUtils";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
+import { listChannels } from "../utils/mcpUtils";
 
 function connectionState({ isConnected, isConnecting, error }) {
     if (isConnected) return "success";
@@ -38,7 +38,7 @@ function connectionState({ isConnected, isConnecting, error }) {
 
 function SlackListChannelsContent({ title, widgetId }) {
     const { isConnected, isConnecting, error, tools, callTool, status } =
-        useMcpProvider("slack");
+        useConnection("@oomol-lab/open-connector/slack");
     const { publishEvent } = useWidgetEvents();
 
     const [channels, setChannels] = useState([]);
@@ -51,11 +51,7 @@ function SlackListChannelsContent({ title, widgetId }) {
         setLoading(true);
         setFetchError(null);
         try {
-            const res = await callTool("channels_list", {});
-            const { data, error: mcpError } = parseMcpResponse(res, {
-                arrayKeys: ["channels"],
-                textParser: parseSlackTextEntries,
-            });
+            const { data, error: mcpError } = await listChannels(callTool);
             if (mcpError) {
                 setFetchError(mcpError);
                 return;

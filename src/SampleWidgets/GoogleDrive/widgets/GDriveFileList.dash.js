@@ -17,7 +17,7 @@ const widgetDefinition = {
     type: "widget",
     events: ["fileSelected"],
     eventHandlers: [],
-    providers: [{ type: "google-drive", providerClass: "mcp", required: true }],
+    connections: [{ id: "@trops/dash-core/google-drive", required: true }],
     styles: {
         backgroundColor: "bg-yellow-900",
         borderColor: "border-yellow-700",

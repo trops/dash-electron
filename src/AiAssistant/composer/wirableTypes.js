@@ -246,3 +246,14 @@ async function loadMcpCatalog() {
     }
     return result.catalog || result;
 }
+
+/**
+ * What a widget's config calls this connection (its card shows the same ID):
+ * the connector's own, or own/<service> for the user's own server. Null for
+ * an API key, which has no name to give.
+ */
+export function connectionIdOf(provider) {
+    const id = provider?.connector?.id;
+    if (!id) return null;
+    return id === "own" ? `own/${provider.type}` : id;
+}

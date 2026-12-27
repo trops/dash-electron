@@ -1,7 +1,7 @@
 /**
  * GDriveFileList
  *
- * Browse files and folders in Google Drive via the Google Drive MCP provider.
+ * Browse files and folders in Google Drive via the Google Drive connection.
  * Uses the `search` tool with a broad query to list files.
  * Publishes `fileSelected` events when a file is clicked.
  *
@@ -20,7 +20,7 @@ import {
     ThemeContext,
     useStatusTokens,
 } from "@trops/dash-react";
-import { Widget, useMcpProvider, useWidgetEvents } from "@trops/dash-core";
+import { Widget, useConnection, useWidgetEvents } from "@trops/dash-core";
 import { McpDebugLog } from "../components/McpDebugLog";
 import { McpReauthBanner } from "../components/McpReauthBanner";
 import {
@@ -61,7 +61,7 @@ function GDriveFileListContent({ title }) {
         provider,
         connect,
         disconnect,
-    } = useMcpProvider("google-drive");
+    } = useConnection("@trops/dash-core/google-drive");
 
     const { publishEvent } = useWidgetEvents();
 

@@ -205,7 +205,7 @@ function AlgoliaDirectSearchContent({ title, defaultIndex, hitsPerPage = 10 }) {
                     <InputText
                         type="text"
                         value={query}
-                        onChange={(e) => setQuery(e.target.value)}
+                        onChange={(value) => setQuery(value)}
                         placeholder={
                             selectedIndex
                                 ? `Search ${selectedIndex}...`

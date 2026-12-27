@@ -13,11 +13,11 @@ const widgetDefinition = {
     author: "Dash Team",
     icon: "hard-drive",
     description:
-        "Browse and search files in Google Drive via the Google Drive MCP provider.",
+        "Browse and search files in Google Drive via the Google Drive connection.",
     type: "widget",
     events: [],
     eventHandlers: [],
-    providers: [{ type: "google-drive", providerClass: "mcp", required: true }],
+    connections: [{ id: "@trops/dash-core/google-drive", required: true }],
     styles: {
         backgroundColor: "bg-yellow-900",
         borderColor: "border-yellow-700",

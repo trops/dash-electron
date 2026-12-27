@@ -269,3 +269,57 @@ export function parseDuration(str) {
     if (m) seconds += parseInt(m[1]) * 60;
     return seconds || null;
 }
+
+/** The most the server returns of one transcript; its default is 10,000. */
+export const MAX_TRANSCRIPT = 100000;
+
+const unescapeCell = (text) => text.replace(/\\\|/g, "|").trim();
+
+/**
+ * Any of the server's tables (users, workspaces, folders) as rows keyed by
+ * their lowercase headers: { id, name, email, title, … }. A "-" is empty.
+ */
+export function parseTableRows(text) {
+    if (typeof text !== "string") return null;
+    const rows = text
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line.startsWith("|"))
+        .map((line) =>
+            line
+                .replace(/^\||\|$/g, "")
+                .split(/(?<!\\)\|/)
+                .map(unescapeCell)
+        );
+    if (rows.length < 3) return null;
+    const headers = rows[0].map((h) => h.toLowerCase());
+    return rows
+        .slice(2)
+        .map((cells) =>
+            Object.fromEntries(
+                headers.map((h, i) => [
+                    h,
+                    cells[i] === "-" ? "" : cells[i] || "",
+                ])
+            )
+        );
+}
+
+/** The server's tracker list: a "### Name" block for each. */
+export function parseTrackers(text) {
+    if (typeof text !== "string") return null;
+    const trackers = text
+        .split(/^### /m)
+        .slice(1)
+        .map((block) => ({
+            name: unescapeCell(block.split("\n")[0]),
+            affiliation: block
+                .match(/\*\*Affiliation:\*\* ([^|\n]+)/)?.[1]
+                .trim(),
+            phrases: (block.match(/^\*\*Keywords:\*\* (.+)$/m)?.[1] || "")
+                .split(", ")
+                .map(unescapeCell)
+                .filter(Boolean),
+        }));
+    return trackers.length > 0 ? trackers : null;
+}
