@@ -1038,12 +1038,37 @@ async function openConnections(app, dash = "Code Factory") {
 }
 const service = (page, type) =>
     conn(page).locator(`[data-testid="provider-type-${type}"]`);
-const dashAccount = (page, label) =>
-    conn(page).getByRole("combobox", {
-        name: `${label} account for this dashboard`,
-    });
-const botPick = (page, bot, label) =>
-    conn(page).getByRole("combobox", { name: `${bot} ${label} account` });
+// A plain dropdown, or since each connection says what it is under its name
+// (John 2026-12-28), dash-react's custom one: a button and its listbox.
+const picker = (page, name) =>
+    conn(page)
+        .getByRole("combobox", { name })
+        .or(conn(page).getByRole("button", { name }))
+        .first();
+const dashAccountName = (label) => `${label} account for this dashboard`;
+const dashAccount = (page, label) => picker(page, dashAccountName(label));
+const isPlain = (menu) => menu.evaluate((el) => el.tagName === "SELECT");
+async function choose(page, name, account) {
+    const menu = picker(page, name);
+    await expect(menu).toBeVisible();
+    if (await isPlain(menu)) return menu.selectOption(account);
+    await menu.click();
+    await page
+        .getByRole("listbox", { name })
+        .getByRole("option", { name: new RegExp(`^${account}(?![\\w-])`) })
+        .click();
+}
+async function expectPicked(page, name, account) {
+    const menu = picker(page, name);
+    await expect(menu).toBeVisible();
+    if (await isPlain(menu)) await expect(menu).toHaveValue(account);
+    else
+        await expect(menu).toContainText(
+            account
+                ? new RegExp(`${account}(?![\\w-])`)
+                : /Same as dashboard|Dashboard default/
+        );
+}
 // A bot picker that lists LLM connectors is dash-react's custom dropdown
 // (its options have a description): a button, then a listbox of options.
 const botMenu = (page, bot, label) =>
@@ -1065,18 +1090,16 @@ test("SM-C1 Pick a service: its account, widgets and bots", async ({ app }) => {
     await expect(dashAccount(page, "Jira")).toBeVisible();
     await expect(botMenu(page, "Triage", "Jira")).toBeVisible();
     await service(page, "github").click();
-    await expect(dashAccount(page, "GitHub")).toHaveValue("trops");
-    await expect(botPick(page, "Coder", "GitHub")).toHaveValue("");
-    await expect(botPick(page, "Reviewer", "GitHub")).toHaveValue(
-        "trops-reviewer"
-    );
+    await expectPicked(page, dashAccountName("GitHub"), "trops");
+    await expectPicked(page, "Coder GitHub account", "");
+    await expectPicked(page, "Reviewer GitHub account", "trops-reviewer");
 });
 
 test("SM-C2 Default for this dashboard: an account, Save", async ({ app }) => {
     const { page } = app;
     await openConnections(app);
     await service(page, "github").click();
-    await dashAccount(page, "GitHub").selectOption("trops-reviewer");
+    await choose(page, dashAccountName("GitHub"), "trops-reviewer");
     await expect(
         conn(page)
             .getByText(
@@ -1104,7 +1127,7 @@ test("SM-C3 A bot's own account, Save: this dashboard only", async ({
     const { page } = app;
     await openConnections(app);
     await service(page, "github").click();
-    await botPick(page, "Coder", "GitHub").selectOption("trops-reviewer");
+    await choose(page, "Coder GitHub account", "trops-reviewer");
     await save(page);
     await until(async () => {
         const ws = await F.workspace(page, FX.cf);
@@ -1241,12 +1264,9 @@ test("SM-C9 + SM-C10 Connect: Fetch Tools, Save MCP Server", async ({
         const list = Array.isArray(r) ? r : (r && r.providers) || [];
         return list.some((p) => p.name === "trops-flow" && p.type === "github");
     }, "the new GitHub account is saved");
-    await expect(
-        dashAccount(page, "GitHub").locator("option", {
-            hasText: "trops-flow",
-        }),
-        "pickable here at once"
-    ).toHaveCount(1);
+    // Pickable here at once.
+    await choose(page, dashAccountName("GitHub"), "trops-flow");
+    await expectPicked(page, dashAccountName("GitHub"), "trops-flow");
 });
 
 test("SM-C11 Connect: Cancel saves nothing", async ({ app }) => {
@@ -1440,7 +1460,7 @@ test("SM-C12 Connect from a Required row clears Required", async ({ app }) => {
     await setup.getByRole("button", { name: "Save MCP Server" }).click();
     await expect(setup).toHaveCount(0);
     // It's the dashboard's Slack account now: Triage follows it.
-    await expect(dashAccount(page, "Slack")).toHaveValue("slack-flow");
+    await expectPicked(page, dashAccountName("Slack"), "slack-flow");
     await expect(row.getByText("Required")).toHaveCount(0);
     await save(page);
     await until(async () => {
