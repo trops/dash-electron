@@ -285,6 +285,24 @@ test("S11b Dashboards: Duplicate brings the bots, set up as they were", async ({
         checks: ((b.checks && b.checks.steps) || []).length,
         triggers: (b.subscriptions || []).length,
     });
+    // Its first bot starts from one of its widgets: the copy's has to start
+    // from the copy's widget (dash-core fix/duplicate-widget-triggers).
+    await F.api(page, "bots.save", {
+        id: FX.triage,
+        subscriptions: [
+            {
+                eventType: "fixture.jira.OpenTickets[2].ticketSelected",
+                source: {
+                    kind: "widget",
+                    ref: "fixture.jira.OpenTickets",
+                    instanceId: "2",
+                    event: "ticketSelected",
+                    workspaceId: String(orig.id),
+                },
+                label: `${orig.name} › Open tickets › ticketSelected`,
+            },
+        ],
+    });
     await open(page, "Dashboards");
     const before = (await onTeam(orig.id)).filter((b) => b.role !== "lead");
     const copy = await duplicate("Duplicate");
@@ -299,6 +317,10 @@ test("S11b Dashboards: Duplicate brings the bots, set up as they were", async ({
     expect((await onTeam(orig.id)).map((b) => b.id).sort()).not.toContain(
         bots[0].id
     );
+    const first = bots.find((b) =>
+        (b.subscriptions || []).some((s) => s.source.kind === "widget")
+    );
+    expect(first.subscriptions[0].source.workspaceId).toBe(String(copy.id));
     const values = (id) => F.api(page, "bots.getTeamValues", id);
     expect((await values(copy.id)).values).toEqual(
         (await values(orig.id)).values
