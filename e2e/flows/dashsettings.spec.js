@@ -1062,12 +1062,15 @@ async function expectPicked(page, name, account) {
     const menu = picker(page, name);
     await expect(menu).toBeVisible();
     if (await isPlain(menu)) await expect(menu).toHaveValue(account);
+    // Its name is an element of its own, above what the connection is.
     else
-        await expect(menu).toContainText(
-            account
-                ? new RegExp(`${account}(?![\\w-])`)
-                : /Same as dashboard|Dashboard default/
-        );
+        await expect(
+            menu.getByText(
+                account
+                    ? new RegExp(`^${account}( \\(|$)`)
+                    : /^(Same as dashboard|Dashboard default)/
+            )
+        ).toBeVisible();
 }
 // A bot picker that lists LLM connectors is dash-react's custom dropdown
 // (its options have a description): a button, then a listbox of options.
