@@ -489,3 +489,7 @@ settings/Dashboards :: select · Not in a folder :: dash-core feat/sidebar-folde
 # it"): same tiles, their dot reads "neutral" instead of "success".
 dashsettings/Team* :: button · Te success Tester Not in the workflow · Paused :: dash-core #1191
 dashsettings/Team* :: button · Tr success Triage Step N · Paused :: dash-core #1191
+
+# Dashboard settings' footer (John, 2026-12-28, "Yes, remove both"): Skip for
+# now is gone. The window's ✕ closes it; the dashboard's banner has its own ✕.
+dashsettings/* :: button · Skip for now :: dash-core fix/connections-default-wording
