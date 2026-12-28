@@ -41,7 +41,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                side: ${{ fromJSON((inputs.after || github.event_name == 'pull_request') && '["before","after"]' || '["before"]') }}
+                side: ${{ fromJSON(inputs.after && '["before","after"]' || '["before"]') }}
         name: ${{ matrix.side }}
         runs-on: ubuntu-latest
         timeout-minutes: 20
@@ -55,7 +55,7 @@ jobs:
             - name: The dash-core to picture
               run: e2e/flows/use-dash-core.sh "$DASH_CORE"
               env:
-                  DASH_CORE: ${{ matrix.side == 'after' && (inputs.after || 'feat/pictures-to-leads') || inputs.before || 'master' }}
+                  DASH_CORE: ${{ matrix.side == 'after' && inputs.after || inputs.before || 'master' }}
             - run: npm run build:css
             # Same as e2e-flows.yml.
             - name: Set up Electron's sandbox helper
@@ -65,8 +65,8 @@ jobs:
             - name: Take the picture (xvfb)
               run: xvfb-run -a node e2e/picture/run.js
               env:
-                  PICTURE_SCREEN: ${{ inputs.screen || 'rail/lead' }}
-                  PICTURE_PRESS: ${{ inputs.press }}
+                  PICTURE_SCREEN: ${{ inputs.screen || 'dashsettings/Permissions/widget' }}
+                  PICTURE_PRESS: ${{ github.event_name == 'pull_request' && 'Grant manually' || inputs.press }}
             - name: Keep it
               if: always()
               uses: actions/upload-artifact@v4
