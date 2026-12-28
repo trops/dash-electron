@@ -158,6 +158,59 @@ test("L10 Merge two cells", async ({ app: { page } }) => {
     expect(g["1.2"].hide).toBe(true);
 });
 
+const NEED_ROWS = "row controls in the cells' grid (dash-core US-012 AC4, AC5)";
+
+test("L10b Rows taller than the window: every row's controls reachable", async ({
+    app: { page },
+}) => {
+    F.core.need("row-controls-in-grid", NEED_ROWS);
+    await edit(page);
+    for (let i = 0; i < 4; i++) await addRow(page);
+    const last = btn(page, "Delete row 5");
+    // Reached the way a person does: with the wheel.
+    await page.locator('[data-cell="1.1"]').hover();
+    await expect(async () => {
+        await page.mouse.wheel(0, 400);
+        await expect(last).toBeInViewport({ ratio: 1, timeout: 300 });
+    }).toPass({ timeout: 10000 });
+    const cell = await page.locator('[data-cell="5.1"]').boundingBox();
+    const ctl = await last.boundingBox();
+    expect(ctl.y, "beside its own row").toBeGreaterThan(cell.y);
+    expect(ctl.y + ctl.height).toBeLessThan(cell.y + cell.height);
+    await last.click();
+    await save(page);
+    expect((await grid(page)).rows).toBe(4);
+});
+
+test("L10c Cells merged down every row: even space above and below", async ({
+    app: { page },
+}) => {
+    F.core.need("row-controls-in-grid", NEED_ROWS);
+    await edit(page);
+    for (let i = 0; i < 4; i++) await addRow(page);
+    const pick = page.getByRole("checkbox", { name: /^Select .+ for merge$/ });
+    await expect(pick).toHaveCount(5);
+    for (let i = 0; i < 5; i++) await pick.nth(i).click();
+    await page
+        .getByRole("button", { name: "Merge", exact: true })
+        .last()
+        .click();
+    await save(page);
+    const g = await grid(page);
+    expect(g["1.1"].span?.row).toBe(5);
+    expect(g.rows, "its rows stay, so it can be split").toBe(5);
+    await expect(async () => {
+        const [top, bottom] = await page
+            .locator('[data-cell="1.1"]')
+            .evaluate((el) => {
+                const c = el.getBoundingClientRect();
+                const box = el.parentElement.getBoundingClientRect();
+                return [c.top - box.top, box.bottom - c.bottom];
+            });
+        expect(Math.abs(top - bottom)).toBeLessThanOrEqual(1);
+    }).toPass({ timeout: 5000 });
+});
+
 test("L11 Card ⋮ › Split side by side", async ({ app: { page } }) => {
     await edit(page);
     await btn(page, "Widget options").first().click();

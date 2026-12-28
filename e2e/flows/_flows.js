@@ -381,6 +381,12 @@ const FEATURES = {
     // Add an app's Official label and switch (John 2026-12-28).
     "official-filter": () =>
         coreFile("dist/index.js").includes("Who makes it and how it connects"),
+    // Edit layout: a row's controls sit in the cells' own grid, which scrolls
+    // (John 2026-12-28, layout-builder-hybrid US-012 AC4, AC5).
+    "row-controls-in-grid": () =>
+        coreFile("dist/index.js").includes(
+            "grid py-4 pr-4 gap-5 overflow-x-hidden overflow-y-auto"
+        ),
     "all-leads": () => coreFile("dist/index.js").includes('"lead-dock-lead"'),
     // dash-core DASH-330 (John 2026-12-18): the Inbox's board cards (W3
     // Same folder, Plan, Question) and the replies a lead offers.
