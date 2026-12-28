@@ -1090,3 +1090,61 @@ ConnectionsLlmOnApiKey :: - MISSING in app: "Services" (story at 314,178 405×20
 ConnectionsLlmOnApiKey :: - MOVED: "Gmail" story 298,209 379×36 → app 298,168 379×36 :: dash-core #1194
 ConnectionsLlmOnApiKey :: - MOVED: "i" story 900,235 16×16 → app 930,235 16×16 :: dash-core #1194
 ConnectionsLlmOnApiKey :: - RESIZED: "personal (default)" story 748,259 618×42 → app 748,259 618×53 :: dash-core #1194
+Jobs :: - MOVED: "Waiting on you Job #12 · Code Factory · try 1" story 538,81 684×20 → app 554,97 560×20 :: dash-core #1196
+Jobs :: - MOVED: "Open DASH-251" story 1230,77 113×28 → app 1215,93 112×28 :: dash-core #1196
+Jobs :: - MOVED: "Job actions" story 1347,75 32×32 → app 1331,91 32×32 :: dash-core #1196
+Jobs :: - MOVED: "DASH-251 · formatCount(-1200) shows "-1200" instead of "-1.2K"" story 542,134 814×20 → app 558,150 787×20 :: dash-core #1196
+Jobs :: - MISSING in app: "Setup · workspace ready" (story at 564,170 731×36) :: dash-core #1196
+Jobs :: - MISSING in app: "Setup's log" (story at 1320,174 28×28) :: dash-core #1196
+Jobs :: - MISSING in app: "Triage · picked up DASH-251" (story at 564,206 727×36) :: dash-core #1196
+Jobs :: - MISSING in app: "Triage's log" (story at 1320,210 28×28) :: dash-core #1196
+Jobs :: - MISSING in app: "Planner · plan ready" (story at 564,242 674×36) :: dash-core #1196
+Jobs :: - MISSING in app: "Planner's log" (story at 1320,246 28×28) :: dash-core #1196
+Jobs :: - MOVED: "see what it was told" story 1028,348 144×16 → app 1062,772 114×16 :: dash-core #1196
+Jobs :: - MOVED: "What this bot was given" story 567,373 134×16 → app 594,794 136×16 :: dash-core #1196
+Jobs :: - MISSING in app: "Copy log" (story at 567,488 51×16) :: dash-core #1196
+Jobs :: - MOVED: "The plan is ready: format the absolute value, then put the sign back; add tests " story 567,540 764×46 → app 594,516 751×46 :: dash-core #1196
+Jobs :: - STYLE: "The plan is ready: format the absolute value, then put the sign back; add tests ": text rgb(201, 206, 219) → rgb(229, 230, 236) :: dash-core #1196
+Jobs :: - MOVED: "success Plan has steps and tests passed" story 567,621 764×16 → app 594,601 751×18 :: dash-core #1196
+Jobs :: - STYLE: "success Plan has steps and tests passed": text rgb(201, 206, 219) → rgb(229, 230, 236) :: dash-core #1196
+Jobs :: - MOVED: "Show its full output" story 591,644 109×16 → app 618,626 112×16 :: dash-core #1196
+Jobs :: - MOVED: "Stop job" story 542,853 94×34 → app 558,837 95×34 :: dash-core #1196
+Jobs :: - MOVED: "Run again from here" story 1220,853 151×34 → app 980,837 149×34 :: dash-core #1196
+Jobs :: - EXTRA in app (not in the story): "Ask the lead" at 1122,93 :: dash-core #1196
+Jobs :: - EXTRA in app (not in the story): "View its work" at 794,222 :: dash-core #1196
+Jobs :: - EXTRA in app (not in the story): "View its work" at 862,290 :: dash-core #1196
+Jobs :: - EXTRA in app (not in the story): "Hide its work" at 843,430 :: dash-core #1196
+Jobs :: - EXTRA in app (not in the story): "Edit Planner's checks ›" at 594,678 :: dash-core #1196
+Jobs :: - EXTRA in app (not in the story): "Send back…" at 1137,837 :: dash-core #1196
+Jobs :: - EXTRA in app (not in the story): "Approve plan" at 1246,837 :: dash-core #1196
+JobsCheckFailed :: - MOVED: "Failed at Coder Job #10 · Code Factory · try 1" story 538,81 681×20 → app 554,97 558×20 :: dash-core #1196
+JobsCheckFailed :: - MOVED: "Open DASH-247" story 1227,77 116×28 → app 1212,93 115×28 :: dash-core #1196
+JobsCheckFailed :: - MOVED: "Job actions" story 1347,75 32×32 → app 1331,91 32×32 :: dash-core #1196
+JobsCheckFailed :: - MOVED: "DASH-247 · formatCount(999999)" story 542,134 814×20 → app 558,150 787×20 :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Setup · workspace ready" (story at 564,170 731×36) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Setup's log" (story at 1320,174 28×28) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Triage · sized DASH-247" (story at 564,206 724×36) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Triage's log" (story at 1320,210 28×28) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Planner · plan approved" (story at 564,242 717×36) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Planner's log" (story at 1320,246 28×28) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Coder · Lint passes failed 3 times" (story at 564,278 700×36) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Coder's log" (story at 1320,282 28×28) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "see what it was told" (story at 999,384 144×16) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "What this bot was given" (story at 567,409 134×16) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "show change" (story at 889,462 79×16) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "show change" (story at 889,502 79×16) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Copy log" (story at 567,524 51×16) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Changed formatCount to round 999999 to 1M. Lint still reports an unused variable" (story at 567,576 543×23) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Show its output" (story at 591,677 88×16) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Show its output" (story at 591,744 88×16) :: dash-core #1196
+JobsCheckFailed :: - MOVED: "Stop job" story 542,853 94×34 → app 558,837 95×34 :: dash-core #1196
+JobsCheckFailed :: - MOVED: "Run again from here" story 1220,853 151×34 → app 1206,837 149×34 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "Ask the lead" at 1120,93 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "View its work" at 794,222 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "View its work" at 806,290 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "View its work" at 831,358 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "View its work" at 843,426 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "Show output" at 594,518 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "View its work" at 846,582 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "Show output" at 594,674 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "Hide its work" at 846,738 :: dash-core #1196
