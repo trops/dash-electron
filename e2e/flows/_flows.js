@@ -336,7 +336,8 @@ const FEATURES = {
     // The Jobs screen is one list with the bots' own runs, and a job reads
     // step by step with View its work (John, 2026-12-28; live-job-view PRD
     // LJV-003 AC7, AC8).
-    "jobs-sequence": () => coreFile("dist/index.js").includes(' its work: "'),
+    "jobs-sequence": () =>
+        coreFile("dist/index.js").includes("function sequenceOf("),
     // Ask the lead on a job opens its panel about that job; it replaces
     // Message the team (John, 2026-12-27; lead-workspace PRD AC10d).
     "ask-about-job": () =>

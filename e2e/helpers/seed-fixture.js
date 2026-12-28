@@ -1431,10 +1431,11 @@ function fx10Goal(at) {
 }
 
 // Planner run by itself, not part of a job: its first try had no handoff,
-// its second passed. Three hours ago, so between jobs #11 and #10.
+// its second passed. Three hours before the seed's NOW, so between jobs #11
+// and #10.
 const OWN_RUN = "goal_fxownrun";
 function ownRunGoal() {
-    const at = Date.now() - 3 * 60 * 60 * 1000;
+    const at = Date.parse(T(180));
     const work = (r, answer) => ({
         stepId: "step_work",
         status: "passed",
@@ -1461,7 +1462,7 @@ function ownRunGoal() {
                 workspaceId: FX.cf,
                 title: "Planner: its run",
                 status: "done",
-                source: { kind: "bot", label: "Manual", ref: FX.planner },
+                source: { kind: "manual" },
                 createdAt: at,
                 updatedAt: at + 41000,
                 flow: {

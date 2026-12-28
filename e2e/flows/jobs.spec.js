@@ -600,7 +600,11 @@ test("JS18 A job reads step by step; each try opens to its answer", async ({
     await jobsScreen(page);
     await pickJob(page, 10);
     const tries = detail(page).locator('[data-testid="job-try"]');
-    await expect(tries).toHaveCount(3);
+    // Two earlier tries; the third is the row that opens the whole log.
+    await expect(tries).toHaveCount(2);
+    await expect(
+        detail(page).locator('[data-testid="job-step-line"]').last()
+    ).toContainText("Coder finished, try 3 of 3");
     await expect(tries.first()).toContainText("Coder finished, try 1 of 3");
     await expect(detail(page)).toContainText("Lint passes failed");
     await detail(page)
