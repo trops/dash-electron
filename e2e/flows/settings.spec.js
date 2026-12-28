@@ -287,22 +287,7 @@ test("S11b Dashboards: Duplicate brings the bots, set up as they were", async ({
     });
     // Its first bot starts from one of its widgets: the copy's has to start
     // from the copy's widget (dash-core fix/duplicate-widget-triggers).
-    await F.api(page, "bots.save", {
-        id: FX.triage,
-        subscriptions: [
-            {
-                eventType: "fixture.jira.OpenTickets[2].ticketSelected",
-                source: {
-                    kind: "widget",
-                    ref: "fixture.jira.OpenTickets",
-                    instanceId: "2",
-                    event: "ticketSelected",
-                    workspaceId: String(orig.id),
-                },
-                label: `${orig.name} › Open tickets › ticketSelected`,
-            },
-        ],
-    });
+    await F.seedCodeFactoryWidgets(page, { trigger: true });
     await open(page, "Dashboards");
     const before = (await onTeam(orig.id)).filter((b) => b.role !== "lead");
     const copy = await duplicate("Duplicate");
