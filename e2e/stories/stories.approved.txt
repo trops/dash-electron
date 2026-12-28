@@ -1041,3 +1041,26 @@ Jobs :: - RESIZED: "Waiting on you Job #12 · Code Factory · try 1" story 538,8
 Jobs :: - EXTRA in app (not in the story): "Ask the lead" at 1138,77 :: dash-core #1191
 JobsCheckFailed :: - RESIZED: "Failed at Coder Job #10 · Code Factory · try 1" story 538,81 681×20 → app 538,81 590×20 :: dash-core #1191
 JobsCheckFailed :: - EXTRA in app (not in the story): "Ask the lead" at 1136,77 :: dash-core #1191
+
+# John 2026-12-28 ("Yes, merge it"): a lead's job is built in, so its window
+# has no pages for doing work, and Skills lists its two built-in skills.
+LeadWindow :: - MISSING in app: "Tools and permissions" (story at 45,463 235×36) :: dash-core #1193
+LeadWindow :: - MISSING in app: "Commands" (story at 45,501 235×36) :: dash-core #1193
+LeadWindow :: - MOVED: "Model" story 45,539 235×36 → app 45,471 235×36 :: dash-core #1193
+LeadWindow :: - MISSING in app: "Results it reports" (story at 45,577 235×36) :: dash-core #1193
+LeadWindow :: - MISSING in app: "Setup and teardown" (story at 45,615 235×36) :: dash-core #1193
+LeadWindow :: - MISSING in app: "Its own settings" (story at 45,653 235×36) :: dash-core #1193
+LeadWindow :: - MISSING in app: "Add duties, preferences or tone. The built-in instructions always apply." (story at 319,350 1062×178) :: dash-core #1193
+LeadWindow :: - MOVED: "Built-in instructions" story 319,540 130×28 → app 317,712 132×28 :: dash-core #1193
+SettingsSkills :: - MISSING in app: "git-pr-workflow" (story at 335,747 204×34) :: dash-core #1193
+SettingsSkills :: - MISSING in app: "handoff-and-results" (story at 335,781 234×34) :: dash-core #1193
+SettingsSkills :: - EXTRA in app (not in the story): "explain-a-job" at 335,751 :: dash-core #1193
+SettingsSkills :: - EXTRA in app (not in the story): "find-your-way-in-dash" at 335,785 :: dash-core #1193
+SettingsSkillFromBot :: - RESIZED: "Skills" story 297,118 987×33 → app 297,118 976×33 :: dash-core #1193
+SettingsSkillFromBot :: - MOVED: "git-pr-workflow" story 335,747 204×34 → app 335,819 203×34 :: dash-core #1193
+SettingsSkillFromBot :: - MOVED: "handoff-and-results" story 335,781 234×34 → app 335,853 234×34 :: dash-core #1193
+SettingsSkillFromBot :: - MISSING in app: "jira-ticket-work" (story at 335,815 204×34) :: dash-core #1193
+SettingsSkillFromBot :: - RESIZED: "From a bot" story 618,167 765×33 → app 618,167 755×33 :: dash-core #1193
+SettingsSkillFromBot :: - RESIZED: "Choose a bot…" story 618,288 765×42 → app 618,288 755×42 :: dash-core #1193
+SettingsSkillFromBot :: - EXTRA in app (not in the story): "explain-a-job" at 335,751 :: dash-core #1193
+SettingsSkillFromBot :: - EXTRA in app (not in the story): "find-your-way-in-dash" at 335,785 :: dash-core #1193
