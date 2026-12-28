@@ -498,7 +498,10 @@ test("SM-P22 Connections: apps A to Z, the switches, and by hand", async ({
     await providersPage(app);
     const list = connections(page);
     const names = () =>
-        list.locator('[data-testid^="app-"] > b').allInnerTexts();
+        // The name alone: "Official" sits beside it.
+        list
+            .locator('[data-testid^="app-"] > b')
+            .evaluateAll((bs) => bs.map((b) => b.firstChild.textContent));
     // Dash's own servers load after the page opens.
     await expect(list.locator('[data-testid="app-filesystem"]')).toBeVisible();
     const all = await names();
@@ -511,6 +514,21 @@ test("SM-P22 Connections: apps A to Z, the switches, and by hand", async ({
     expect(noKey).not.toContain("GitHub");
     await list.getByRole("button", { name: "No key", exact: true }).click();
     expect(await names()).toEqual(all);
+    if (F.core.has("official-filter")) {
+        const official = list.getByRole("button", {
+            name: "Official",
+            exact: true,
+        });
+        await official.click();
+        const theirs = await names();
+        expect(theirs).toContain("Notion");
+        expect(theirs).not.toContain("GitHub");
+        await expect(
+            list.locator('[data-testid^="app-"] > b', { hasText: "Official" }),
+        ).toHaveCount(theirs.length);
+        await official.click();
+        expect(await names()).toEqual(all);
+    }
     for (const way of [
         "MCP server",
         "API key",

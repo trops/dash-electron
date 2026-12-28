@@ -378,6 +378,9 @@ const FEATURES = {
     // (dash-core #1193).
     "lead-built-in": () =>
         coreFile("dist/index.js").includes('"lead-what-it-does"'),
+    // Add an app's Official label and switch (John 2026-12-28).
+    "official-filter": () =>
+        coreFile("dist/index.js").includes("Who makes it and how it connects"),
     "all-leads": () => coreFile("dist/index.js").includes('"lead-dock-lead"'),
     // dash-core DASH-330 (John 2026-12-18): the Inbox's board cards (W3
     // Same folder, Plan, Question) and the replies a lead offers.
