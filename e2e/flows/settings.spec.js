@@ -281,7 +281,7 @@ test("S11b Dashboards: Duplicate brings the bots, set up as they were", async ({
         approvalPolicy: b.approvalPolicy,
         builtinTools: b.builtinTools,
         skills: b.skills,
-        after: b.after,
+        after: b.after || null, // unset reads as null once saved
         checks: ((b.checks && b.checks.steps) || []).length,
         triggers: (b.subscriptions || []).length,
     });
