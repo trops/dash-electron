@@ -457,8 +457,19 @@ test("JS12 Ask the lead about a job: its panel, the questions, the job told (fak
     const rail = page.locator('[data-testid="planner-rail"]');
     const about = rail.locator('[data-testid="lead-about-job"]');
     await expect(about).toContainText("About Job #10 · DASH-247");
-    // The job stays on screen beside it.
-    await expect(detail(page)).toBeVisible();
+    // The job stays readable beside it (the list gives up its width), and
+    // the list's filters still fit.
+    const pane = await page
+        .locator('[data-testid="job-detail-pane"]')
+        .boundingBox();
+    expect(pane.width).toBeGreaterThan(340);
+    const list = page.locator('section[aria-label="Jobs list"]');
+    const listBox = await list.boundingBox();
+    const last = await list
+        .getByText("Failed", { exact: true })
+        .first()
+        .boundingBox();
+    expect(last.x + last.width).toBeLessThanOrEqual(listBox.x + listBox.width);
     await rail
         .locator('[data-testid="rail-suggestions"]')
         .getByRole("button", { name: "Why did it fail?" })
