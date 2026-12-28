@@ -453,6 +453,7 @@ test("JS12 Ask the lead about a job: its panel, the questions, the job told (fak
     await expect(
         detail(page).getByRole("textbox", { name: "Message the team" })
     ).toHaveCount(0);
+    const rows = await jobRows(page).count();
     await detail(page).getByRole("button", { name: "Ask the lead" }).click();
     const rail = page.locator('[data-testid="planner-rail"]');
     const about = rail.locator('[data-testid="lead-about-job"]');
@@ -499,6 +500,8 @@ test("JS12 Ask the lead about a job: its panel, the questions, the job told (fak
         "the question is in the lead's conversation",
         30000
     );
+    // A question isn't work: no row of its own in the list.
+    await expect(jobRows(page)).toHaveCount(rows);
     await about.getByRole("button", { name: /^Stop asking about/ }).click();
     await expect(about).toHaveCount(0);
 });
