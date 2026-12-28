@@ -374,6 +374,10 @@ const FEATURES = {
     "lead-dock": () => coreFile("dist/index.js").includes('"lead-dock"'),
     // John 2026-12-23 (lead-workspace.md Release 7c): every team's lead in
     // that sidebar, the shown dashboard's first, each with its avatar.
+    // A lead's job is built in: its window has no pages for doing work
+    // (dash-core #1193).
+    "lead-built-in": () =>
+        coreFile("dist/index.js").includes('"lead-what-it-does"'),
     "all-leads": () => coreFile("dist/index.js").includes('"lead-dock-lead"'),
     // dash-core DASH-330 (John 2026-12-18): the Inbox's board cards (W3
     // Same folder, Plan, Question) and the replies a lead offers.

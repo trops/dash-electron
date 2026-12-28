@@ -789,6 +789,7 @@ Not kept: "+ New team", today's "Edit Dash Lead", the Team leads page and its "C
 | SM-BT6b | Pause team / Resume team           | the Dash team's Team page, Bots card header                      | every role paused, then resumed (`bots.listDashTeam`) [C5]                                                          |      | C5          |
 | SM-BT7  | Pause all bots / Resume all bots   | the page's heading row [4A]                                      | `bots.getPauseState().global` true, then false                                                                      |      | call 4 A    |
 | SM-BT8  | A lead's window                    | Code Factory lead › Edit bot                                     | no Duplicate, Delete bot or Turn off lead in its window [28]                                                        |      |             |
+| SM-BT8b | A lead's job is built in           | Code Factory lead › Edit bot › SOUL.md, Skills; rename; Save     | no pages for doing work, built-in skills read-only, the new name is saved                                           |      |             |
 | SM-BT9  | New bot                            | the page's heading row "New bot" [67]                            | the Create window on Making a bot                                                                                   |      |             |
 
 ### Settings › Providers & tools (DASH-342), Settings › Connections from DASH-351
