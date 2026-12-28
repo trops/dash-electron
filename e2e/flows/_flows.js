@@ -211,6 +211,10 @@ const coreFile = (() => {
     };
 })();
 const FEATURES = {
+    // Settings › Dashboards › ⋯ › Duplicate brings the dashboard's bots, with
+    // Duplicate without bots beside it.
+    "duplicate-with-bots": () =>
+        coreFile("dist/index.js").includes('"Duplicate without bots"'),
     // dash-core feat/swap-widget (layout-builder-hybrid US-013): a widget's
     // ⋮ menu and its panel have Swap for another widget.
     "swap-widget": () =>
