@@ -8,12 +8,12 @@ gh workflow run picture.yml -R trops/dash-electron \
   -f before=master -f after=fix/DASH-295
 ```
 
-| Input | What |
-|---|---|
+| Input    | What                                                                                                                                                                                        |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `screen` | A name from [`../inventory/screens.js`](../inventory/screens.js), such as `workflow` or `settings/Skills`, or from [`screens.js`](screens.js) for a screen that needs something on it first |
-| `press` | What to press there, in order: `Edit bot > Tools`. Leave it out for the screen as it opens |
-| `before` | The dash-core to picture first: a branch, `pull/N` or a version. `master` when left out |
-| `after` | The dash-core with the change. Leave it out for one picture |
+| `press`  | What to press there, in order: `Edit bot > Tools`. Leave it out for the screen as it opens                                                                                                  |
+| `before` | The dash-core to picture first: a branch, `pull/N` or a version. `master` when left out                                                                                                     |
+| `after`  | The dash-core with the change. Leave it out for one picture                                                                                                                                 |
 
 Each picture is an artifact, `picture-before` and `picture-after`: `picture.png` and `picture.json`, whose `note` says what the press did ("Nothing happens.", "A window opens.", `There's no "Export" here.`).
 
