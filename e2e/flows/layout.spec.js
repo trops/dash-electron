@@ -190,11 +190,17 @@ test("L10c Cells merged down every row: even space above and below", async ({
     for (let i = 0; i < 4; i++) await addRow(page);
     const pick = page.getByRole("checkbox", { name: /^Select .+ for merge$/ });
     await expect(pick).toHaveCount(5);
-    for (let i = 0; i < 5; i++) await pick.nth(i).click();
-    await page
-        .getByRole("button", { name: "Merge", exact: true })
-        .last()
-        .click();
+    // Dash asks as soon as two are ticked: merge the next one in each time.
+    for (let left = 4; left > 0; left--) {
+        await pick.nth(0).click();
+        await pick.nth(1).click();
+        await page
+            .getByRole("button", { name: "Merge", exact: true })
+            .last()
+            .click();
+        await expect(page.getByText("Merge Cells")).toBeHidden();
+        if (left > 1) await expect(pick).toHaveCount(left);
+    }
     await save(page);
     const g = await grid(page);
     expect(g["1.1"].span?.row).toBe(5);
