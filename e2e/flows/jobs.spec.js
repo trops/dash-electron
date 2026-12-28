@@ -444,16 +444,43 @@ test("JS11 Stop job on a running job", async ({ app: { page, ud } }) => {
     );
 });
 
-test("JS12 Message the team (through its lead)", async ({ app: { page } }) => {
+test("JS12 Ask the lead about a job: its panel, the questions, the job told (fake CLI)", async ({
+    app: { page },
+}) => {
+    F.core.need("ask-about-job", "Ask the lead replaces Message the team");
     await jobsScreen(page);
     await pickJob(page, 10);
-    await detail(page)
-        .getByRole("textbox", { name: "Message the team" })
-        .fill("Why did the tests fail?");
-    await detail(page).getByRole("button", { name: "Send" }).click();
-    await expect(page.locator('[data-testid="job-note"]')).toContainText(
-        "Sent to"
+    await expect(
+        detail(page).getByRole("textbox", { name: "Message the team" })
+    ).toHaveCount(0);
+    await detail(page).getByRole("button", { name: "Ask the lead" }).click();
+    const rail = page.locator('[data-testid="planner-rail"]');
+    const about = rail.locator('[data-testid="lead-about-job"]');
+    await expect(about).toContainText("About Job #10 · DASH-247");
+    // The job stays on screen beside it.
+    await expect(detail(page)).toBeVisible();
+    await rail
+        .locator('[data-testid="rail-suggestions"]')
+        .getByRole("button", { name: "Why did it fail?" })
+        .click();
+    // The chat shows only what was asked.
+    await expect(
+        rail.getByText("Why did it fail?", { exact: true }).first()
+    ).toBeVisible();
+    await expect(rail.getByText(/asks this from the Jobs screen/)).toHaveCount(
+        0
     );
+    // It's kept as the lead's conversation.
+    await until(
+        async () =>
+            ((await F.api(page, "bots.listCreateRecent")) || []).some((r) =>
+                JSON.stringify(r).includes("Why did it fail?")
+            ),
+        "the question is in the lead's conversation",
+        30000
+    );
+    await about.getByRole("button", { name: /^Stop asking about/ }).click();
+    await expect(about).toHaveCount(0);
 });
 
 test("SM-L3 A job picked in the lead's History opens on the Jobs screen", async ({

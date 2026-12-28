@@ -1022,3 +1022,17 @@ BotResults :: - RESIZED: "Coder" story 101,49 456×23 → app 101,49 478×23 :: 
 BotResults :: - EXTRA in app (not in the story): "Pause" at 1184,53 :: dash-core #1190
 BotUnsavedChange :: - RESIZED: "Coder" story 101,49 456×23 → app 101,49 478×23 :: dash-core #1190
 BotUnsavedChange :: - EXTRA in app (not in the story): "Pause" at 1184,53 :: dash-core #1190
+
+# John 2026-12-27 (drawings 16 and 18, "Yes, build it"): a step that waits on
+# you opens with what its bot said and its checks; its buttons are in the bar.
+Jobs :: - MOVED: "see what it was told" story 1028,348 144×16 → app 1035,574 114×16 :: dash-core #1191
+Jobs :: - MOVED: "What this bot was given" story 567,373 134×16 → app 567,596 136×16 :: dash-core #1191
+Jobs :: - MOVED: "Copy log" story 567,488 51×16 → app 567,712 51×16 :: dash-core #1191
+Jobs :: - MOVED: "The plan is ready: format the absolute value, then put the sign back; add tests " story 567,540 764×46 → app 567,319 769×46 :: dash-core #1191
+Jobs :: - MOVED: "success Plan has steps and tests passed" story 567,621 764×16 → app 567,404 769×18 :: dash-core #1191
+Jobs :: - MOVED: "Show its full output" story 591,644 109×16 → app 591,429 112×16 :: dash-core #1191
+Jobs :: - MISSING in app: "DASH-251" (story at 617,833 68×20) :: dash-core #1191
+Jobs :: - MOVED: "Run again from here" story 1220,853 151×34 → app 996,853 149×34 :: dash-core #1191
+Jobs :: - EXTRA in app (not in the story): "Edit Planner's checks ›" at 567,480 :: dash-core #1191
+Jobs :: - EXTRA in app (not in the story): "Send back…" at 1153,853 :: dash-core #1191
+Jobs :: - EXTRA in app (not in the story): "Approve plan" at 1262,853 :: dash-core #1191

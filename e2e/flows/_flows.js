@@ -331,6 +331,10 @@ const FEATURES = {
     // 2026-12-27; lead-workspace PRD AC10a, AC10b).
     "jobs-bar": () =>
         coreFile("dist/index.js").includes('"job-foot-needs-you"'),
+    // Ask the lead on a job opens its panel about that job; it replaces
+    // Message the team (John, 2026-12-27; lead-workspace PRD AC10d).
+    "ask-about-job": () =>
+        coreFile("dist/index.js").includes('"lead-about-job"'),
     // dash-core DASH-347 (#1151): a bot can be on more than one team
     // (bot.teams, workspaceId its first), a member, not a copy; a team's
     // Run now runs it for that team.
