@@ -30,23 +30,32 @@ const test = base.test.extend({
     // A bot run by itself (not part of a job), for the Jobs list.
     ownRun: [false, { option: true }],
     app: async ({ appEnv, ownRun }, use, testInfo) => {
-        const { electronApp, window, tempUserData } = await launchApp({
-            hermetic: true,
-            seedUserData: (ud) => seedFixture(ud, { ownRun }),
-            env: {
-                DASH_DEV_URL: DEV_URL,
-                // Nothing listens here: an API-key run fails instead of
-                // reaching Anthropic.
-                ANTHROPIC_BASE_URL: "http://127.0.0.1:9",
-                ...appEnv,
-            },
-        });
-        await electronApp
-            .evaluate(({ BrowserWindow }, v) => {
-                const w = BrowserWindow.getAllWindows()[0];
-                if (w) w.setSize(v.width, v.height);
-            }, VIEW)
-            .catch(() => {});
+        // On a fresh seed fixture, or again on `userData` as it was left.
+        const open = async (userData = null) => {
+            const opened = await launchApp({
+                ...(userData
+                    ? { userData }
+                    : {
+                          hermetic: true,
+                          seedUserData: (ud) => seedFixture(ud, { ownRun }),
+                      }),
+                env: {
+                    DASH_DEV_URL: DEV_URL,
+                    // Nothing listens here: an API-key run fails instead of
+                    // reaching Anthropic.
+                    ANTHROPIC_BASE_URL: "http://127.0.0.1:9",
+                    ...appEnv,
+                },
+            });
+            await opened.electronApp
+                .evaluate(({ BrowserWindow }, v) => {
+                    const w = BrowserWindow.getAllWindows()[0];
+                    if (w) w.setSize(v.width, v.height);
+                }, VIEW)
+                .catch(() => {});
+            return opened;
+        };
+        const { electronApp, window, tempUserData } = await open();
         const page = window;
         // The fixture's fake CLI logs every run here.
         const fakeLog = path.join(tempUserData, "fake-claude.log");
@@ -55,6 +64,13 @@ const test = base.test.extend({
             page,
             ud: tempUserData,
             fakeLog,
+            // Close Dash and open it again: `app.page` is the new window.
+            restart: async () => {
+                await closeApp(app.electronApp, { keepUserData: true });
+                const again = await open(tempUserData);
+                app.electronApp = again.electronApp;
+                app.page = again.window;
+            },
             runs: () =>
                 fs.existsSync(fakeLog)
                     ? fs
@@ -75,7 +91,7 @@ const test = base.test.extend({
                         testInfo.title.split(" ")[0]
                     }.png`
                 );
-                await page.screenshot({ path: file }).catch(() => {});
+                await app.page.screenshot({ path: file }).catch(() => {});
                 if (fs.existsSync(file))
                     testInfo.attachments.push({
                         name: "screenshot",
@@ -83,7 +99,7 @@ const test = base.test.extend({
                         contentType: "image/png",
                     });
             }
-            await closeApp(electronApp, { tempUserData });
+            await closeApp(app.electronApp, { tempUserData });
         }
     },
 });
@@ -211,6 +227,9 @@ const coreFile = (() => {
     };
 })();
 const FEATURES = {
+    // A job waiting for your answer still waits after Dash is closed.
+    "waiting-jobs-survive": () =>
+        coreFile("dist/electron/index.js").includes('"held.json"'),
     // Settings › Dashboards › ⋯ › Duplicate brings the dashboard's bots, with
     // Duplicate without bots beside it.
     "duplicate-with-bots": () =>
