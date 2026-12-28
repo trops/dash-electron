@@ -1,0 +1,79 @@
+name: Picture a screen
+
+# One screen of the real app, before and after a dash-core change
+# (e2e/picture/README.md). A pull request that changes this pictures one
+# screen, to show it still works.
+on:
+    workflow_dispatch:
+        inputs:
+            screen:
+                description: "a name from e2e/inventory/screens.js, e.g. dashsettings/Permissions"
+                type: string
+                required: true
+            press:
+                description: 'what to press there, in order: "Edit bot > Tools"'
+                type: string
+                default: ""
+            before:
+                description: "dash-core to picture first: a branch, pull/N or a version"
+                type: string
+                default: master
+            after:
+                description: "dash-core with the change (empty: one picture)"
+                type: string
+                default: ""
+    pull_request:
+        branches:
+            - master
+        paths:
+            - "e2e/picture/**"
+            - ".github/workflows/picture.yml"
+
+permissions:
+    contents: read
+
+env:
+    # Same as the local .npmrc (scripts/defaultNpmrc.sh).
+    npm_config_legacy_peer_deps: "true"
+
+jobs:
+    picture:
+        strategy:
+            fail-fast: false
+            matrix:
+                side: ${{ fromJSON(inputs.after && '["before","after"]' || '["before"]') }}
+        name: ${{ matrix.side }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 24
+                  cache: npm
+            - run: npm ci
+            - name: The dash-core to picture
+              run: e2e/flows/use-dash-core.sh "$DASH_CORE"
+              env:
+                  DASH_CORE: ${{ matrix.side == 'after' && inputs.after || inputs.before || 'master' }}
+            - run: npm run build:css
+            # Same as e2e-flows.yml.
+            - name: Set up Electron's sandbox helper
+              run: |
+                  sudo chown root:root node_modules/electron/dist/chrome-sandbox
+                  sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+            - name: Take the picture (xvfb)
+              run: xvfb-run -a node e2e/picture/run.js
+              env:
+                  PICTURE_SCREEN: ${{ inputs.screen || 'dashsettings/Permissions' }}
+                  PICTURE_PRESS: ${{ github.event_name == 'pull_request' && 'Grant manually' || inputs.press }}
+            - name: Keep it
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: picture-${{ matrix.side }}
+                  path: |
+                      e2e/picture/report/picture.png
+                      e2e/picture/report/picture.json
+                  retention-days: 14
+                  if-no-files-found: ignore

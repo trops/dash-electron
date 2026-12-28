@@ -31,7 +31,15 @@ else
         mkdir -p pack
         npm pack --pack-destination pack
     )
-    npm install --no-save "$SRC"/pack/*.tgz
+    # A dash-core change can need a newer dash-react than the lockfile's: then
+    # that one goes in too, or its new parts would be missing on screen.
+    REACT="$(node -e '
+        const need = require(process.argv[1]).peerDependencies["@trops/dash-react"];
+        const have = require("./node_modules/@trops/dash-react/package.json").version;
+        if (need && !require("semver").satisfies(have, need)) console.log(`@trops/dash-react@${need}`);
+    ' "$SRC/package.json")"
+    if [[ -n "$REACT" ]]; then echo "dash-react: installing $REACT"; fi
+    npm install --no-save "$SRC"/pack/*.tgz ${REACT:+"$REACT"}
 fi
 
 VERSION="$(node -p "require('./node_modules/@trops/dash-core/package.json').version")"
