@@ -2,7 +2,7 @@
  * Pictures one screen of the real app on the seed fixture, for a person or
  * a bot that wants to see it before and after a change (README.md).
  *
- *   PICTURE_SCREEN  a name from ../inventory/screens.js
+ *   PICTURE_SCREEN  a name from screens.js
  *   PICTURE_PRESS   what to press there: "Edit bot > Save" (optional)
  *
  * Writes report/picture.png and report/picture.json { screen, pressed,
@@ -12,7 +12,7 @@
 const fs = require("fs");
 const path = require("path");
 const F = require("../flows/_flows");
-const { SCREENS } = require("../inventory/screens");
+const { SCREENS } = require("./screens");
 const { pressList, findScreen, noteFor } = require("./ask");
 
 const OUT = path.join(__dirname, "report");

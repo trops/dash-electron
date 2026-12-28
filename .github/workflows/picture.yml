@@ -65,7 +65,7 @@ jobs:
             - name: Take the picture (xvfb)
               run: xvfb-run -a node e2e/picture/run.js
               env:
-                  PICTURE_SCREEN: ${{ inputs.screen || 'dashsettings/Permissions' }}
+                  PICTURE_SCREEN: ${{ inputs.screen || 'dashsettings/Permissions/widget' }}
                   PICTURE_PRESS: ${{ github.event_name == 'pull_request' && 'Grant manually' || inputs.press }}
             - name: Keep it
               if: always()
