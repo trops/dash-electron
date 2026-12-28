@@ -473,8 +473,17 @@ test("JS12 Ask the lead about a job: its panel, the questions, the job told (fak
     // It's kept as the lead's conversation.
     await until(
         async () =>
-            ((await F.api(page, "bots.listCreateRecent")) || []).some((r) =>
-                JSON.stringify(r).includes("Why did it fail?")
+            // In the lead's newest conversation, or a new one: read whole.
+            (
+                await Promise.all(
+                    ((await F.api(page, "bots.listCreateRecent")) || []).map(
+                        (r) => F.api(page, "bots.getCreateRecent", r.id)
+                    )
+                )
+            ).some((c) =>
+                (((c && c.conversation) || {}).messages || []).some(
+                    (m) => m.who === "you" && m.text === "Why did it fail?"
+                )
             ),
         "the question is in the lead's conversation",
         30000

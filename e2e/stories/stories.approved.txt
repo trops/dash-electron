@@ -1036,3 +1036,8 @@ Jobs :: - MOVED: "Run again from here" story 1220,853 151×34 → app 996,853 14
 Jobs :: - EXTRA in app (not in the story): "Edit Planner's checks ›" at 567,480 :: dash-core #1191
 Jobs :: - EXTRA in app (not in the story): "Send back…" at 1153,853 :: dash-core #1191
 Jobs :: - EXTRA in app (not in the story): "Approve plan" at 1262,853 :: dash-core #1191
+# John 2026-12-27 (drawing 19, "Yes, build it"): Ask the lead on every job.
+Jobs :: - RESIZED: "Waiting on you Job #12 · Code Factory · try 1" story 538,81 684×20 → app 538,81 592×20 :: dash-core #1191
+Jobs :: - EXTRA in app (not in the story): "Ask the lead" at 1138,77 :: dash-core #1191
+JobsCheckFailed :: - RESIZED: "Failed at Coder Job #10 · Code Factory · try 1" story 538,81 681×20 → app 538,81 590×20 :: dash-core #1191
+JobsCheckFailed :: - EXTRA in app (not in the story): "Ask the lead" at 1136,77 :: dash-core #1191
