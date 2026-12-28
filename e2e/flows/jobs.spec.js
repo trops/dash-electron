@@ -140,6 +140,11 @@ const jobRow = (page, n) => jobRows(page).filter({ hasText: `#${n} ` });
 const detail = (page) => page.locator('[data-testid="job-detail"]');
 // ListRow puts aria-current on its button inside the row.
 const current = (rows) => rows.locator('[aria-current="true"]');
+// A step's button: "View its work" (John, 2026-12-28), before it "<bot>'s log".
+const viewWork = (bot) =>
+    F.core.has("jobs-sequence") ? `View its work: ${bot}` : `${bot}'s log`;
+const hideWork = (bot) =>
+    F.core.has("jobs-sequence") ? `Hide its work: ${bot}` : `${bot}'s log`;
 async function jobsScreen(page) {
     F.core.need("jobs-screen", NEED);
     // The sidebar row says what needs you on it ("Code Factory 1").
@@ -334,7 +339,7 @@ test("JS10 Approve on a job waiting on you (fake CLI)", async ({
             detail(page).getByRole("button", { name: /^Approve/ })
         ).toHaveCount(1);
         await detail(page)
-            .getByRole("button", { name: "Planner's log" })
+            .getByRole("button", { name: hideWork("Planner") })
             .click();
         await expect(said).toHaveCount(0);
         await detail(page)
@@ -543,8 +548,67 @@ test("JS14 A step opens to its log: told, activity, checks, handoff, files", asy
         "src/utils/format.js"
     );
     // Triage is done: its row opens it.
-    await detail(page).getByRole("button", { name: "Triage's log" }).click();
+    await detail(page)
+        .getByRole("button", { name: viewWork("Triage") })
+        .click();
     await expect(stepLog(page)).toHaveCount(2);
+});
+
+test.describe("a bot's own run", () => {
+    test.use({ ownRun: true });
+    test("JS17 It's in the one list by its time, step by step, with its work", async ({
+        app: { page },
+    }) => {
+        F.core.need("jobs-sequence", "one Jobs list (LJV-003 AC7)");
+        await jobsScreen(page);
+        await expect(page.getByText("Checked runs")).toHaveCount(0);
+        const list = page.locator('[role="list"][aria-label="Jobs"]');
+        const own = list.locator('[data-testid="goal-row"]');
+        await expect(own).toHaveCount(1);
+        await expect(own).toContainText("Planner: its run");
+        // Jobs #12 and #11 are newer, #10 older.
+        const rows = await list
+            .locator('[data-testid="goal-row"],[data-testid="job-row"]')
+            .allInnerTexts();
+        const at = (x) => rows.findIndex((r) => r.includes(x));
+        expect(at("#11 ")).toBeLessThan(at("Planner: its run"));
+        expect(at("Planner: its run")).toBeLessThan(at("#10 "));
+        await own.getByRole("button").first().click();
+        const run = page.locator('[data-testid="goal-detail"]');
+        await expect(run).toContainText("Planner finished, try 1 of 3");
+        await expect(run).toContainText("Your answer has no handoff.");
+        await expect(run).toContainText("Planner finished, try 2 of 3");
+        await expect(run).toContainText("Passed and handed on");
+        await run
+            .getByRole("button", { name: /View its work/ })
+            .first()
+            .click();
+        await expect(run).toContainText("A first plan, without its handoff.");
+        // Show: Done keeps it, Failed doesn't.
+        const show = page.locator('[role="radiogroup"][aria-label="Show"]');
+        await show.getByText("Failed", { exact: true }).click();
+        await expect(own).toHaveCount(0);
+        await show.getByText("Done", { exact: true }).click();
+        await expect(own).toHaveCount(1);
+    });
+});
+
+test("JS18 A job reads step by step; each try opens to its answer", async ({
+    app: { page },
+}) => {
+    F.core.need("jobs-sequence", "a job as a sequence (LJV-003 AC8)");
+    await jobsScreen(page);
+    await pickJob(page, 10);
+    const tries = detail(page).locator('[data-testid="job-try"]');
+    await expect(tries).toHaveCount(3);
+    await expect(tries.first()).toContainText("Coder finished, try 1 of 3");
+    await expect(detail(page)).toContainText("Lint passes failed");
+    await detail(page)
+        .getByRole("button", { name: "View its work: Coder, try 1" })
+        .click();
+    await expect(
+        detail(page).locator('[data-testid="job-try-work"]').first()
+    ).toContainText("Changed src/utils/format.js.");
 });
 
 test("JS15 A failed check's output", async ({ app: { page } }) => {

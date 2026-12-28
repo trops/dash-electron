@@ -1430,6 +1430,85 @@ function fx10Goal(at) {
     ];
 }
 
+// Planner run by itself, not part of a job: its first try had no handoff,
+// its second passed. Three hours ago, so between jobs #11 and #10.
+const OWN_RUN = "goal_fxownrun";
+function ownRunGoal() {
+    const at = Date.now() - 3 * 60 * 60 * 1000;
+    const work = (r, answer) => ({
+        stepId: "step_work",
+        status: "passed",
+        said: "bot",
+        botName: "Planner",
+        round: r,
+        at: at + r * 20000,
+        output: { answer },
+    });
+    const check = (r, status, summary) => ({
+        stepId: "step_h",
+        status,
+        by: "dash",
+        said: "dash",
+        round: r,
+        at: at + r * 20000 + 1000,
+        summary,
+    });
+    return [
+        [
+            "goal.json",
+            {
+                id: OWN_RUN,
+                workspaceId: FX.cf,
+                title: "Planner: its run",
+                status: "done",
+                source: { kind: "bot", label: "Manual", ref: FX.planner },
+                createdAt: at,
+                updatedAt: at + 41000,
+                flow: {
+                    kind: "bot-checks",
+                    botId: FX.planner,
+                    onFail: "retry",
+                    handsOn: "answer",
+                    maxRounds: 3,
+                    steps: [
+                        {
+                            id: "step_work",
+                            kind: "bot",
+                            name: "Planner",
+                            botId: FX.planner,
+                        },
+                        {
+                            id: "step_h",
+                            kind: "check",
+                            name: "Handoff",
+                            check: { kind: "handoff" },
+                        },
+                    ],
+                },
+            },
+        ],
+        [
+            "tasks/task_fxownrun.json",
+            {
+                id: "task_fxownrun",
+                goalId: OWN_RUN,
+                title: "Plan the week",
+                status: "done",
+                round: 2,
+                maxRounds: 3,
+                stepId: "step_h",
+                holder: null,
+                history: [
+                    work(1, "A first plan, without its handoff."),
+                    check(1, "failed", "Your answer has no handoff."),
+                    work(2, "The plan, with its handoff."),
+                    check(2, "passed", "Has its handoff."),
+                ],
+            },
+        ],
+    ];
+}
+
 function jobs(workRoot) {
     const CF = FX.cf;
     const url = (key) => `https://jira.fixture.test/browse/${key}`;
@@ -1626,7 +1705,8 @@ function jobs(workRoot) {
  * Pass it as launchApp's `seedUserData`.
  *
  * @param {string} ud  the hermetic user-data dir
- * @param {{ jobs?: boolean }} [opts]  jobs: write the four past jobs (default true)
+ * @param {{ jobs?: boolean, ownRun?: boolean }} [opts]  jobs: write the four
+ *   past jobs (default true); ownRun: also a bot's own run (default false)
  */
 function seedFixture(ud, opts = {}) {
     const DE = path.join(ud, ...APP_DIR);
@@ -1693,6 +1773,9 @@ function seedFixture(ud, opts = {}) {
             last: { [FX.cf]: 12 },
         });
     }
+    if (opts.ownRun)
+        for (const [file, rec] of ownRunGoal())
+            write(path.join(ud, "goals", OWN_RUN, file), rec);
     const conv = {
         id: "plan_fx_cf_lead_conversation",
         kind: "question",

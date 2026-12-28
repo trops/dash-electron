@@ -27,10 +27,12 @@ const test = base.test.extend({
     // the mock registry). Override it in the spec with
     // `F.test.extend({ appEnv: async ({}, use) => use({ ... }) })`.
     appEnv: [{}, { option: true }],
-    app: async ({ appEnv }, use, testInfo) => {
+    // A bot run by itself (not part of a job), for the Jobs list.
+    ownRun: [false, { option: true }],
+    app: async ({ appEnv, ownRun }, use, testInfo) => {
         const { electronApp, window, tempUserData } = await launchApp({
             hermetic: true,
-            seedUserData: seedFixture,
+            seedUserData: (ud) => seedFixture(ud, { ownRun }),
             env: {
                 DASH_DEV_URL: DEV_URL,
                 // Nothing listens here: an API-key run fails instead of
@@ -331,6 +333,10 @@ const FEATURES = {
     // 2026-12-27; lead-workspace PRD AC10a, AC10b).
     "jobs-bar": () =>
         coreFile("dist/index.js").includes('"job-foot-needs-you"'),
+    // The Jobs screen is one list with the bots' own runs, and a job reads
+    // step by step with View its work (John, 2026-12-28; live-job-view PRD
+    // LJV-003 AC7, AC8).
+    "jobs-sequence": () => coreFile("dist/index.js").includes(' its work: "'),
     // Ask the lead on a job opens its panel about that job; it replaces
     // Message the team (John, 2026-12-27; lead-workspace PRD AC10d).
     "ask-about-job": () =>
