@@ -1072,13 +1072,17 @@ test("SM-C1 Pick a service: its account, widgets and bots", async ({ app }) => {
     );
 });
 
-test("SM-C2 This dashboard uses: an account, Save", async ({ app }) => {
+test("SM-C2 Default for this dashboard: an account, Save", async ({ app }) => {
     const { page } = app;
     await openConnections(app);
     await service(page, "github").click();
     await dashAccount(page, "GitHub").selectOption("trops-reviewer");
     await expect(
-        conn(page).getByText("Same as dashboard (trops-reviewer)").first(),
+        conn(page)
+            .getByText(
+                /^(Same as dashboard|Dashboard default) \(trops-reviewer\)$/
+            )
+            .first(),
         "Coder follows the dashboard"
     ).toBeAttached();
     await save(page);
