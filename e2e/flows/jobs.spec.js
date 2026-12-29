@@ -676,7 +676,7 @@ test("JS16 Copy log in a step (fake CLI)", async ({
         ).toBeVisible({ timeout: 20000 });
         await expect(stepLog(page)).toHaveCount(0);
         await detail(page)
-            .getByRole("button", { name: viewWork("Triage") })
+            .getByRole("button", { name: /^View its work: / })
             .first()
             .click();
     }
