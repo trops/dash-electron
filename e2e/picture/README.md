@@ -15,6 +15,8 @@ gh workflow run picture.yml -R trops/dash-electron \
 | `before` | The dash-core to picture first: a branch, `pull/N` or a version. `master` when left out                                                                                                     |
 | `after`  | The dash-core with the change. Leave it out for one picture                                                                                                                                 |
 
+A screen with a `<screen> :: * :: <ticket>` line in [`approved-removals.txt`](../inventory/approved-removals.txt) was taken out of Dash. Nobody can open it, so don't plan a change on it, even when its code is still there: the run stops and says so.
+
 Each picture is an artifact, `picture-before` and `picture-after`: `picture.png` and `picture.json`, whose `note` says what the press did ("Nothing happens.", "A window opens.", `There's no "Export" here.`).
 
 The app runs on the tests' own made-up data, with a stand-in for the AI: nothing real is opened, sent or changed. A new screen gets its picture by being added to `screens.js`, which the "nothing removed" check needs anyway.

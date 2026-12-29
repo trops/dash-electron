@@ -12,7 +12,7 @@
 const fs = require("fs");
 const path = require("path");
 const F = require("../flows/_flows");
-const { SCREENS } = require("./screens");
+const { SCREENS, GONE } = require("./screens");
 const { pressList, findScreen, noteFor } = require("./ask");
 
 const OUT = path.join(__dirname, "report");
@@ -48,7 +48,11 @@ async function control(page, name) {
 
 F.test("picture", async ({ app: { page } }) => {
     F.test.setTimeout(5 * 60 * 1000);
-    const { screen, problem } = findScreen(SCREENS, process.env.PICTURE_SCREEN);
+    const { screen, problem } = findScreen(
+        SCREENS,
+        process.env.PICTURE_SCREEN,
+        GONE
+    );
     if (problem) throw new Error(problem);
     const press = pressList(process.env.PICTURE_PRESS);
     fs.mkdirSync(OUT, { recursive: true });

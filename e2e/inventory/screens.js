@@ -346,7 +346,9 @@ const SCREENS = [
         "Commands",
         "Model",
         "Log",
-        "When it runs",
+        // Only on a dash-core before DASH-338: no bot has it now. A schedule
+        // is on the Workflow's start (workflow/start).
+        ...(F.core.has("no-own-starts") ? [] : ["When it runs"]),
         "Results it reports",
         "Setup and teardown",
         "Its own settings",
