@@ -24,6 +24,10 @@ const look = (page) =>
         const seen = (e) => e.getClientRects().length > 0;
         return {
             text: document.body.innerText,
+            picked: [...document.querySelectorAll("select")]
+                .filter(seen)
+                .map((e) => e.value)
+                .join("\n"),
             windows: [...document.querySelectorAll('[role="dialog"]')].filter(
                 seen
             ).length,
@@ -35,14 +39,31 @@ const look = (page) =>
         };
     });
 
-// The visible control with this name: the whole name first, then part of it.
+// The visible dropdown that has this choice, to pick it there.
+async function choice(page, name) {
+    const all = page.locator("select:visible:enabled").filter({
+        has: page.locator("option", { hasText: name }),
+    });
+    for (let i = 0; i < (await all.count()); i++) {
+        const said = await all.nth(i).locator("option").allTextContents();
+        const label = said.find((o) => o.trim() === name);
+        if (label) return { click: () => all.nth(i).selectOption({ label }) };
+    }
+    return null;
+}
+
+// The visible control with this name: the whole name first, then a dropdown's
+// choice, then part of a name.
 async function control(page, name) {
-    for (const exact of [true, false])
+    for (const exact of [true, false]) {
         for (const kind of KINDS) {
             const all = page.getByRole(kind, { name, exact });
             for (let i = 0; i < (await all.count()); i++)
                 if (await all.nth(i).isVisible()) return all.nth(i);
         }
+        const pick = exact && (await choice(page, name));
+        if (pick) return pick;
+    }
     return null;
 }
 
@@ -82,7 +103,7 @@ F.test("picture", async ({ app: { page } }) => {
         pressed,
         missing,
         opened: after.windows > before.windows,
-        changed: after.text !== before.text || after.on !== before.on,
+        changed: ["text", "on", "picked"].some((k) => after[k] !== before[k]),
     });
     fs.writeFileSync(
         path.join(OUT, "picture.json"),
