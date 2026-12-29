@@ -386,7 +386,7 @@ const withHelper = (page) =>
             {
                 id: "move",
                 name: "Move the ticket to…",
-                says: "Moves the ticket to {status}",
+                says: "Moves the ticket to {with.status}",
                 params: [
                     {
                         key: "status",
@@ -424,7 +424,6 @@ test("SF13 A helper's job as a step: its job, status and On failure", async ({
         "a step of its own on the line"
     );
     await expect(step(page, "Tickets")).toContainText("No AI");
-    await step(page, "Tickets").click();
     await page
         .getByLabel("Status", { exact: true })
         .selectOption({ label: "Done" });
@@ -458,7 +457,6 @@ test("SF14 Edit bot on a helper's step opens What it does", async ({
         .locator('[data-testid="workflow-new-step"]')
         .getByRole("button", { name: "Use Tickets here" })
         .click();
-    await step(page, "Tickets").click();
     await page.getByRole("button", { name: "Edit bot", exact: true }).click();
     const w = page.locator('[data-testid="bot-page"]');
     await expect(w.getByTestId("helper-job-move")).toContainText(

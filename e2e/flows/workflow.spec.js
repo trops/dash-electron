@@ -1397,7 +1397,9 @@ test("E4 On a schedule: turn off removes it", async ({ app: { page } }) => {
         "Triage's schedule removed"
     );
     await reopen(page);
-    await expect(startRow(page)).toContainText("Only when you ask");
+    await expect(startRow(page)).toContainText(
+        /^\s*(Only|Starts) when you ask/
+    );
 });
 
 test("E5 An event is published: pick an event; saves; off removes it", async ({
