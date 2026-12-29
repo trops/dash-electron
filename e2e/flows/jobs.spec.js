@@ -334,6 +334,18 @@ test("JS10 Approve on a job waiting on you (fake CLI)", async ({
         // The plan is in Planner's step; its buttons are in the bar, once,
         // and stay there with the step closed.
         const said = detail(page).locator('[data-testid="job-step-said"]');
+        if (F.core.has("approval-asks")) {
+            // Folded: the bar says what's asked and what each button does.
+            await expect(said).toHaveCount(0);
+            const asks = detail(page).locator('[data-testid="approval-asks"]');
+            await expect(asks).toContainText("What you're approving");
+            await expect(asks).toContainText("If you approve");
+            await expect(asks).toContainText("Coder goes next");
+            await expect(asks).toContainText("If you send it back");
+            await detail(page)
+                .getByRole("button", { name: "View its work: Planner" })
+                .click();
+        }
         await expect(said.first()).toBeVisible();
         await expect(
             detail(page).getByRole("button", { name: /^Approve/ })

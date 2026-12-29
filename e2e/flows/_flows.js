@@ -371,6 +371,10 @@ const FEATURES = {
     // live-job-view PRD LJV-003 AC10).
     "job-working-folded": () =>
         coreFile("dist/index.js").includes('"row-working"'),
+    // A stop for your OK says its name, what you approve and what each
+    // button does (John, 2026-12-29; lead-workspace PRD AC10f).
+    "approval-asks": () =>
+        coreFile("dist/index.js").includes('"approval-asks"'),
     // Ask the lead on a job opens its panel about that job; it replaces
     // Message the team (John, 2026-12-27; lead-workspace PRD AC10d).
     "ask-about-job": () =>
