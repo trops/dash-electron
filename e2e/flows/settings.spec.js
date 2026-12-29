@@ -291,8 +291,16 @@ test("S11b Dashboards: Duplicate brings the bots, set up as they were", async ({
     await open(page, "Dashboards");
     const before = (await onTeam(orig.id)).filter((b) => b.role !== "lead");
     const copy = await duplicate("Duplicate");
-    const team = await onTeam(copy.id);
-    const bots = team.filter((b) => b.role !== "lead");
+    // The dashboard is saved first, then its bots, each one's checks and
+    // triggers last: read them once they're all in.
+    let team = [];
+    let bots = [];
+    await until(async () => {
+        team = await onTeam(copy.id);
+        bots = team.filter((b) => b.role !== "lead");
+        const parts = (l) => JSON.stringify(l.map(setup));
+        return parts(bots) === parts(before);
+    }, "every bot copied, set up as it was").catch(() => {});
     expect(bots.map((b) => b.name)).toEqual(before.map((b) => b.name));
     expect(bots.map(setup)).toEqual(before.map(setup));
     expect(team.filter((b) => b.role === "lead")).toHaveLength(1);
