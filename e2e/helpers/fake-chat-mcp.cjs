@@ -81,7 +81,9 @@ require("readline")
             // In words, as slack-mcp-server says it. Each message's id is its
             // place in the file.
             return text(
-                `Successfully posted message to channel ${a.channel_id} (ts=${lines(FILE).length}.0)`,
+                `Successfully posted message to channel ${a.channel_id} (ts=${
+                    lines(FILE).length
+                }.0)`,
                 false
             );
         }
