@@ -78,9 +78,10 @@ require("readline")
                 return text(JSON.stringify({ messages }), false);
             }
             fs.appendFileSync(FILE, `${JSON.stringify(a)}\n`);
-            // Each message's id is its place in the file.
+            // In words, as slack-mcp-server says it. Each message's id is its
+            // place in the file.
             return text(
-                JSON.stringify({ ts: `${lines(FILE).length}.0` }),
+                `Successfully posted message to channel ${a.channel_id} (ts=${lines(FILE).length}.0)`,
                 false
             );
         }
