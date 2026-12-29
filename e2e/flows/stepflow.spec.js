@@ -58,7 +58,7 @@ async function chat(electronApp, page) {
             command: process.execPath,
             args: [path.join(__dirname, "../helpers/fake-chat-mcp.cjs"), file],
         },
-        ["list_channels", "send_message"]
+        ["list_channels", "send_message", "read_thread"]
     );
     expect(saved && saved.error ? saved : null, "Test Chat saved").toBeNull();
     const listed = await F.api(page, "bots.listToolSources", null);
@@ -66,10 +66,23 @@ async function chat(electronApp, page) {
         listed.map((s) => s.name),
         "the connections Dash offers"
     ).toContain("Test Chat");
-    return () =>
+    const sent = () =>
         fs.existsSync(file)
             ? fs.readFileSync(file, "utf8").trim().split("\n").map(JSON.parse)
             : [];
+    // Someone's reply in the thread of the n-th message (from 1).
+    sent.reply = (n, user, text) =>
+        fs.appendFileSync(
+            `${file}.replies`,
+            `${JSON.stringify({
+                ts: `${n}.${Date.now()}`,
+                thread_ts: `${n}.0`,
+                user,
+                real_name: user,
+                text,
+            })}\n`
+        );
+    return sent;
 }
 async function addWay(page, channel) {
     const w = page.locator('[data-testid="add-way"]');
@@ -299,4 +312,65 @@ test("SF10 Settings › Notifications: where, what and when", async ({
         const p = await prefs(page);
         return p.when.finished && p.hours.on && p.ways.length === 2;
     }, "saved");
+});
+
+test("SF11 Approve by replying: on, and whose replies count", async ({
+    app: { electronApp, page },
+}) => {
+    need();
+    F.core.need("answer-by-reply", "answering by a reply (NAV AC22a)");
+    const sent = await chat(electronApp, page);
+    await F.openWorkflow(page);
+    await F.pickRow(page.locator('[data-testid="workflow-end"]'));
+    await details(page)
+        .getByRole("button", { name: "Change", exact: true })
+        .click();
+    const s = page.getByRole("dialog").last();
+    await s.getByRole("button", { name: /Add a way/ }).click();
+    await expect(await addWay(page, "C-me")).toBeHidden({ timeout: 20000 });
+    const sw = s.getByRole("switch", {
+        name: "Approve by replying in Test Chat",
+    });
+    await expect(sw).not.toBeChecked();
+    await sw.click();
+    await s
+        .locator('[data-testid="settings-footer-actions"]')
+        .getByRole("button", { name: "Save", exact: true })
+        .click();
+    await expect(s).toContainText("Almost on: Dash sent a message to C-me.", {
+        timeout: 20000,
+    });
+    expect(sent()[1].text).toContain("Is this you?");
+    const user = async () =>
+        (await prefs(page)).ways.find((w) => w.kind !== "mac").replies.user;
+    expect(await user()).toBeNull();
+    sent.reply(2, "Sam", "ok");
+    // Dash looks about every 15 seconds.
+    await expect(s).toContainText("Only replies from Sam count.", {
+        timeout: 40000,
+    });
+    expect((await user()).id).toBe("Sam");
+    expect(sent()[2]).toMatchObject({ thread_ts: "2.0" });
+});
+
+test("SF12 A stop: Must be approved in Dash", async ({ app: { page } }) => {
+    need();
+    F.core.need("answer-by-reply", "a stop kept to Dash (AC31a)");
+    await F.openWorkflow(page);
+    await step(page, "Planner").click();
+    await flow(page)
+        .getByRole("button", { name: /^You approve the plan/ })
+        .click();
+    const sw = details(page).getByRole("switch", {
+        name: "Must be approved in Dash",
+    });
+    await expect(sw).not.toBeChecked();
+    await sw.click();
+    await until(
+        async () =>
+            F.checkSteps(await F.bot(page, FX.planner)).find(
+                (x) => x.kind === "you"
+            ).dashOnly === true,
+        "saved on the stop"
+    );
 });
