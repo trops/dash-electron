@@ -460,8 +460,12 @@ test("SF14 Edit bot on a helper's step opens What it does", async ({
     await page.getByRole("button", { name: "Edit bot", exact: true }).click();
     const w = page.locator('[data-testid="bot-page"]');
     await expect(w.getByTestId("helper-job-move")).toContainText(
-        "Moves the ticket"
+        "Move the ticket to…"
     );
+    await expect(
+        w.getByText("Moves the ticket", { exact: true }),
+        "its steps in words"
+    ).toBeVisible();
     await expect(w.getByTestId("bot-page-status")).toContainText("No AI");
 });
 
