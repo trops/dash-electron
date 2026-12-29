@@ -311,8 +311,7 @@ const FEATURES = {
     "step-flow": () =>
         coreFile("dist/index.js").includes('"workflow-step-flow"'),
     // dash-core app-navigation AC22a, bot-teams AC31a: answering a message.
-    "answer-by-reply": () =>
-        coreFile("dist/index.js").includes('"dash-only"'),
+    "answer-by-reply": () => coreFile("dist/index.js").includes('"dash-only"'),
     "new-step-panel": () =>
         coreFile("dist/index.js").includes('"workflow-new-step"'),
     // dash-core DASH-337 D8c (John 2026-12-16): Turn off lead on the lead's
