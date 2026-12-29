@@ -70,6 +70,48 @@ const CHECK_ANSWER = `<check>${JSON.stringify({
     says: "Here's what it will run. It's a script: it reads the plan in the handoff, so it runs without AI and costs nothing. Read it, then save it, or tell me what to change.",
 })}</check>`;
 const isCheckAsk = (prompt) => String(prompt || "").includes(CHECK_ASK);
+// Making a No AI bot (dash-core bot-teams TEAM-018 AC38): the Dash Lead
+// writes it once as fixed steps, or says it needs AI each time.
+const BOT_ASK = "Write ONE Dash bot that runs WITHOUT AI";
+const isBotAsk = (prompt) => String(prompt || "").includes(BOT_ASK);
+const botAnswer = (prompt) =>
+    /The user's words: .*decide/.test(String(prompt))
+        ? `<bot>${JSON.stringify({
+              needsAi: "someone has to decide what matters.",
+          })}</bot>`
+        : `<bot>${JSON.stringify({
+              name: "Poster",
+              says: "It posts one message, the same way every time.",
+              job: {
+                  id: "post",
+                  name: "Post the title",
+                  says: "Posts the ticket's title",
+                  params: [
+                      {
+                          key: "channel",
+                          label: "Channel",
+                          options: ["C1", "C2"],
+                      },
+                  ],
+                  steps: [
+                      {
+                          name: "post",
+                          note: "Posts the ticket's title",
+                          tool: "Test Chat › send_message",
+                          args: {
+                              channel_id: "{with.channel}",
+                              text: "{item.title}",
+                          },
+                      },
+                  ],
+              },
+          })}</bot>`;
+const canned = (prompt) =>
+    isCheckAsk(prompt)
+        ? CHECK_ANSWER
+        : isBotAsk(prompt)
+        ? botAnswer(prompt)
+        : null;
 const SESSION = `fake-${process.pid}-${Date.now()}`;
 const out = (m) => process.stdout.write(JSON.stringify(m) + "\n");
 
@@ -171,7 +213,7 @@ function answer(prompt) {
             content: [
                 {
                     type: "text",
-                    text: isCheckAsk(prompt) ? CHECK_ANSWER : said,
+                    text: canned(prompt) || said,
                 },
             ],
             stop_reason: "end_turn",
@@ -184,7 +226,7 @@ function answer(prompt) {
         subtype: "success",
         is_error: false,
         session_id: SESSION,
-        result: isCheckAsk(prompt) ? CHECK_ANSWER : said,
+        result: canned(prompt) || said,
         num_turns: 1,
         duration_ms: 1,
         duration_api_ms: 1,
@@ -217,9 +259,7 @@ if (!streamIn) {
             if (args.includes("stream-json")) answer(prompt);
             else
                 process.stdout.write(
-                    (isCheckAsk(prompt)
-                        ? CHECK_ANSWER
-                        : withHandoff(ANSWER, prompt)) + "\n"
+                    (canned(prompt) || withHandoff(ANSWER, prompt)) + "\n"
                 );
             process.exit(0);
         };
@@ -228,9 +268,7 @@ if (!streamIn) {
         if (args.includes("stream-json")) answer(prompt);
         else
             process.stdout.write(
-                (isCheckAsk(prompt)
-                    ? CHECK_ANSWER
-                    : withHandoff(ANSWER, prompt)) + "\n"
+                (canned(prompt) || withHandoff(ANSWER, prompt)) + "\n"
             );
         process.exit(0);
     }

@@ -905,3 +905,7 @@ A step on the Workflow's line opens with its whole flow, and Dash's messages go 
 | SF13 | A helper's job as a step (no AI)    | + › A bot does work › Use Tickets here › Status, On failure| its own record (`doesJob`: job, status, `ifFails: "continue"`); the row says the job's sentence  |
 | SF14 | Edit bot on a helper's step         | the step › Edit bot                           | nothing; its window opens on What it does                                                        |
 | SF15 | A step's sentence                   | a step › the box at the top of its panel      | the bot's `says`; the row shows it                                                               |
+| SF16 | A No AI bot, its steps picked       | + › A bot does work › Make a new bot › No AI › Pick the steps yourself | a bot with `jobs` and its connection; it's the step that asked for it; nothing sent |
+| SF17 | Describe a No AI bot, test it, save | No AI › Describe it › Write the steps › Test it › Do it for real | nothing sent until Do it for real, then one message; the bot is saved |
+| SF18 | Work that needs AI each time        | No AI › Describe it › Make it with AI         | Uses AI's conversation opens with the same words                                                 |
+| SF19 | A job's steps on the bot's page     | Edit bot › Edit › a step, + Add a step, Edit as code, Save | the job's steps, as changed; a step not touched is as it was |

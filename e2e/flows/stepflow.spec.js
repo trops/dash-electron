@@ -485,3 +485,159 @@ test("SF15 A step's sentence is written in its panel", async ({
     );
     await expect(step(page, "Triage")).toContainText("Reads the ticket first");
 });
+
+// ---- making a No AI bot (TEAM-018 AC38-AC40) -------------------------------
+const create = (page) => F.createWindow(page);
+async function noAiDoor(page) {
+    await F.openWorkflow(page);
+    await page
+        .getByRole("button", { name: "Add a step at the end", exact: true })
+        .click();
+    await page
+        .getByRole("menuitem", { name: "A bot does work", exact: true })
+        .click();
+    await F.makeNewBot(page);
+    await create(page)
+        .getByRole("button", { name: /^No AI/ })
+        .click();
+}
+const saved = async (page, name) =>
+    (await F.api(page, "bots.list")).find((b) => b.name === name && b.jobs);
+
+test("SF16 A No AI bot from its steps: a connection, a step, its blanks, and it's on the line", async ({
+    app: { page, electronApp },
+}) => {
+    F.core.need("no-ai-bot", "making a No AI bot (TEAM-018 AC38)");
+    const sent = await chat(electronApp, page);
+    await noAiDoor(page);
+    const w = create(page);
+    await w.getByRole("button", { name: /^Pick the steps yourself/ }).click();
+    await w.getByLabel("Name", { exact: true }).fill("Announcer");
+    await w.getByLabel("Its first job").fill("Say it's done");
+    await w.getByLabel("Works with").selectOption({ label: "Test Chat" });
+    await w.getByRole("button", { name: "Add a step" }).click();
+    await w
+        .getByRole("group", { name: "Changes something" })
+        .getByRole("button", { name: /^Add Send/ })
+        .click();
+    await expect(
+        w.getByRole("button", { name: "Save bot" }),
+        "off until its blanks are filled"
+    ).toBeDisabled();
+    await w
+        .getByLabel("Channel id comes from")
+        .selectOption({ label: "Chosen in the workflow" });
+    await w.getByLabel("Channel id choices").fill("C1, C2");
+    await w
+        .getByLabel("Text comes from")
+        .selectOption({ label: "From the job" });
+    await w
+        .getByLabel("Text", { exact: true })
+        .selectOption({ label: "The ticket's title" });
+    await w.getByRole("button", { name: "Save bot" }).click();
+    await expect(w.getByText("Announcer is made")).toBeVisible();
+    await w.getByRole("button", { name: "Done", exact: true }).click();
+    const bot = await saved(page, "Announcer");
+    expect(bot.mcpServers).toEqual(["Test Chat"]);
+    expect(bot.jobs[0].params).toEqual([
+        { key: "channel_id", label: "Channel id", options: ["C1", "C2"] },
+    ]);
+    expect(bot.jobs[0].steps[0]).toMatchObject({
+        tool: "Test Chat › send_message",
+        args: { channel_id: "{with.channel_id}", text: "{item.title}" },
+    });
+    await until(
+        async () => (await jobSteps(page, bot.id)).length === 1,
+        "it's the step that asked for it"
+    );
+    await expect(step(page, "Announcer")).toContainText("No AI");
+    expect(sent(), "making it sends nothing").toHaveLength(0);
+});
+
+test("SF17 Describe it, read it, test it: a change waits for Do it for real", async ({
+    app: { page, electronApp },
+}) => {
+    F.core.need("no-ai-bot", "testing a job (TEAM-018 AC40)");
+    const sent = await chat(electronApp, page);
+    await noAiDoor(page);
+    const w = create(page);
+    await w.getByRole("button", { name: /^Describe it/ }).click();
+    await w.getByLabel("Describe the bot").fill("Post the ticket's title");
+    await w.getByRole("button", { name: "Write the steps" }).click();
+    await expect(w.getByText("Here's what it will do")).toBeVisible({
+        timeout: 30000,
+    });
+    await expect(w.getByText("Changes something")).toBeVisible();
+    await w.getByRole("button", { name: "Test it" }).click();
+    await w.getByLabel("The ticket's title").fill("Fix the door");
+    await w.getByRole("button", { name: "Test it" }).click();
+    const real = w.getByRole("button", { name: /^Do it for real/ });
+    await expect(real).toBeVisible({ timeout: 20000 });
+    await expect(w.getByTestId("tried-1")).toContainText("Fix the door");
+    expect(sent(), "nothing sent yet").toHaveLength(0);
+    await real.click();
+    await expect(w.getByText("Done for real")).toBeVisible({ timeout: 20000 });
+    expect(sent()).toEqual([{ channel_id: "C1", text: "Fix the door" }]);
+    await w.getByRole("button", { name: "Save bot" }).click();
+    await expect(w.getByText("Poster is made")).toBeVisible();
+    expect((await saved(page, "Poster")).jobs[0].id).toBe("post");
+    expect(sent(), "saving it sends nothing more").toHaveLength(1);
+});
+
+test("SF18 Work that needs AI each time is said, and goes to Uses AI with the same words", async ({
+    app: { page },
+}) => {
+    F.core.need("no-ai-bot", "making a No AI bot (TEAM-018 AC38)");
+    await noAiDoor(page);
+    const w = create(page);
+    await w.getByRole("button", { name: /^Describe it/ }).click();
+    await w.getByLabel("Describe the bot").fill("Read it and decide");
+    await w.getByRole("button", { name: "Write the steps" }).click();
+    await w
+        .getByRole("button", { name: "Make it with AI" })
+        .click({ timeout: 30000 });
+    await expect(w.locator('[data-testid="lead-workspace"]')).toBeVisible();
+    await expect(
+        w.locator("textarea").filter({ hasText: "Read it and decide" })
+    ).toBeVisible();
+});
+
+test("SF19 A job's steps on the bot's page: edited without code, then as code", async ({
+    app: { page },
+}) => {
+    F.core.need("no-ai-bot", "a job's steps without code (TEAM-018 AC39)");
+    const helper = await withHelper(page);
+    await F.openWorkflow(page);
+    await page
+        .getByRole("button", { name: "Add a step at the end", exact: true })
+        .click();
+    await page.getByRole("menuitem", { name: "A bot does work" }).click();
+    await page
+        .locator('[data-testid="workflow-new-step"]')
+        .getByRole("button", { name: "Use Tickets here" })
+        .click();
+    await page.getByRole("button", { name: "Edit bot", exact: true }).click();
+    const w = page.locator('[data-testid="bot-page"]');
+    await w.getByRole("button", { name: /^Edit Move the ticket/ }).click();
+    await w.getByRole("button", { name: /^Step 1:/ }).click();
+    await w.getByLabel("Command", { exact: true }).fill("echo moved");
+    await w.getByLabel("If it fails").selectOption({ label: "Carry on" });
+    await w.getByRole("button", { name: "Add a step" }).click();
+    await w.getByRole("button", { name: "Add Run a command" }).click();
+    await w.getByLabel("Command", { exact: true }).fill("echo done");
+    await w.getByRole("button", { name: "Edit as code" }).click();
+    await expect(w.getByLabel("Its steps")).toHaveValue(/echo moved/);
+    await w.getByRole("button", { name: "Save", exact: true }).click();
+    await until(
+        async () => (await F.bot(page, helper.id)).jobs[0].steps.length === 2,
+        "the job is saved"
+    );
+    const { steps } = (await F.bot(page, helper.id)).jobs[0];
+    expect(steps[0]).toEqual({
+        name: "move",
+        run: "echo moved",
+        note: "Moves the ticket",
+        ifFails: "continue",
+    });
+    expect(steps[1].run).toBe("echo done");
+});
