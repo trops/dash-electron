@@ -11,9 +11,27 @@ const pressList = (text) =>
         .map((s) => s.trim())
         .filter(Boolean);
 
+/**
+ * The screens people can't open any more, by name, with the ticket that took
+ * each out: the `<screen> :: * :: <ticket>` lines of approved-removals.txt.
+ */
+const goneScreens = (text) =>
+    Object.fromEntries(
+        String(text || "")
+            .split("\n")
+            .map((l) => l.match(/^([^#].*?) :: \* :: (.+)$/))
+            .filter(Boolean)
+            .map((m) => [m[1].trim(), m[2].trim()])
+    );
+
 /** The screen by its name in e2e/inventory/screens.js, or a plain reason. */
-function findScreen(screens, name) {
+function findScreen(all, name, gone = {}) {
     const want = String(name || "").trim();
+    if (gone[want])
+        return {
+            problem: `Nobody can open "${want}" any more: it was taken out of Dash (${gone[want]}). Pick the screen people use for this now.`,
+        };
+    const screens = all.filter((s) => !gone[s.name]);
     const found = screens.find((s) => s.name === want);
     if (found) return { screen: found };
     const last = want.split("/").pop().toLowerCase();
@@ -37,4 +55,4 @@ function noteFor({ pressed, missing, opened, changed }) {
     return changed ? "The screen changes." : "Nothing happens.";
 }
 
-module.exports = { pressList, findScreen, noteFor };
+module.exports = { pressList, goneScreens, findScreen, noteFor };

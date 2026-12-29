@@ -3,7 +3,10 @@
  * opens (../inventory/screens.js), plus a few that need something on them
  * first.
  */
+const fs = require("fs");
+const path = require("path");
 const F = require("../flows/_flows");
+const { goneScreens } = require("./ask");
 const { SCREENS, dashSettings } = require("../inventory/screens");
 
 // Code Factory with the installed Jira package's Open tickets on it.
@@ -20,6 +23,12 @@ async function withJiraWidget(page) {
 }
 
 module.exports = {
+    GONE: goneScreens(
+        fs.readFileSync(
+            path.join(__dirname, "../inventory/approved-removals.txt"),
+            "utf8"
+        )
+    ),
     SCREENS: [
         ...SCREENS,
         {
