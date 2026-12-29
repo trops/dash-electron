@@ -374,3 +374,112 @@ test("SF12 A stop: Must be approved in Dash", async ({ app: { page } }) => {
         "saved on the stop"
     );
 });
+
+// TEAM-018 AC35-AC37: a helper bot (named jobs, no AI) and its steps.
+const withHelper = (page) =>
+    F.api(page, "bots.save", {
+        name: "Tickets",
+        workspaceId: FX.cf,
+        enabled: true,
+        icon: "ticket",
+        jobs: [
+            {
+                id: "move",
+                name: "Move the ticket to…",
+                says: "Moves the ticket to {status}",
+                params: [
+                    {
+                        key: "status",
+                        label: "Status",
+                        options: ["In Progress", "Done"],
+                    },
+                ],
+                steps: [
+                    { name: "move", run: "true", note: "Moves the ticket" },
+                ],
+            },
+        ],
+    });
+const jobSteps = async (page, id) =>
+    (await F.api(page, "bots.list")).filter(
+        (b) => b.doesJob && b.doesJob.bot === id
+    );
+
+test("SF13 A helper's job as a step: its job, status and On failure", async ({
+    app: { page },
+}) => {
+    F.core.need("helper-steps", "helper bots (TEAM-018 AC36)");
+    const helper = await withHelper(page);
+    await F.openWorkflow(page);
+    await page
+        .getByRole("button", { name: "Add a step at the end", exact: true })
+        .click();
+    await page.getByRole("menuitem", { name: "A bot does work" }).click();
+    await page
+        .locator('[data-testid="workflow-new-step"]')
+        .getByRole("button", { name: "Use Tickets here" })
+        .click();
+    await until(
+        async () => (await jobSteps(page, helper.id)).length === 1,
+        "a step of its own on the line"
+    );
+    await expect(step(page, "Tickets")).toContainText("No AI");
+    await step(page, "Tickets").click();
+    await page
+        .getByLabel("Status", { exact: true })
+        .selectOption({ label: "Done" });
+    await until(
+        async () =>
+            (await jobSteps(page, helper.id))[0].doesJob.with.status === "Done",
+        "the status is saved"
+    );
+    await expect(step(page, "Tickets")).toContainText(
+        "Moves the ticket to Done"
+    );
+    await page.getByLabel("If it fails").selectOption({ label: "Carry on" });
+    await until(
+        async () =>
+            (await jobSteps(page, helper.id))[0].doesJob.ifFails === "continue",
+        "Carry on is saved"
+    );
+});
+
+test("SF14 Edit bot on a helper's step opens What it does", async ({
+    app: { page },
+}) => {
+    F.core.need("helper-steps", "helper bots (TEAM-018 AC35)");
+    await withHelper(page);
+    await F.openWorkflow(page);
+    await page
+        .getByRole("button", { name: "Add a step at the end", exact: true })
+        .click();
+    await page.getByRole("menuitem", { name: "A bot does work" }).click();
+    await page
+        .locator('[data-testid="workflow-new-step"]')
+        .getByRole("button", { name: "Use Tickets here" })
+        .click();
+    await step(page, "Tickets").click();
+    await page.getByRole("button", { name: "Edit bot", exact: true }).click();
+    const w = page.locator('[data-testid="bot-page"]');
+    await expect(w.getByTestId("helper-job-move")).toContainText(
+        "Moves the ticket"
+    );
+    await expect(w.getByTestId("bot-page-status")).toContainText("No AI");
+});
+
+test("SF15 A step's sentence is written in its panel", async ({
+    app: { page },
+}) => {
+    F.core.need("helper-steps", "a sentence on each step (TEAM-018 AC37)");
+    await F.openWorkflow(page);
+    await step(page, "Triage").click();
+    const box = page.getByLabel("What this step does, in one sentence");
+    await box.fill("Reads the ticket first");
+    await box.blur();
+    await until(
+        async () =>
+            (await F.bot(page, FX.triage)).says === "Reads the ticket first",
+        "saved on the bot"
+    );
+    await expect(step(page, "Triage")).toContainText("Reads the ticket first");
+});

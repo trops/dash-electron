@@ -902,3 +902,6 @@ A step on the Workflow's line opens with its whole flow, and Dash's messages go 
 | SF10 | Where, what and when Dash tells you | Settings › Notifications › All notifications  | the ways, what and hours saved                                                                   |
 | SF11 | Approve by replying in a chat app   | Settings › Notifications › under a way        | whoever replies "ok" is saved as the one whose replies count                                     |
 | SF12 | Must be approved in Dash            | a stop › Must be approved in Dash             | saved on the stop (`dashOnly`)                                                                   |
+| SF13 | A helper's job as a step (no AI)    | + › A bot does work › Use Tickets here › Status, On failure| its own record (`doesJob`: job, status, `ifFails: "continue"`); the row says the job's sentence  |
+| SF14 | Edit bot on a helper's step         | the step › Edit bot                           | nothing; its window opens on What it does                                                        |
+| SF15 | A step's sentence                   | a step › the box at the top of its panel      | the bot's `says`; the row shows it                                                               |
