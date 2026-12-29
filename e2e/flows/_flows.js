@@ -367,6 +367,10 @@ const FEATURES = {
     // LJV-003 AC7, AC8).
     "jobs-sequence": () =>
         coreFile("dist/index.js").includes("function sequenceOf("),
+    // A bot at work turns a spinner and stays folded (John, 2026-12-29;
+    // live-job-view PRD LJV-003 AC10).
+    "job-working-folded": () =>
+        coreFile("dist/index.js").includes('"row-working"'),
     // Ask the lead on a job opens its panel about that job; it replaces
     // Message the team (John, 2026-12-27; lead-workspace PRD AC10d).
     "ask-about-job": () =>

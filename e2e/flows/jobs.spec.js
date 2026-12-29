@@ -656,7 +656,18 @@ test("JS16 Copy log in a step (fake CLI)", async ({
         30000
     );
     await jobsScreen(page);
-    // The running job is picked (newest); its working step is open.
+    // The running job is picked (newest). Its working step turns a spinner
+    // and stays folded until it's opened (John, 2026-12-29).
+    if (F.core.has("job-working-folded")) {
+        await expect(
+            detail(page).locator('[data-testid="row-working"]').first()
+        ).toBeVisible({ timeout: 20000 });
+        await expect(stepLog(page)).toHaveCount(0);
+        await detail(page)
+            .getByRole("button", { name: viewWork("Triage") })
+            .first()
+            .click();
+    }
     const step = stepLog(page).first();
     await expect(step.getByText(/was told/).first()).toBeVisible({
         timeout: 20000,
