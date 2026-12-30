@@ -27,24 +27,35 @@ const test = base.test.extend({
     // the mock registry). Override it in the spec with
     // `F.test.extend({ appEnv: async ({}, use) => use({ ... }) })`.
     appEnv: [{}, { option: true }],
-    app: async ({ appEnv }, use, testInfo) => {
-        const { electronApp, window, tempUserData } = await launchApp({
-            hermetic: true,
-            seedUserData: seedFixture,
-            env: {
-                DASH_DEV_URL: DEV_URL,
-                // Nothing listens here: an API-key run fails instead of
-                // reaching Anthropic.
-                ANTHROPIC_BASE_URL: "http://127.0.0.1:9",
-                ...appEnv,
-            },
-        });
-        await electronApp
-            .evaluate(({ BrowserWindow }, v) => {
-                const w = BrowserWindow.getAllWindows()[0];
-                if (w) w.setSize(v.width, v.height);
-            }, VIEW)
-            .catch(() => {});
+    // A bot run by itself (not part of a job), for the Jobs list.
+    ownRun: [false, { option: true }],
+    app: async ({ appEnv, ownRun }, use, testInfo) => {
+        // On a fresh seed fixture, or again on `userData` as it was left.
+        const open = async (userData = null) => {
+            const opened = await launchApp({
+                ...(userData
+                    ? { userData }
+                    : {
+                          hermetic: true,
+                          seedUserData: (ud) => seedFixture(ud, { ownRun }),
+                      }),
+                env: {
+                    DASH_DEV_URL: DEV_URL,
+                    // Nothing listens here: an API-key run fails instead of
+                    // reaching Anthropic.
+                    ANTHROPIC_BASE_URL: "http://127.0.0.1:9",
+                    ...appEnv,
+                },
+            });
+            await opened.electronApp
+                .evaluate(({ BrowserWindow }, v) => {
+                    const w = BrowserWindow.getAllWindows()[0];
+                    if (w) w.setSize(v.width, v.height);
+                }, VIEW)
+                .catch(() => {});
+            return opened;
+        };
+        const { electronApp, window, tempUserData } = await open();
         const page = window;
         // The fixture's fake CLI logs every run here.
         const fakeLog = path.join(tempUserData, "fake-claude.log");
@@ -53,6 +64,13 @@ const test = base.test.extend({
             page,
             ud: tempUserData,
             fakeLog,
+            // Close Dash and open it again: `app.page` is the new window.
+            restart: async () => {
+                await closeApp(app.electronApp, { keepUserData: true });
+                const again = await open(tempUserData);
+                app.electronApp = again.electronApp;
+                app.page = again.window;
+            },
             runs: () =>
                 fs.existsSync(fakeLog)
                     ? fs
@@ -73,7 +91,7 @@ const test = base.test.extend({
                         testInfo.title.split(" ")[0]
                     }.png`
                 );
-                await page.screenshot({ path: file }).catch(() => {});
+                await app.page.screenshot({ path: file }).catch(() => {});
                 if (fs.existsSync(file))
                     testInfo.attachments.push({
                         name: "screenshot",
@@ -81,7 +99,7 @@ const test = base.test.extend({
                         contentType: "image/png",
                     });
             }
-            await closeApp(electronApp, { tempUserData });
+            await closeApp(app.electronApp, { tempUserData });
         }
     },
 });
@@ -211,6 +229,13 @@ const coreFile = (() => {
 const FEATURES = {
     // dash-core DASH-360: the user's own model server, by its URL.
     "own-model": () => coreFile("dist/index.js").includes("Your own model"),
+    // A job waiting for your answer still waits after Dash is closed.
+    "waiting-jobs-survive": () =>
+        coreFile("dist/electron/index.js").includes('"held.json"'),
+    // Settings › Dashboards › ⋯ › Duplicate brings the dashboard's bots, with
+    // Duplicate without bots beside it.
+    "duplicate-with-bots": () =>
+        coreFile("dist/index.js").includes('"Duplicate without bots"'),
     // dash-core feat/swap-widget (layout-builder-hybrid US-013): a widget's
     // ⋮ menu and its panel have Swap for another widget.
     "swap-widget": () =>
@@ -287,6 +312,12 @@ const FEATURES = {
     // Step N of M with ‹ ›; the line ends with Workflow complete.
     "step-flow": () =>
         coreFile("dist/index.js").includes('"workflow-step-flow"'),
+    // dash-core app-navigation AC22a, bot-teams AC31a: answering a message.
+    "answer-by-reply": () => coreFile("dist/index.js").includes('"dash-only"'),
+    // dash-core bot-teams TEAM-018 AC35-AC37: a helper's job is a step.
+    "helper-steps": () => coreFile("dist/index.js").includes("helper-job-"),
+    // dash-core bot-teams TEAM-018 AC38-AC40: making a No AI bot.
+    "no-ai-bot": () => coreFile("dist/index.js").includes("no-ai-steps"),
     "new-step-panel": () =>
         coreFile("dist/index.js").includes('"workflow-new-step"'),
     // dash-core DASH-337 D8c (John 2026-12-16): Turn off lead on the lead's
@@ -328,6 +359,28 @@ const FEATURES = {
     // Run again from here at its foot). The lead's Running and History
     // open a job there.
     "jobs-screen": () => coreFile("dist/index.js").includes('"job-foot"'),
+    // The Jobs screen's bar has what the waiting step needs (Approve plan,
+    // an answer, Allow once…); the plan is in its own step (John,
+    // 2026-12-27; lead-workspace PRD AC10a, AC10b).
+    "jobs-bar": () =>
+        coreFile("dist/index.js").includes('"job-foot-needs-you"'),
+    // The Jobs screen is one list with the bots' own runs, and a job reads
+    // step by step with View its work (John, 2026-12-28; live-job-view PRD
+    // LJV-003 AC7, AC8).
+    "jobs-sequence": () =>
+        coreFile("dist/index.js").includes("function sequenceOf("),
+    // A bot at work turns a spinner and stays folded (John, 2026-12-29;
+    // live-job-view PRD LJV-003 AC10).
+    "job-working-folded": () =>
+        coreFile("dist/index.js").includes('"row-working"'),
+    // A stop for your OK says its name, what you approve and what each
+    // button does (John, 2026-12-29; lead-workspace PRD AC10f).
+    "approval-asks": () =>
+        coreFile("dist/index.js").includes('"approval-asks"'),
+    // Ask the lead on a job opens its panel about that job; it replaces
+    // Message the team (John, 2026-12-27; lead-workspace PRD AC10d).
+    "ask-about-job": () =>
+        coreFile("dist/index.js").includes('"lead-about-job"'),
     // dash-core DASH-347 (#1151): a bot can be on more than one team
     // (bot.teams, workspaceId its first), a member, not a copy; a team's
     // Run now runs it for that team.
@@ -349,6 +402,10 @@ const FEATURES = {
     // footer say when a bot is on two or more teams.
     "bot-window-teams": () =>
         coreFile("dist/index.js").includes('"bot-page-many-teams"'),
+    // John 2026-12-27: Pause / Turn on for this one bot is back in its
+    // window's title bar.
+    "bot-window-pause": () =>
+        coreFile("dist/index.js").includes('canPause ? "On" : null'),
     // dash-core DASH-338, C3 (John, 2026-12-17): no When it runs for any bot
     // but a lead (held for its team tasks); a bot runs as a workflow step,
     // a check's verdict, or when asked. No "Runs on its own …" wording.
@@ -363,6 +420,19 @@ const FEATURES = {
     "lead-dock": () => coreFile("dist/index.js").includes('"lead-dock"'),
     // John 2026-12-23 (lead-workspace.md Release 7c): every team's lead in
     // that sidebar, the shown dashboard's first, each with its avatar.
+    // A lead's job is built in: its window has no pages for doing work
+    // (dash-core #1193).
+    "lead-built-in": () =>
+        coreFile("dist/index.js").includes('"lead-what-it-does"'),
+    // Add an app's Official label and switch (John 2026-12-28).
+    "official-filter": () =>
+        coreFile("dist/index.js").includes("Who makes it and how it connects"),
+    // Edit layout: a row's controls sit in the cells' own grid, which scrolls
+    // (John 2026-12-28, layout-builder-hybrid US-012 AC4, AC5).
+    "row-controls-in-grid": () =>
+        coreFile("dist/index.js").includes(
+            "grid py-4 pr-4 gap-5 overflow-x-hidden overflow-y-auto"
+        ),
     "all-leads": () => coreFile("dist/index.js").includes('"lead-dock-lead"'),
     // dash-core DASH-330 (John 2026-12-18): the Inbox's board cards (W3
     // Same folder, Plan, Question) and the replies a lead offers.

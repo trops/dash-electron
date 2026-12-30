@@ -432,6 +432,20 @@ test("SM-M13 A bot's Model page: its models, and why one can't be picked", async
             builtinTools: "none",
             skills: ["ticket-sizing"],
         });
+        // Code Factory's bots are strict, which only Claude can be so far:
+        // neither model can be picked until this bot isn't.
+        const refused = async () =>
+            (
+                await F.api(page, "aiProviders.fits", F.APP_ID, {
+                    bot: await F.bot(page, made.id),
+                })
+            ).refused.map((x) => `${x.model}: ${x.reason}`);
+        expect(await refused()).toEqual([
+            "qwen3:32b: Can't use files or commands",
+            "gemma3:27b: Can't use tools",
+        ]);
+        await F.api(page, "bots.save", { id: made.id, strict: false });
+        expect(await refused()).toEqual(["gemma3:27b: Can't use tools"]);
         await F.reload(page);
         await F.openWorkflow(page);
         await page.evaluate(
@@ -455,6 +469,7 @@ test("SM-M13 A bot's Model page: its models, and why one can't be picked", async
         const list = page.getByRole("listbox").last();
         const no = list.getByRole("option", { name: /gemma3:27b/ });
         await expect(no).toContainText("Can't use tools");
+        await no.scrollIntoViewIfNeeded();
         await picture(page, "bot");
         await no.click();
         await pickModel(page, field, /qwen3:32b/);

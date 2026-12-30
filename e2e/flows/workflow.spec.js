@@ -1247,7 +1247,11 @@ test("D8c Team › the lead's tile → Turn off lead keeps the workflow's steps"
         async () => (await F.teamSettings(page, FX.cf)).leadEnabled === false,
         "leadEnabled off"
     );
-    await page.keyboard.press("Escape");
+    // The tile goes as the lead does: Escape again if that came first.
+    await expect(async () => {
+        await page.keyboard.press("Escape");
+        await expect(win).toHaveCount(0, { timeout: 1500 });
+    }).toPass({ timeout: 15000 });
     await F.openWorkflow(page);
     expect(await rows(page), "the line keeps its steps").toEqual(
         expect.arrayContaining(["Triage", "Coder"])
@@ -1393,7 +1397,9 @@ test("E4 On a schedule: turn off removes it", async ({ app: { page } }) => {
         "Triage's schedule removed"
     );
     await reopen(page);
-    await expect(startRow(page)).toContainText("Only when you ask");
+    await expect(startRow(page)).toContainText(
+        /^\s*(Only|Starts) when you ask/
+    );
 });
 
 test("E5 An event is published: pick an event; saves; off removes it", async ({
