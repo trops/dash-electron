@@ -209,6 +209,8 @@ const coreFile = (() => {
     };
 })();
 const FEATURES = {
+    // dash-core DASH-360: the user's own model server, by its URL.
+    "own-model": () => coreFile("dist/index.js").includes("Your own model"),
     // dash-core feat/swap-widget (layout-builder-hybrid US-013): a widget's
     // ⋮ menu and its panel have Swap for another widget.
     "swap-widget": () =>

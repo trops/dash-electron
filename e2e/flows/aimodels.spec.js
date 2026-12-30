@@ -12,6 +12,7 @@ const {
     plainKeychainIfMissing,
     seedProviders,
 } = require("../helpers/seed-fixture");
+const { startOwnModelServer } = require("../helpers/own-model-server");
 const { test, expect, until } = F;
 
 const nav = (page) => page.locator('nav[aria-label="Settings sections"]');
@@ -333,4 +334,190 @@ test("SM-M6 Check now", async () => {
         true,
         "Check now asks Anthropic for the model list (network); no stub yet"
     );
+});
+
+// ---- the user's own model server (dash-core DASH-360), on a stand-in Ollama
+// What the owner looks at: kept with the run's report.
+const picture = (page, name) =>
+    page.screenshot({ path: `${__dirname}/report/own-model-${name}.png` });
+const servers = async (page) =>
+    (await F.api(page, "aiProviders.list", F.APP_ID)).providers.filter(
+        (p) => p.type === "own-model"
+    );
+const ownDialog = (page, name) => page.getByRole("dialog", { name });
+async function connectHomelab(page, url) {
+    F.core.need("own-model", "your own model by URL (DASH-360)");
+    await open(page, "AI models");
+    await page.getByRole("button", { name: "Add provider" }).click();
+    const dlg = ownDialog(page, "Your own model");
+    await dlg.getByLabel("Its URL").fill(url);
+    await picture(page, "add");
+    await dlg.getByRole("button", { name: "Connect", exact: true }).click();
+    const found = ownDialog(page, "Homelab");
+    await expect(found.getByText("2 models found")).toBeVisible();
+    await expect(found.getByText("Connected · Ollama")).toBeVisible();
+    await picture(page, "connected");
+    await found.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(found).toHaveCount(0);
+    return (await servers(page))[0];
+}
+const jobModel = (page, job) =>
+    page.getByRole("button", { name: `${job} model` });
+
+test("SM-M11 Add your own model by its URL", async ({ app: { page } }) => {
+    const ollama = await startOwnModelServer();
+    try {
+        const saved = await connectHomelab(page, ollama.url);
+        expect(saved.name).toBe("Homelab");
+        expect(saved.config.models.map((m) => m.value)).toEqual([
+            "qwen3:32b",
+            "gemma3:27b",
+        ]);
+        // Its row, after a reload too.
+        await F.reload(page);
+        await open(page, "AI models");
+        const row = page.locator(`[data-testid="ai-server-${saved.id}"]`);
+        await expect(row).toContainText("2 models · free, on your machine");
+        await picture(page, "row");
+        // A wrong address says why and saves nothing.
+        await page.getByRole("button", { name: "Add provider" }).click();
+        const dlg = ownDialog(page, "Your own model");
+        await dlg.getByLabel("Its URL").fill("http://127.0.0.1:9");
+        await dlg.getByLabel("Name", { exact: true }).fill("Nowhere");
+        await dlg.getByRole("button", { name: "Connect", exact: true }).click();
+        await expect(dlg.getByRole("alert")).toContainText("can't reach");
+        expect(await servers(page)).toHaveLength(1);
+    } finally {
+        await ollama.close();
+    }
+});
+
+test("SM-M12 Leads run on it, and never on Claude when it's off", async ({
+    app,
+}) => {
+    const { page } = app;
+    const ollama = await startOwnModelServer({ says: "Said by the homelab" });
+    try {
+        const { id } = await connectHomelab(page, ollama.url);
+        await pickModel(page, jobModel(page, "Dashboard leads"), /qwen3:32b/);
+        await save(page).click();
+        await until(async () => {
+            const d = ((await settings(page)).defaults || {}).leads || {};
+            return d.provider === id && d.model === "qwen3:32b";
+        }, "the leads' model and server saved");
+        const lead = (await F.api(page, "bots.listLeads"))[0].botId;
+        const run = await F.api(page, "bots.askLead", lead, "Hello?");
+        expect(JSON.stringify(run)).toContain("Said by the homelab");
+        expect(ollama.chats()).toBeGreaterThan(0);
+        await ollama.close();
+        const off = await F.api(page, "bots.askLead", lead, "And now?");
+        expect(JSON.stringify(off)).toMatch(/Homelab: Dash can't reach/);
+        // Claude's stand-in never ran.
+        expect(app.runs()).toHaveLength(0);
+    } finally {
+        await ollama.close();
+    }
+});
+
+test("SM-M13 A bot's Model page: its models, and why one can't be picked", async ({
+    app: { page },
+}) => {
+    const ollama = await startOwnModelServer();
+    try {
+        const { id } = await connectHomelab(page, ollama.url);
+        const made = await F.api(page, "bots.save", {
+            name: "Home Helper",
+            instructions: "Answers.",
+            workspaceId: F.FX.cf,
+            builtinTools: "none",
+            skills: ["ticket-sizing"],
+        });
+        await F.reload(page);
+        await F.openWorkflow(page);
+        await page.evaluate(
+            (botId) =>
+                window.dispatchEvent(
+                    new CustomEvent("dash:open-bot", {
+                        detail: { botId, tab: "settings" },
+                    })
+                ),
+            made.id
+        );
+        await page
+            .getByRole("button", { name: "Model", exact: true })
+            .first()
+            .click();
+        const field = page
+            .getByRole("button", { name: "Model", exact: true })
+            .last();
+        // Greyed, and picking it changes nothing.
+        await field.click();
+        const list = page.getByRole("listbox").last();
+        const no = list.getByRole("option", { name: /gemma3:27b/ });
+        await expect(no).toContainText("Can't use tools");
+        await picture(page, "bot");
+        await no.click();
+        await pickModel(page, field, /qwen3:32b/);
+        await expect(field).toContainText("Homelab · qwen3:32b");
+        await page
+            .getByRole("button", { name: "Save", exact: true })
+            .last()
+            .click();
+        await until(async () => {
+            const b = await F.bot(page, made.id);
+            return b.provider === id && b.model === "qwen3:32b";
+        }, "the bot's server and model saved");
+    } finally {
+        await ollama.close();
+    }
+});
+
+test("SM-M14 Change it, and remove it once nothing uses it", async ({
+    app: { page },
+}) => {
+    const ollama = await startOwnModelServer();
+    try {
+        const { id } = await connectHomelab(page, ollama.url);
+        const edit = async (name) => {
+            await page
+                .locator(`[data-testid="ai-server-${id}"]`)
+                .getByRole("button", { name: /Edit/ })
+                .click();
+            await expect(ownDialog(page, name)).toBeVisible();
+            return ownDialog(page, name);
+        };
+        let dlg = await edit("Homelab");
+        await dlg.getByLabel("Name", { exact: true }).fill("Garage");
+        await dlg.getByRole("button", { name: "Save", exact: true }).click();
+        await until(
+            async () => (await servers(page))[0].name === "Garage",
+            "its new name saved"
+        );
+        await pickModel(page, jobModel(page, "Bots"), /qwen3:32b/);
+        await save(page).click();
+        await until(
+            async () => (await settings(page)).defaults.bots.provider === id,
+            "bots run on it"
+        );
+        dlg = await edit("Garage");
+        await dlg.getByRole("button", { name: "Remove", exact: true }).click();
+        await expect(dlg.getByRole("alert")).toContainText("is in use by");
+        await dlg.getByRole("button", { name: "Cancel" }).click();
+        expect(await servers(page)).toHaveLength(1);
+        // Back to Claude, then it goes.
+        await pickModel(page, jobModel(page, "Bots"), /Latest Haiku/);
+        await save(page).click();
+        await until(
+            async () => !(await settings(page)).defaults.bots.provider,
+            "bots back on Claude"
+        );
+        dlg = await edit("Garage");
+        await dlg.getByRole("button", { name: "Remove", exact: true }).click();
+        await until(
+            async () => (await servers(page)).length === 0,
+            "it's removed"
+        );
+    } finally {
+        await ollama.close();
+    }
 });

@@ -1121,6 +1121,13 @@ function createWindow() {
                 ? { scriptPath: connectorServer }
                 : {}),
         });
+        // The AI providers the user adds, such as their own model server
+        // (dash-core DASH-356, DASH-360).
+        dashCore.setupAiProviderIpc?.({
+            ipcMain,
+            app,
+            safeStorage: require("electron").safeStorage,
+        });
 
         // --- Dialog ---
         logger.loggedHandle(CHOOSE_FILE, async (e, message) => {
