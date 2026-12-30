@@ -1424,3 +1424,8 @@ WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "What Coder does" a
 WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "What Reviewer does" at 617,587 :: dash-core c6e8337f
 WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "Workflow complete Shows in Open tickets" at 33,677 :: dash-core c6e8337f
 WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "Workflow complete" at 83,685 :: dash-core c6e8337f
+# dash-core #1199 (drawing 30, John 2026-12-28; recorded 2026-12-30, "Yes,
+# record it"): + (Add a picture) is left in the lead's message box, so what you
+# type starts further right.
+LeadOpen :: - EXTRA in app (not in the story): "Message the lead" at 1017,834 :: dash-core #1199
+NewDashboardLeadRunning :: - MOVED: "Message Inbox summary lead" story 1009,851 300×36 → app 1017,834 259×40 :: dash-core #1199
