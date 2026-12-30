@@ -1148,3 +1148,125 @@ JobsCheckFailed :: - EXTRA in app (not in the story): "Show output" at 594,518 :
 JobsCheckFailed :: - EXTRA in app (not in the story): "View its work" at 846,582 :: dash-core #1196
 JobsCheckFailed :: - EXTRA in app (not in the story): "Show output" at 594,674 :: dash-core #1196
 JobsCheckFailed :: - EXTRA in app (not in the story): "Hide its work" at 846,738 :: dash-core #1196
+
+# dash-core #1207 (helper bots' drawings, John 2026-12-28; recorded 2026-12-30,
+# "Yes, record them"): the start says what starts it in words, with a second
+# line, so the steps under it sit lower.
+SetupReady :: - MISSING in app: "Weekdays at 09:00 · or when you ask" (story at 33,85 630×44) :: dash-core #1207
+SetupReady :: - MOVED: "Add a step before step 1" story 40,142 28×28 → app 39,550 28×28 :: dash-core #1207
+SetupReady :: - MOVED: "1 Triage" story 33,183 575×44 → app 33,297 535×44 :: dash-core #1207
+SetupReady :: - MOVED: "Triage" story 118,195 43×20 → app 117,309 43×20 :: dash-core #1207
+SetupReady :: - MOVED: "Add a step before step 2" story 40,240 28×28 → app 39,256 28×28 :: dash-core #1207
+SetupReady :: - MOVED: "2 Planner" story 33,281 549×44 → app 33,395 510×44 :: dash-core #1207
+SetupReady :: - MOVED: "Planner" story 120,293 53×20 → app 117,407 52×20 :: dash-core #1207
+SetupReady :: - MOVED: "Add a step before step 3" story 40,338 28×28 → app 39,354 28×28 :: dash-core #1207
+SetupReady :: - MOVED: "3 Coder" story 33,379 575×44 → app 33,493 535×44 :: dash-core #1207
+SetupReady :: - MOVED: "Coder" story 120,391 42×20 → app 117,505 41×20 :: dash-core #1207
+SetupReady :: - MOVED: "Add a step before step 4" story 40,436 28×28 → app 39,452 28×28 :: dash-core #1207
+SetupReady :: - MOVED: "4 Reviewer" story 33,477 494×44 → app 33,591 455×44 :: dash-core #1207
+SetupReady :: - MOVED: "Reviewer" story 120,489 63×20 → app 117,603 62×20 :: dash-core #1207
+SetupReady :: - MOVED: "Add a step at the end" story 40,534 28×28 → app 39,648 28×28 :: dash-core #1207
+SetupReady :: - EXTRA in app (not in the story): "Starts weekdays at 09:00, or when you ask Click to change what starts it." at 33,191 :: dash-core #1207
+SetupReady :: - EXTRA in app (not in the story): "Starts weekdays at 09:00, or when you ask" at 83,199 :: dash-core #1207
+SetupReady :: - EXTRA in app (not in the story): "What Triage does" at 627,305 :: dash-core #1207
+SetupReady :: - EXTRA in app (not in the story): "What Planner does" at 627,403 :: dash-core #1207
+SetupReady :: - EXTRA in app (not in the story): "What Coder does" at 627,501 :: dash-core #1207
+SetupReady :: - EXTRA in app (not in the story): "What Reviewer does" at 627,599 :: dash-core #1207
+SetupReady :: - EXTRA in app (not in the story): "Workflow complete Shows in Open tickets" at 33,689 :: dash-core #1207
+SetupReady :: - EXTRA in app (not in the story): "Workflow complete" at 83,697 :: dash-core #1207
+SetupJustDownloaded :: - MISSING in app: "Weekdays at 09:00 · or when you ask" (story at 33,171 630×44) :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Add a step before step 1" story 40,228 28×28 → app 39,636 28×28 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "1 Triage" story 33,269 575×44 → app 33,383 535×44 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Triage" story 118,281 43×20 → app 117,395 43×20 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Add a step before step 2" story 40,326 28×28 → app 39,342 28×28 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "2 Planner" story 33,367 549×44 → app 33,481 510×44 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Planner" story 120,379 53×20 → app 117,493 52×20 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Add a step before step 3" story 40,424 28×28 → app 39,440 28×28 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "3 Coder" story 33,465 575×44 → app 33,579 535×44 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Coder" story 120,477 42×20 → app 117,591 41×20 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Add a step before step 4" story 40,522 28×28 → app 39,538 28×28 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "4 Reviewer" story 33,563 494×44 → app 33,677 455×44 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Reviewer" story 120,575 63×20 → app 117,689 62×20 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Add a step at the end" story 40,620 28×28 → app 39,734 28×28 :: dash-core #1207
+SetupJustDownloaded :: - EXTRA in app (not in the story): "Starts weekdays at 09:00, or when you ask Click to change what starts it." at 33,277 :: dash-core #1207
+SetupJustDownloaded :: - EXTRA in app (not in the story): "Starts weekdays at 09:00, or when you ask" at 83,285 :: dash-core #1207
+SetupJustDownloaded :: - EXTRA in app (not in the story): "What Triage does" at 627,391 :: dash-core #1207
+SetupJustDownloaded :: - EXTRA in app (not in the story): "What Planner does" at 627,489 :: dash-core #1207
+SetupJustDownloaded :: - EXTRA in app (not in the story): "What Coder does" at 627,587 :: dash-core #1207
+SetupJustDownloaded :: - EXTRA in app (not in the story): "What Reviewer does" at 627,685 :: dash-core #1207
+SetupJustDownloaded :: - EXTRA in app (not in the story): "Workflow complete Shows in Open tickets" at 33,775 :: dash-core #1207
+SetupJustDownloaded :: - EXTRA in app (not in the story): "Workflow complete" at 83,783 :: dash-core #1207
+WorkflowCantTakeWork :: - MISSING in app: "Weekdays at 09:00 · or when you ask" (story at 33,171 630×44) :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Add a step before step 1" story 40,228 28×28 → app 39,636 28×28 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "1 Triage" story 33,269 575×44 → app 33,383 535×44 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Triage" story 118,281 43×20 → app 117,395 43×20 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Add a step before step 2" story 40,326 28×28 → app 39,342 28×28 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "2 Planner" story 33,367 549×44 → app 33,481 510×44 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Planner" story 120,379 53×20 → app 117,493 52×20 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Add a step before step 3" story 40,424 28×28 → app 39,440 28×28 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "3 Coder" story 33,465 575×44 → app 33,579 535×44 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Coder" story 120,477 42×20 → app 117,591 41×20 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Add a step before step 4" story 40,522 28×28 → app 39,538 28×28 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "4 Reviewer" story 33,563 494×44 → app 33,677 455×44 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Reviewer" story 120,575 63×20 → app 117,689 62×20 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Add a step at the end" story 40,620 28×28 → app 39,734 28×28 :: dash-core #1207
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "Starts weekdays at 09:00, or when you ask Click to change what starts it." at 33,277 :: dash-core #1207
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "Starts weekdays at 09:00, or when you ask" at 83,285 :: dash-core #1207
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "What Triage does" at 627,391 :: dash-core #1207
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "What Planner does" at 627,489 :: dash-core #1207
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "What Coder does" at 627,587 :: dash-core #1207
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "What Reviewer does" at 627,685 :: dash-core #1207
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "Workflow complete Shows in Open tickets" at 33,775 :: dash-core #1207
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "Workflow complete" at 83,783 :: dash-core #1207
+EmptyWorkflow :: - MISSING in app: "Only when you ask. Click to add a schedule." (story at 33,85 630×44) :: dash-core #1207
+EmptyWorkflow :: - MOVED: "Add the first step" story 40,142 28×28 → app 39,256 28×28 :: dash-core #1207
+EmptyWorkflow :: - EXTRA in app (not in the story): "Starts when you ask Click to change what starts it." at 33,191 :: dash-core #1207
+EmptyWorkflow :: - EXTRA in app (not in the story): "Starts when you ask" at 83,199 :: dash-core #1207
+EmptyWorkflow :: - EXTRA in app (not in the story): "Workflow complete No actions" at 33,297 :: dash-core #1207
+EmptyWorkflow :: - EXTRA in app (not in the story): "Workflow complete" at 83,305 :: dash-core #1207
+NewBotStep :: - MISSING in app: "Only when you ask. Click to add a schedule." (story at 33,85 630×44) :: dash-core #1207
+NewBotStep :: - MOVED: "Add a step before step 1" story 40,142 28×28 → app 39,256 28×28 :: dash-core #1207
+NewBotStep :: - MOVED: "1 New step" story 33,183 630×44 → app 33,297 630×44 :: dash-core #1207
+NewBotStep :: - MOVED: "New step" story 118,195 65×20 → app 117,309 64×20 :: dash-core #1207
+NewBotStep :: - MOVED: "Add the first step" story 40,240 28×28 → app 39,354 28×28 :: dash-core #1207
+NewBotStep :: - EXTRA in app (not in the story): "Starts when you ask Click to change what starts it." at 33,191 :: dash-core #1207
+NewBotStep :: - EXTRA in app (not in the story): "Starts when you ask" at 83,199 :: dash-core #1207
+NewBotStep :: - EXTRA in app (not in the story): "Workflow complete No actions" at 33,395 :: dash-core #1207
+NewBotStep :: - EXTRA in app (not in the story): "Workflow complete" at 83,403 :: dash-core #1207
+SimpleTaskDone :: - MISSING in app: "Weekdays at 08:00 · or when you ask" (story at 33,85 630×44) :: dash-core #1207
+SimpleTaskDone :: - MOVED: "Add a step before step 1" story 40,142 28×28 → app 39,256 28×28 :: dash-core #1207
+SimpleTaskDone :: - MOVED: "1 Mail summarizer" story 33,183 630×44 → app 33,297 590×44 :: dash-core #1207
+SimpleTaskDone :: - MOVED: "Mail summarizer" story 118,195 116×20 → app 117,309 112×20 :: dash-core #1207
+SimpleTaskDone :: - MOVED: "Add a step at the end" story 40,240 28×28 → app 39,354 28×28 :: dash-core #1207
+SimpleTaskDone :: - EXTRA in app (not in the story): "Starts weekdays at 08:00, or when you ask Click to change what starts it." at 33,191 :: dash-core #1207
+SimpleTaskDone :: - EXTRA in app (not in the story): "Starts weekdays at 08:00, or when you ask" at 83,199 :: dash-core #1207
+SimpleTaskDone :: - EXTRA in app (not in the story): "What Mail summarizer does" at 627,305 :: dash-core #1207
+SimpleTaskDone :: - EXTRA in app (not in the story): "Workflow complete Shows in Unread email summary" at 33,395 :: dash-core #1207
+SimpleTaskDone :: - EXTRA in app (not in the story): "Workflow complete" at 83,403 :: dash-core #1207
+
+# dash-core #1211 (John 2026-12-29; recorded 2026-12-30, "Yes, record them"):
+# a stop for your OK says what you approve, its buttons sit lower, and a step
+# stays folded behind View its work.
+LeadOpen :: - MOVED: "Approve plan" story 1022,351 96×28 → app 976,427 96×28 :: dash-core #1211
+LeadOpen :: - MOVED: "Send back…" story 1126,351 91×28 → app 1080,427 90×28 :: dash-core #1211
+LeadOpen :: - MOVED: "Open job" story 1225,351 70×28 → app 1178,427 70×28 :: dash-core #1211
+LeadOpen :: - MOVED: "Edit Planner's checks ›" story 1022,387 150×28 → app 976,463 151×28 :: dash-core #1211
+LeadOpen :: - MOVED: "Stop job" story 1296,387 66×28 → app 1256,463 67×28 :: dash-core #1211
+LeadOpen :: - MOVED: "Queue after #12" story 1009,542 111×28 → app 963,651 109×28 :: dash-core #1211
+LeadOpen :: - MOVED: "Tonight" story 1128,542 62×28 → app 1080,651 61×28 :: dash-core #1211
+LeadOpen :: - EXTRA in app (not in the story): "You approve the plan" at 976,155 :: dash-core #1211
+FolderClashOption :: - MOVED: "Approve plan" story 1022,410 96×28 → app 968,518 96×28 :: dash-core #1211
+FolderClashOption :: - MOVED: "Send back…" story 1126,410 91×28 → app 1072,518 90×28 :: dash-core #1211
+FolderClashOption :: - MOVED: "Open job" story 1225,410 70×28 → app 1170,518 70×28 :: dash-core #1211
+FolderClashOption :: - MOVED: "Edit Planner's checks ›" story 1022,446 150×28 → app 968,554 151×28 :: dash-core #1211
+FolderClashOption :: - MOVED: "Stop job" story 1296,446 66×28 → app 1274,554 67×28 :: dash-core #1211
+FolderClashOption :: - MOVED: "Answer here" story 1026,569 93×28 → app 972,677 91×28 :: dash-core #1211
+FolderClashOption :: - EXTRA in app (not in the story): "You approve the plan" at 968,267 :: dash-core #1211
+Jobs :: - MISSING in app: "see what it was told" (story at 1028,348 144×16) :: dash-core #1211
+Jobs :: - MISSING in app: "What this bot was given" (story at 567,373 134×16) :: dash-core #1211
+Jobs :: - MISSING in app: "The plan is ready: format the absolute value, then put the sign back; add tests " (story at 567,540 764×46) :: dash-core #1211
+Jobs :: - MOVED: "success Plan has steps and tests passed" story 567,621 764×16 → app 594,498 751×20 :: dash-core #1211
+Jobs :: - MISSING in app: "Show its full output" (story at 591,644 109×16) :: dash-core #1211
+Jobs :: - EXTRA in app (not in the story): "View its work" at 844,430 :: dash-core #1211
+Jobs :: - EXTRA in app (not in the story): "Show output" at 594,522 :: dash-core #1211
+Jobs :: - EXTRA in app (not in the story): "You approve the plan" at 558,582 :: dash-core #1211

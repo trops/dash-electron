@@ -498,3 +498,11 @@ dashsettings/* :: button · Skip for now :: dash-core fix/connections-default-wo
 # screen"): "<bot>'s log" is now "View its work" / "Hide its work". Same log.
 jobs* :: button · Planner's log :: dash-core feat/jobs-one-list
 jobs* :: button · Triage's log :: dash-core feat/jobs-one-list
+
+# The start of the workflow says what starts it in words (helper bots'
+# drawings, John 2026-12-28; recorded 2026-12-30, "Yes, record them"): the same
+# tile, now "Starts weekdays at 09:00, or when you ask".
+workflow* :: button · Weekdays at N:N · or when you ask :: dash-core #1207
+botsettings/* :: button · Weekdays at N:N · or when you ask :: dash-core #1207
+create/blank-bot :: button · Weekdays at N:N · or when you ask :: dash-core #1207
+workflow/empty :: button · Only when you ask. Click to add a schedule. :: dash-core #1207
