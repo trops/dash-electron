@@ -185,6 +185,44 @@ test("SM-BT8 A lead's window has no Duplicate or Delete bot (28)", async ({
     ).toHaveCount(0);
 });
 
+test("SM-BT8b A lead's job is built in: said, not edited; its name still saves", async ({
+    app: { page },
+}) => {
+    F.core.need("lead-built-in", "a lead's built-in job (dash-core #1193)");
+    await open(page);
+    await pick(page, "Code Factory lead");
+    await summary(page)
+        .getByRole("button", { name: "Edit bot Code Factory lead" })
+        .click();
+    const win = page.locator('[data-testid="bot-page"]').first();
+    await expect(win.getByTestId("lead-what-it-does")).toBeVisible();
+    await expect(win.getByTestId("bot-instructions")).toHaveCount(0);
+    for (const gone of [
+        "Tools and permissions",
+        "Commands",
+        "Results it reports",
+        "Setup and teardown",
+        "Its own settings",
+    ])
+        await expect(
+            win.getByRole("button", { name: gone, exact: true }),
+            gone
+        ).toHaveCount(0);
+    await win.getByRole("button", { name: "Skills", exact: true }).click();
+    await expect(win.getByTestId("skill-explain-a-job")).toBeVisible();
+    await expect(win.getByRole("checkbox")).toHaveCount(0);
+    await win.getByRole("button", { name: "SOUL.md", exact: true }).click();
+    await win.getByRole("textbox", { name: "Name" }).fill("Factory Butler");
+    await win.getByRole("button", { name: "Save", exact: true }).click();
+    await expect
+        .poll(async () =>
+            (
+                await F.api(page, "bots.list")
+            ).some((b) => b.role === "lead" && b.name === "Factory Butler")
+        )
+        .toBe(true);
+});
+
 test("SM-BT9 New bot opens the Create window on Making a bot", async ({
     app: { page },
 }) => {

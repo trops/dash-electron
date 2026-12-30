@@ -484,3 +484,17 @@ settings/Notifications :: button · All notifications Master switch · Do Not Di
 # folder" is now "Uncategorized".
 * :: button · New dashboard :: dash-core feat/sidebar-folders
 settings/Dashboards :: select · Not in a folder :: dash-core feat/sidebar-folders
+
+# A paused bot's setup dot is grey, not green (John, 2026-12-27, "Yes, build
+# it"): same tiles, their dot reads "neutral" instead of "success".
+dashsettings/Team* :: button · Te success Tester Not in the workflow · Paused :: dash-core #1191
+dashsettings/Team* :: button · Tr success Triage Step N · Paused :: dash-core #1191
+
+# Dashboard settings' footer (John, 2026-12-28, "Yes, remove both"): Skip for
+# now is gone. The window's ✕ closes it; the dashboard's banner has its own ✕.
+dashsettings/* :: button · Skip for now :: dash-core fix/connections-default-wording
+
+# The Jobs screen as drawn (drawing 27; John, 2026-12-28, "Yes, build the Jobs
+# screen"): "<bot>'s log" is now "View its work" / "Hide its work". Same log.
+jobs* :: button · Planner's log :: dash-core feat/jobs-one-list
+jobs* :: button · Triage's log :: dash-core feat/jobs-one-list

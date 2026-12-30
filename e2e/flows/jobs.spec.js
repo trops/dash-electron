@@ -140,6 +140,11 @@ const jobRow = (page, n) => jobRows(page).filter({ hasText: `#${n} ` });
 const detail = (page) => page.locator('[data-testid="job-detail"]');
 // ListRow puts aria-current on its button inside the row.
 const current = (rows) => rows.locator('[aria-current="true"]');
+// A step's button: "View its work" (John, 2026-12-28), before it "<bot>'s log".
+const viewWork = (bot) =>
+    F.core.has("jobs-sequence") ? `View its work: ${bot}` : `${bot}'s log`;
+const hideWork = (bot) =>
+    F.core.has("jobs-sequence") ? `Hide its work: ${bot}` : `${bot}'s log`;
 async function jobsScreen(page) {
     F.core.need("jobs-screen", NEED);
     // The sidebar row says what needs you on it ("Code Factory 1").
@@ -325,19 +330,83 @@ test("JS10 Approve on a job waiting on you (fake CLI)", async ({
     await jobsScreen(page);
     // The job waiting on you is listed first and picked on open.
     await expect(current(jobRows(page).first())).toHaveCount(1);
-    await expect(
-        detail(page).locator('[data-testid="job-needs-you-section"]')
-    ).toBeVisible();
-    await detail(page)
-        .getByRole("button", { name: /^Approve/ })
-        .first()
-        .click();
+    if (F.core.has("jobs-bar")) {
+        // The plan is in Planner's step; its buttons are in the bar, once,
+        // and stay there with the step closed.
+        const said = detail(page).locator('[data-testid="job-step-said"]');
+        if (F.core.has("approval-asks")) {
+            // Folded: the bar says what's asked and what each button does.
+            await expect(said).toHaveCount(0);
+            const asks = detail(page).locator('[data-testid="approval-asks"]');
+            await expect(asks).toContainText("What you're approving");
+            await expect(asks).toContainText("If you approve");
+            await expect(asks).toContainText("Coder goes next");
+            await expect(asks).toContainText("If you send it back");
+            await detail(page)
+                .getByRole("button", { name: "View its work: Planner" })
+                .click();
+        }
+        await expect(said.first()).toBeVisible();
+        await expect(
+            detail(page).getByRole("button", { name: /^Approve/ })
+        ).toHaveCount(1);
+        await detail(page)
+            .getByRole("button", { name: hideWork("Planner") })
+            .click();
+        await expect(said).toHaveCount(0);
+        await detail(page)
+            .locator('[data-testid="job-foot"]')
+            .getByRole("button", { name: /^Approve/ })
+            .click();
+    } else {
+        await expect(
+            detail(page).locator('[data-testid="job-needs-you-section"]')
+        ).toBeVisible();
+        await detail(page)
+            .getByRole("button", { name: /^Approve/ })
+            .first()
+            .click();
+    }
     await until(
         async () =>
             !((await F.api(page, "bots.listJobs", FX.cf)) || []).some(
                 (j) => j.status === "needs-you"
             ),
         "the job goes on",
+        30000
+    );
+});
+
+test("JS10b Send back… on a job waiting on you, from the bar (fake CLI)", async ({
+    app: { page },
+}) => {
+    F.core.need("jobs-bar", "the Jobs screen's bar has Send back…");
+    F.core.need("dry-run", "bots.dryRun holds a job at Planner's stop");
+    await jobWaitingOnYou(page);
+    const waiting = async () =>
+        ((await F.api(page, "bots.listJobs", FX.cf)) || []).find(
+            (j) => j.status === "needs-you"
+        );
+    const goalId = (await waiting()).steps.find(
+        (s) => s.status === "needs-you"
+    ).goalId;
+    await jobsScreen(page);
+    const foot = detail(page).locator('[data-testid="job-foot"]');
+    await foot.getByRole("button", { name: "Send back…" }).click();
+    await expect(
+        foot.getByRole("button", { name: "Send back", exact: true })
+    ).toBeDisabled();
+    await foot.getByLabel(/^Note for Planner/).fill("Add a test for 0");
+    await foot.getByRole("button", { name: "Send back", exact: true }).click();
+    await until(
+        async () => {
+            const g = await F.api(page, "goals.get", goalId);
+            return ((g && g.tasks[0].history) || []).some(
+                (h) =>
+                    h.status === "send-back" && h.summary === "Add a test for 0"
+            );
+        },
+        "the note is on Planner's work",
         30000
     );
 });
@@ -392,16 +461,66 @@ test("JS11 Stop job on a running job", async ({ app: { page, ud } }) => {
     );
 });
 
-test("JS12 Message the team (through its lead)", async ({ app: { page } }) => {
+test("JS12 Ask the lead about a job: its panel, the questions, the job told (fake CLI)", async ({
+    app: { page },
+}) => {
+    F.core.need("ask-about-job", "Ask the lead replaces Message the team");
     await jobsScreen(page);
     await pickJob(page, 10);
-    await detail(page)
-        .getByRole("textbox", { name: "Message the team" })
-        .fill("Why did the tests fail?");
-    await detail(page).getByRole("button", { name: "Send" }).click();
-    await expect(page.locator('[data-testid="job-note"]')).toContainText(
-        "Sent to"
+    await expect(
+        detail(page).getByRole("textbox", { name: "Message the team" })
+    ).toHaveCount(0);
+    const rows = await jobRows(page).count();
+    await detail(page).getByRole("button", { name: "Ask the lead" }).click();
+    const rail = page.locator('[data-testid="planner-rail"]');
+    const about = rail.locator('[data-testid="lead-about-job"]');
+    await expect(about).toContainText("About Job #10 · DASH-247");
+    // The job stays readable beside it (the list gives up its width), and
+    // the list's filters still fit.
+    const pane = await page
+        .locator('[data-testid="job-detail-pane"]')
+        .boundingBox();
+    expect(pane.width).toBeGreaterThan(340);
+    const list = page.locator('section[aria-label="Jobs list"]');
+    const listBox = await list.boundingBox();
+    const last = await list
+        .getByText("Failed", { exact: true })
+        .first()
+        .boundingBox();
+    expect(last.x + last.width).toBeLessThanOrEqual(listBox.x + listBox.width);
+    await rail
+        .locator('[data-testid="rail-suggestions"]')
+        .getByRole("button", { name: "Why did it fail?" })
+        .click();
+    // The chat shows only what was asked.
+    await expect(
+        rail.getByText("Why did it fail?", { exact: true }).first()
+    ).toBeVisible();
+    await expect(rail.getByText(/asks this from the Jobs screen/)).toHaveCount(
+        0
     );
+    // It's kept as the lead's conversation.
+    await until(
+        async () =>
+            // In the lead's newest conversation, or a new one: read whole.
+            (
+                await Promise.all(
+                    ((await F.api(page, "bots.listCreateRecent")) || []).map(
+                        (r) => F.api(page, "bots.getCreateRecent", r.id)
+                    )
+                )
+            ).some((c) =>
+                (((c && c.conversation) || {}).messages || []).some(
+                    (m) => m.who === "you" && m.text === "Why did it fail?"
+                )
+            ),
+        "the question is in the lead's conversation",
+        30000
+    );
+    // A question isn't work: no row of its own in the list.
+    await expect(jobRows(page)).toHaveCount(rows);
+    await about.getByRole("button", { name: /^Stop asking about/ }).click();
+    await expect(about).toHaveCount(0);
 });
 
 test("SM-L3 A job picked in the lead's History opens on the Jobs screen", async ({
@@ -441,8 +560,71 @@ test("JS14 A step opens to its log: told, activity, checks, handoff, files", asy
         "src/utils/format.js"
     );
     // Triage is done: its row opens it.
-    await detail(page).getByRole("button", { name: "Triage's log" }).click();
+    await detail(page)
+        .getByRole("button", { name: viewWork("Triage") })
+        .click();
     await expect(stepLog(page)).toHaveCount(2);
+});
+
+test.describe("a bot's own run", () => {
+    test.use({ ownRun: true });
+    test("JS17 It's in the one list by its time, step by step, with its work", async ({
+        app: { page },
+    }) => {
+        F.core.need("jobs-sequence", "one Jobs list (LJV-003 AC7)");
+        await jobsScreen(page);
+        await expect(page.getByText("Checked runs")).toHaveCount(0);
+        const list = page.locator('[role="list"][aria-label="Jobs"]');
+        const own = list.locator('[data-testid="goal-row"]');
+        await expect(own).toHaveCount(1);
+        await expect(own).toContainText("Planner: its run");
+        // Jobs #12 and #11 are newer, #10 older.
+        const rows = await list
+            .locator('[data-testid="goal-row"],[data-testid="job-row"]')
+            .allInnerTexts();
+        const at = (x) => rows.findIndex((r) => r.includes(x));
+        expect(at("#11 ")).toBeLessThan(at("Planner: its run"));
+        expect(at("Planner: its run")).toBeLessThan(at("#10 "));
+        await own.getByRole("button").first().click();
+        const run = page.locator('[data-testid="goal-detail"]');
+        await expect(run).toContainText("Planner finished, try 1 of 3");
+        await expect(run).toContainText("Your answer has no handoff.");
+        await expect(run).toContainText("Planner finished, try 2 of 3");
+        await expect(run).toContainText("Passed and handed on");
+        await run
+            .getByRole("button", { name: /View its work/ })
+            .first()
+            .click();
+        await expect(run).toContainText("A first plan, without its handoff.");
+        // Show: Done keeps it, Failed doesn't.
+        const show = page.locator('[role="radiogroup"][aria-label="Show"]');
+        await show.getByText("Failed", { exact: true }).click();
+        await expect(own).toHaveCount(0);
+        await show.getByText("Done", { exact: true }).click();
+        await expect(own).toHaveCount(1);
+    });
+});
+
+test("JS18 A job reads step by step; each try opens to its answer", async ({
+    app: { page },
+}) => {
+    F.core.need("jobs-sequence", "a job as a sequence (LJV-003 AC8)");
+    await jobsScreen(page);
+    await pickJob(page, 10);
+    const tries = detail(page).locator('[data-testid="job-try"]');
+    // Two earlier tries; the third is the row that opens the whole log.
+    await expect(tries).toHaveCount(2);
+    await expect(
+        detail(page).locator('[data-testid="job-step-line"]').last()
+    ).toContainText("Coder finished, try 3 of 3");
+    await expect(tries.first()).toContainText("Coder finished, try 1 of 3");
+    await expect(detail(page)).toContainText("Lint passes failed");
+    await detail(page)
+        .getByRole("button", { name: "View its work: Coder, try 1" })
+        .click();
+    await expect(
+        detail(page).locator('[data-testid="job-try-work"]').first()
+    ).toContainText("Changed src/utils/format.js.");
 });
 
 test("JS15 A failed check's output", async ({ app: { page } }) => {
@@ -486,7 +668,18 @@ test("JS16 Copy log in a step (fake CLI)", async ({
         30000
     );
     await jobsScreen(page);
-    // The running job is picked (newest); its working step is open.
+    // The running job is picked (newest). Its working step turns a spinner
+    // and stays folded until it's opened (John, 2026-12-29).
+    if (F.core.has("job-working-folded")) {
+        await expect(
+            detail(page).locator('[data-testid="row-working"]').first()
+        ).toBeVisible({ timeout: 20000 });
+        await expect(stepLog(page)).toHaveCount(0);
+        await detail(page)
+            .getByRole("button", { name: /^View its work: / })
+            .first()
+            .click();
+    }
     const step = stepLog(page).first();
     await expect(step.getByText(/was told/).first()).toBeVisible({
         timeout: 20000,

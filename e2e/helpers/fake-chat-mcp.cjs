@@ -1,7 +1,8 @@
 /**
  * A stand-in chat app for the flows: an MCP server on stdio with a
  * "send a message" tool. Each message is a JSON line in the file named by its
- * first argument; the channel "bad" is refused, as a real chat would.
+ * first argument; the channel "bad" is refused, as a real chat would. The
+ * replies in a message's thread are the JSON lines of "<that file>.replies".
  */
 const fs = require("fs");
 const FILE = process.argv[2];
@@ -22,8 +23,21 @@ const TOOLS = [
                     description: "The channel to post in, like C123",
                 },
                 text: { type: "string", description: "The message" },
+                thread_ts: { type: "string", description: "Post in it" },
             },
             required: ["channel_id", "text"],
+        },
+    },
+    {
+        name: "read_thread",
+        description: "Read a message's thread",
+        inputSchema: {
+            type: "object",
+            properties: {
+                channel_id: { type: "string" },
+                thread_ts: { type: "string" },
+            },
+            required: ["channel_id", "thread_ts"],
         },
     },
 ];
@@ -53,8 +67,25 @@ require("readline")
         if (m.method === "tools/call") {
             const a = m.params.arguments || {};
             if (a.channel_id === "bad") return text("channel_not_found", true);
+            const lines = (f) =>
+                fs.existsSync(f)
+                    ? fs.readFileSync(f, "utf8").split("\n").filter(Boolean)
+                    : [];
+            if (m.params.name === "read_thread") {
+                const messages = lines(`${FILE}.replies`)
+                    .map(JSON.parse)
+                    .filter((x) => x.thread_ts === a.thread_ts);
+                return text(JSON.stringify({ messages }), false);
+            }
             fs.appendFileSync(FILE, `${JSON.stringify(a)}\n`);
-            return text("ok", false);
+            // In words, as slack-mcp-server says it. Each message's id is its
+            // place in the file.
+            return text(
+                `Successfully posted message to channel ${a.channel_id} (ts=${
+                    lines(FILE).length
+                }.0)`,
+                false
+            );
         }
         return say({ id: m.id, error: { code: -32601, message: "Unknown" } });
     });
