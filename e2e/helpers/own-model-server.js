@@ -3,17 +3,22 @@
  * uses tools and one that doesn't. Runs no model: it always says `says`.
  *
  *   const ollama = await startOwnModelServer({ says: "Hello" });
- *   ollama.url, ollama.chats() (how many questions), await ollama.close()
+ *   ollama.url, ollama.chats() (how many questions), ollama.last() (what the
+ *   last one asked), await ollama.close()
  */
 const http = require("node:http");
 
 const MODELS = {
-    "qwen3:32b": { capabilities: ["completion", "tools"], length: 40960 },
+    "qwen3:32b": {
+        capabilities: ["completion", "tools", "thinking"],
+        length: 40960,
+    },
     "gemma3:27b": { capabilities: ["completion", "vision"], length: 131072 },
 };
 
 async function startOwnModelServer({ says = "Hello" } = {}) {
     let chats = 0;
+    let last = null;
     const answer = (url, body) => {
         if (url === "/api/tags")
             return { models: Object.keys(MODELS).map((name) => ({ name })) };
@@ -29,6 +34,7 @@ async function startOwnModelServer({ says = "Hello" } = {}) {
         }
         if (url === "/api/chat") {
             chats += 1;
+            last = body;
             return {
                 message: { role: "assistant", content: says },
                 done: true,
@@ -54,6 +60,7 @@ async function startOwnModelServer({ says = "Hello" } = {}) {
     return {
         url: `http://127.0.0.1:${server.address().port}`,
         chats: () => chats,
+        last: () => last,
         close: () => {
             server.closeAllConnections();
             return new Promise((ok) => server.close(() => ok()));
