@@ -78,6 +78,100 @@ test("R3 Send to the lead: the answer shows and the conversation is kept", async
     }, "the conversation (with my message) saved in Recent");
 });
 
+// A question only the lead answered is a conversation (DASH-370).
+const askLead = async (page, words, seen) => {
+    await rail(page)
+        .getByRole("textbox", { name: /^(Message |Ask a follow-up)/ })
+        .first()
+        .fill(words);
+    await rail(page)
+        .getByRole("button", { name: "Send", exact: true })
+        .first()
+        .click();
+    let record = null;
+    await until(
+        async () => {
+            const all = (await F.api(page, "bots.listJobs", FX.cf)) || [];
+            record = all.find((j) => !seen.has(j.id) && j.status === "done");
+            return !!record;
+        },
+        `the lead answered "${words}"`,
+        30000
+    );
+    return record;
+};
+
+test("R11 A question to the lead is a conversation, not a job", async ({
+    app: { page },
+}) => {
+    F.core.need("lead-questions", "questions stay out of the jobs (DASH-370)");
+    const QUESTION = "Is anything urgent today?";
+    await open(page, "Lead");
+    const seen = new Set(
+        ((await F.api(page, "bots.listJobs", FX.cf)) || []).map((j) => j.id)
+    );
+    const record = await askLead(page, QUESTION, seen);
+    // Its record is kept; asked for as work, it's not there.
+    expect(record.title).toBe(QUESTION);
+    const work = await F.api(page, "bots.listJobs", FX.cf, { work: true });
+    expect(work.length).toBeGreaterThan(0);
+    expect(work.some((j) => j.id === record.id)).toBe(false);
+    // The answer has no job card under it.
+    await expect(
+        rail(page)
+            .getByText("canned answer from the e2e fake Claude CLI")
+            .last()
+    ).toBeVisible();
+    await expect(page.locator('[data-testid="job-strip"]')).toHaveCount(0);
+    // History lists the chat, not a job.
+    await F.railTabs(page).filter({ hasText: "History" }).click();
+    await expect(F.railJob(page, "#10").first()).toBeVisible();
+    await expect(F.railJob(page, `#${record.number} `)).toHaveCount(0);
+    await expect(
+        page
+            .locator('[data-testid="planner-chat"]')
+            .filter({ hasText: QUESTION })
+            .first()
+    ).toBeVisible();
+    // Settings › Jobs lists the real ones only.
+    await page
+        .getByRole("button", { name: /^Settings/ })
+        .first()
+        .click();
+    await page
+        .locator('nav[aria-label="Settings sections"]')
+        .getByRole("button", { name: /^Jobs/ })
+        .click();
+    await expect(
+        page.getByRole("button", { name: /^DASH-246 · README links/ }).first()
+    ).toBeVisible();
+    await expect(
+        page.locator('[data-testid="job-row"]').filter({ hasText: QUESTION })
+    ).toHaveCount(0);
+});
+
+test("R12 Asked in a past chat, it's named for what you typed", async ({
+    app: { page },
+}) => {
+    F.core.need("lead-questions", "named for what was typed (DASH-370)");
+    await open(page, "Lead");
+    const seen = new Set(
+        ((await F.api(page, "bots.listJobs", FX.cf)) || []).map((j) => j.id)
+    );
+    const first = await askLead(page, "Is anything urgent today?", seen);
+    seen.add(first.id);
+    // Opened again, the lead is given the conversation so far.
+    await F.reload(page);
+    await F.openLead(page, "Lead");
+    await expect(
+        rail(page).getByText("Is anything urgent today?").first()
+    ).toBeVisible();
+    const next = await askLead(page, "And tomorrow?", seen);
+    expect(next.title).toBe("And tomorrow?");
+    const full = await F.api(page, "bots.getJob", next.id);
+    expect(full.request).toContain("Earlier in this conversation:");
+});
+
 test("R4 A starter prompt starts a conversation", async ({ app }) => {
     await open(app.page, "Lead");
     await app.page

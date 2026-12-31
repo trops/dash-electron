@@ -3242,6 +3242,12 @@ function createWindow() {
                     msg.conversationId.length <= 128
                         ? msg.conversationId
                         : null,
+                // What was typed, when the question carries more: its job is
+                // named for it (DASH-370).
+                shown:
+                    msg && typeof msg.shown === "string" && msg.shown
+                        ? msg.shown
+                        : null,
             })
         );
         // AI Assistant "To:" picker: team leads by dashboard (TEAM-013).
@@ -3261,6 +3267,8 @@ function createWindow() {
                         : null,
                 // Only jobs still going (the nav's count), and how many.
                 open: !!(msg && msg.open),
+                // Without questions to a lead (DASH-370).
+                work: !!(msg && msg.work),
                 limit:
                     msg && Number(msg.limit) > 0
                         ? Math.min(Number(msg.limit), 1000)
