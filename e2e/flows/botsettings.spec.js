@@ -351,6 +351,24 @@ test("BS9 Commands: never runs", async ({ app: { page } }) => {
 
 test("BS10 Model: how much it thinks", async ({ app: { page } }) => {
     await open(page, "Coder", "Model");
+    if (F.core.has("provider-profiles")) {
+        const pick = async (name, option) => {
+            await win(page).getByRole("button", { name, exact: true }).click();
+            await page
+                .getByRole("listbox")
+                .last()
+                .getByRole("option", { name: option })
+                .click();
+        };
+        await pick("How much it thinks", /^High/);
+        await pick("Answer length", /^Short/);
+        await save(page);
+        await until(async () => {
+            const b = await coder(page);
+            return b.thinking === "high" && b.answerLength === "short";
+        }, "its thinking and answer length");
+        return;
+    }
     const s = win(page).getByRole("combobox", { name: "How much it thinks" });
     const v = await s
         .locator("option")

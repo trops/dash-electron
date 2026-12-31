@@ -219,7 +219,7 @@ test("SM-M4 Run AI with your subscription", async ({
     );
 });
 
-test("SM-M5 Default models: a job's model and style, Save", async ({
+test("SM-M5 Default models: a job's model, how much it thinks, its answers, Save", async ({
     app: { page },
 }) => {
     await open(page, "AI models");
@@ -228,14 +228,26 @@ test("SM-M5 Default models: a job's model and style, Save", async ({
         page.getByRole("button", { name: "Create · Scout model" }),
         /Sonnet/
     );
-    await page
-        .getByRole("combobox", { name: "Create · Scout style" })
-        .selectOption("thorough");
+    const now = F.core.has("provider-profiles");
+    if (now) {
+        const field = (name) => page.getByRole("button", { name });
+        await pickModel(page, field("Create · Scout thinks"), /^High/);
+        await pickModel(page, field("Create · Scout answers"), /^Short/);
+    } else {
+        await page
+            .getByRole("combobox", { name: "Create · Scout style" })
+            .selectOption("thorough");
+    }
     await save(page).click();
     await until(async () => {
         const d = ((await settings(page)).defaults || {}).scout || {};
-        return /sonnet/i.test(d.model || "") && d.style === "thorough";
-    }, "Scout's model and style saved");
+        return (
+            /sonnet/i.test(d.model || "") &&
+            (now
+                ? d.thinking === "high" && d.answerLength === "short"
+                : d.style === "thorough")
+        );
+    }, "Scout's model, thinking and answers saved");
 });
 
 test("SM-M7 Bot models: tick bots, Model for the selected bots, Apply", async ({
@@ -535,4 +547,225 @@ test("SM-M14 Change it, and remove it once nothing uses it", async ({
     } finally {
         await ollama.close();
     }
+});
+
+// ---- provider profiles (dash-core DASH-369)
+const button = (page, name) =>
+    page.getByRole("button", { name, exact: true }).last();
+const profileWindow = (page) =>
+    page.locator('[data-testid="provider-profile-window"]');
+const saveProfile = (page) =>
+    profileWindow(page).getByRole("button", { name: "Save", exact: true });
+const profiles = async (page) => (await settings(page)).profiles || [];
+async function makeProfile(page, { name, model, thinks, answers }) {
+    F.core.need("provider-profiles", "provider profiles (DASH-369)");
+    await button(page, "New provider profile").click();
+    const win = profileWindow(page);
+    await expect(saveProfile(page)).toBeDisabled();
+    await win.getByRole("textbox", { name: "Name" }).fill(name);
+    const field = (label) =>
+        win.getByRole("button", { name: label, exact: true });
+    await pickModel(page, field("Model"), model);
+    await pickModel(page, field("How much it thinks"), thinks);
+    await pickModel(page, field("Answer length"), answers);
+    await picture(page, `profile-${name.replace(/ /g, "-")}`);
+    await saveProfile(page).click();
+    await expect(win).toHaveCount(0);
+    const saved = (await profiles(page)).find((p) => p.name === name);
+    await expect(
+        page.locator(`[data-testid="ai-profile-${saved.id}"]`)
+    ).toContainText(name);
+    return saved;
+}
+const HOMELAB = {
+    name: "Lightweight Free",
+    model: /qwen3:32b/,
+    thinks: /^Off/,
+    answers: /^Short/,
+};
+const EVERYDAY = {
+    name: "Everyday",
+    model: /Latest Haiku/,
+    thinks: /^High/,
+    answers: /^Normal/,
+};
+async function openModelPage(page, botId) {
+    await F.reload(page);
+    await F.openWorkflow(page);
+    await page.evaluate(
+        (id) =>
+            window.dispatchEvent(
+                new CustomEvent("dash:open-bot", {
+                    detail: { botId: id, tab: "settings" },
+                })
+            ),
+        botId
+    );
+    await page
+        .getByRole("button", { name: "Model", exact: true })
+        .first()
+        .click();
+    await expect(button(page, "Provider profile")).toBeVisible();
+}
+
+test("SM-M15 Make a provider profile, and leads run on it as it says", async ({
+    app: { page },
+}) => {
+    F.core.need("provider-profiles", "provider profiles (DASH-369)");
+    const ollama = await startOwnModelServer({ says: "Said by the homelab" });
+    try {
+        const server = await connectHomelab(page, ollama.url);
+        expect(await profiles(page)).toEqual([]);
+        const made = await makeProfile(page, HOMELAB);
+        expect(made).toMatchObject({
+            provider: server.id,
+            model: "qwen3:32b",
+            thinking: "off",
+            answerLength: "short",
+        });
+        await pickModel(
+            page,
+            jobModel(page, "Dashboard leads"),
+            /Lightweight Free/
+        );
+        // What the provider profile sets shows, greyed.
+        await expect(button(page, "Dashboard leads thinks")).toBeDisabled();
+        await expect(button(page, "Dashboard leads answers")).toBeDisabled();
+        await picture(page, "profiles");
+        await save(page).click();
+        await until(
+            async () =>
+                (await settings(page)).defaults.leads.aiProfile === made.id,
+            "the leads' provider profile saved"
+        );
+        const lead = (await F.api(page, "bots.listLeads"))[0].botId;
+        const run = await F.api(page, "bots.askLead", lead, "Hello?");
+        expect(JSON.stringify(run)).toContain("Said by the homelab");
+        const asked = ollama.last();
+        expect(asked.model).toBe("qwen3:32b");
+        expect(asked.think).toBe(false);
+        expect(JSON.stringify(asked.messages)).toContain("a line or two");
+    } finally {
+        await ollama.close();
+    }
+});
+
+test("SM-M16 Pick a provider profile for one bot, and for ticked bots", async ({
+    app: { page },
+}) => {
+    F.core.need("provider-profiles", "provider profiles (DASH-369)");
+    await open(page, "AI models");
+    const { id } = await makeProfile(page, EVERYDAY);
+    await openModelPage(page, F.FX.coder);
+    await pickModel(page, button(page, "Provider profile"), /^Everyday/);
+    await expect(button(page, "Model")).toBeDisabled();
+    await expect(button(page, "How much it thinks")).toContainText("High");
+    await picture(page, "bot-on-a-profile");
+    await button(page, "Save").click();
+    await until(async () => {
+        const b = await F.bot(page, F.FX.coder);
+        return b.aiProfile === id && !b.model && !b.thinking;
+    }, "the bot's provider profile saved");
+
+    await F.reload(page);
+    await open(page, "AI models");
+    await page
+        .getByRole("button", { name: /^Review all \d+ bots/ })
+        .first()
+        .click();
+    const list = page.locator('[data-testid="bot-models"]');
+    const row = list
+        .locator('[data-testid^="bot-models-row-"]')
+        .filter({ hasNotText: "Coder" })
+        .first();
+    const other = (await row.getAttribute("data-testid")).replace(
+        "bot-models-row-",
+        ""
+    );
+    await row.getByRole("checkbox").first().check();
+    await pickModel(
+        page,
+        list.getByRole("button", { name: "Model for the selected bots" }),
+        /^Everyday/
+    );
+    await list.getByRole("button", { name: "Apply to 1" }).click();
+    await until(
+        async () => (await F.bot(page, other)).aiProfile === id,
+        "the ticked bot's provider profile saved"
+    );
+});
+
+test("SM-M17 A default some bots can't follow: Dash asks, and they stay", async ({
+    app: { page },
+}) => {
+    F.core.need("provider-profiles", "provider profiles (DASH-369)");
+    const ollama = await startOwnModelServer();
+    try {
+        await connectHomelab(page, ollama.url);
+        const { id } = await makeProfile(page, HOMELAB);
+        const bots = async () => (await settings(page)).defaults?.bots || {};
+        const before = await bots();
+        await pickModel(page, jobModel(page, "Bots"), /Lightweight Free/);
+        await save(page).click();
+        const asked = page.locator('[data-testid="ai-keep-bots"]');
+        await expect(asked).toContainText("can't use Lightweight Free");
+        await expect(asked).toContainText("files or commands");
+        await picture(page, "keep-bots");
+        // Cancel saves nothing, and the choice is still there to save.
+        await asked.getByRole("button", { name: "Cancel" }).click();
+        await expect(asked).toHaveCount(0);
+        expect(await bots()).toEqual(before);
+        await save(page).click();
+        await asked.getByRole("button", { name: /^Keep / }).click();
+        await until(
+            async () => (await bots()).aiProfile === id,
+            "the bots' default saved"
+        );
+        // Nobody is left on something it can't use.
+        for (const b of await F.api(page, "bots.list")) {
+            if (b.strict) expect(b.provider || "").not.toMatch(/^aip_/);
+        }
+    } finally {
+        await ollama.close();
+    }
+});
+
+test("SM-M18 Change a provider profile, and delete one that's in use", async ({
+    app: { page },
+}) => {
+    F.core.need("provider-profiles", "provider profiles (DASH-369)");
+    await open(page, "AI models");
+    const { id } = await makeProfile(page, EVERYDAY);
+    await F.api(page, "bots.save", { id: F.FX.coder, aiProfile: id });
+    await F.reload(page);
+    await open(page, "AI models");
+    const row = page.locator(`[data-testid="ai-profile-${id}"]`);
+    await expect(row).toContainText("1 bot");
+    await row.getByRole("button", { name: "Edit Everyday" }).click();
+    await expect(profileWindow(page)).toContainText("Used by 1 bot.");
+    await pickModel(
+        page,
+        profileWindow(page).getByRole("button", { name: "How much it thinks" }),
+        /^Max/
+    );
+    await saveProfile(page).click();
+    await until(
+        async () => (await profiles(page))[0].thinking === "max",
+        "the change saved"
+    );
+    await row.getByRole("button", { name: "Edit Everyday" }).click();
+    await button(page, "Delete provider profile…").click();
+    const asked = page.locator('[data-testid="profile-delete"]');
+    await expect(asked).toContainText("1 bot uses it: Coder.");
+    await picture(page, "profile-delete");
+    await asked.getByRole("button", { name: "Delete", exact: true }).click();
+    await until(
+        async () => (await profiles(page)).length === 0,
+        "the provider profile is gone"
+    );
+    // The bot keeps the same settings, as its own.
+    const b = await F.bot(page, F.FX.coder);
+    expect(b.aiProfile || null).toBeNull();
+    expect(b.model).toMatch(/haiku/);
+    expect(b.thinking).toBe("max");
 });

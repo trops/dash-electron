@@ -229,6 +229,10 @@ const coreFile = (() => {
 const FEATURES = {
     // dash-core DASH-360: the user's own model server, by its URL.
     "own-model": () => coreFile("dist/index.js").includes("Your own model"),
+    // dash-core DASH-369: provider profiles; a model's own thinking levels
+    // and an answer length, in place of Brief, Normal and Thorough.
+    "provider-profiles": () =>
+        coreFile("dist/index.js").includes("New provider profile"),
     // A job waiting for your answer still waits after Dash is closed.
     "waiting-jobs-survive": () =>
         coreFile("dist/electron/index.js").includes('"held.json"'),
