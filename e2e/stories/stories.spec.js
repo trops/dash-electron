@@ -26,6 +26,7 @@ const path = require("path");
 const { chromium } = require("@playwright/test");
 const F = require("../flows/_flows");
 const { VIEW, INVENTORY, compare, sideBySide, line } = require("./compare");
+const { isApproved } = require("./approved");
 const { STATES } = require("./states");
 const {
     seedProviders,
@@ -460,8 +461,10 @@ for (const ticket of tickets) {
                     path.join(OUT, `${ticket}-fonts.txt`),
                     fonts.join("\n") + "\n"
                 );
-            const approved = (l) =>
-                APPROVED.some(([s, d]) => s === st.story && d === l);
+            const ours = APPROVED.filter(([s]) => s === st.story).map(
+                ([, d]) => d
+            );
+            const approved = (l) => isApproved(l, ours);
             const open = lines.filter((l) => !approved(l));
             const jpg = path.join(OUT, `${st.story}.jpg`);
             await sideBySide(

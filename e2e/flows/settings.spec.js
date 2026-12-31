@@ -218,7 +218,9 @@ test("S11 Dashboards: duplicate, then delete the copy", async ({
         .first()
         .click();
     await page.getByRole("button", { name: "More actions" }).first().click();
-    await page.getByRole("menuitem", { name: /^Duplicate/ }).click();
+    await page
+        .getByRole("menuitem", { name: "Duplicate", exact: true })
+        .click();
     await until(
         async () => (await F.workspaces(page)).length === n + 1,
         "a copy saved"
@@ -241,6 +243,84 @@ test("S11 Dashboards: duplicate, then delete the copy", async ({
     await until(
         async () => (await F.workspaces(page)).length === n,
         "the copy deleted"
+    );
+});
+
+test("S11b Dashboards: Duplicate brings the bots, set up as they were", async ({
+    app: { page },
+}) => {
+    F.core.need("duplicate-with-bots", "Duplicate brings the bots");
+    const orig = FX.names.cf;
+    const onTeam = async (id) =>
+        (await F.api(page, "bots.list")).filter((b) =>
+            (b.teams || []).includes(String(id))
+        );
+    const duplicate = async (item) => {
+        await page
+            .locator('[data-testid="dashboard-row"]')
+            .filter({ hasText: orig.name })
+            .first()
+            .click();
+        const had = (await F.workspaces(page)).map((w) => w.id);
+        await page
+            .getByRole("button", { name: "More actions" })
+            .first()
+            .click();
+        await page.getByRole("menuitem", { name: item, exact: true }).click();
+        let copy = null;
+        await until(async () => {
+            copy = (await F.workspaces(page)).find((w) => !had.includes(w.id));
+            return !!copy;
+        }, `${item}: a copy saved`);
+        return copy;
+    };
+    // What a bot is, without which bot it is.
+    const setup = (b) => ({
+        instructions: b.instructions,
+        projects: b.projects,
+        approvalPolicy: b.approvalPolicy,
+        builtinTools: b.builtinTools,
+        skills: b.skills,
+        after: b.after || null, // unset reads as null once saved
+        checks: ((b.checks && b.checks.steps) || []).length,
+        triggers: (b.subscriptions || []).length,
+    });
+    // Its first bot starts from one of its widgets: the copy's has to start
+    // from the copy's widget (dash-core fix/duplicate-widget-triggers).
+    await F.seedCodeFactoryWidgets(page, { trigger: true });
+    await open(page, "Dashboards");
+    const before = (await onTeam(orig.id)).filter((b) => b.role !== "lead");
+    const copy = await duplicate("Duplicate");
+    // The dashboard is saved first, then its bots, each one's checks and
+    // triggers last: read them once they're all in.
+    let team = [];
+    let bots = [];
+    await until(async () => {
+        team = await onTeam(copy.id);
+        bots = team.filter((b) => b.role !== "lead");
+        const parts = (l) => JSON.stringify(l.map(setup));
+        return parts(bots) === parts(before);
+    }, "every bot copied, set up as it was").catch(() => {});
+    expect(bots.map((b) => b.name)).toEqual(before.map((b) => b.name));
+    expect(bots.map(setup)).toEqual(before.map(setup));
+    expect(team.filter((b) => b.role === "lead")).toHaveLength(1);
+    // Nothing in the copy points at an original bot, or shares one.
+    const copied = JSON.stringify([bots, copy]);
+    for (const b of before) expect(copied).not.toContain(b.id);
+    expect((await onTeam(orig.id)).map((b) => b.id).sort()).not.toContain(
+        bots[0].id
+    );
+    const first = bots.find((b) =>
+        (b.subscriptions || []).some((s) => s.source.kind === "widget")
+    );
+    expect(first.subscriptions[0].source.workspaceId).toBe(String(copy.id));
+    const values = (id) => F.api(page, "bots.getTeamValues", id);
+    expect((await values(copy.id)).values).toEqual(
+        (await values(orig.id)).values
+    );
+    const alone = await duplicate("Duplicate without bots");
+    expect((await onTeam(alone.id)).filter((b) => b.role !== "lead")).toEqual(
+        []
     );
 });
 
@@ -498,7 +578,10 @@ test("SM-P22 Connections: apps A to Z, the switches, and by hand", async ({
     await providersPage(app);
     const list = connections(page);
     const names = () =>
-        list.locator('[data-testid^="app-"] > b').allInnerTexts();
+        // The name alone: "Official" sits beside it.
+        list
+            .locator('[data-testid^="app-"] > b')
+            .evaluateAll((bs) => bs.map((b) => b.firstChild.textContent));
     // Dash's own servers load after the page opens.
     await expect(list.locator('[data-testid="app-filesystem"]')).toBeVisible();
     const all = await names();
@@ -511,6 +594,21 @@ test("SM-P22 Connections: apps A to Z, the switches, and by hand", async ({
     expect(noKey).not.toContain("GitHub");
     await list.getByRole("button", { name: "No key", exact: true }).click();
     expect(await names()).toEqual(all);
+    if (F.core.has("official-filter")) {
+        const official = list.getByRole("button", {
+            name: "Official",
+            exact: true,
+        });
+        await official.click();
+        const theirs = await names();
+        expect(theirs).toContain("Notion");
+        expect(theirs).not.toContain("GitHub");
+        await expect(
+            list.locator('[data-testid^="app-"] > b', { hasText: "Official" })
+        ).toHaveCount(theirs.length);
+        await official.click();
+        expect(await names()).toEqual(all);
+    }
     for (const way of [
         "MCP server",
         "API key",

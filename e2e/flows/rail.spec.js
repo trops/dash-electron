@@ -325,6 +325,30 @@ test("SM-L4b Approve plan on the Inbox's approval card approves the stop", async
     );
 });
 
+test("SM-L4c A plan waiting when Dash closes still waits, and approving it goes on in the same job", async ({
+    app,
+}) => {
+    F.core.need("approval-card", NEED_CARD);
+    F.core.need("waiting-jobs-survive", "waiting jobs survive a restart");
+    F.test.setTimeout(3 * 60 * 1000);
+    const job = await F.planStop(app.page, app.ud);
+    await app.restart();
+    const { page } = app;
+    const now = () => F.api(page, "bots.getJob", job.id);
+    expect((await now()).status, "it still waits for you").toBe("needs-you");
+    // Past the start's clean-up of what can't go on (10 seconds).
+    await page.waitForTimeout(12000);
+    expect((await now()).status, "and after the clean-up").toBe("needs-you");
+    const steps = (await now()).steps.length;
+    await open(page, "Inbox");
+    await approval(page).getByRole("button", { name: "Approve plan" }).click();
+    await until(
+        async () => (await now()).steps.length > steps,
+        "the next bot starts in the same job",
+        30000
+    );
+});
+
 test("SM-L11 The lead's note on a stop, once, with the card; answered elsewhere it says so", async ({
     app: { page, ud },
 }) => {
@@ -354,8 +378,13 @@ test("SM-L11 The lead's note on a stop, once, with the card; answered elsewhere 
     // Answered on the Jobs screen: the chat's card says how, no buttons.
     await card.getByRole("button", { name: "Open job" }).click();
     await jobsOpenOn(page);
+    // Its buttons are in the Jobs screen's bar (jobs-bar), else its card.
     await page
-        .locator('[data-testid="job-waiting"]:visible')
+        .locator(
+            F.core.has("jobs-bar")
+                ? '[data-testid="job-foot"]'
+                : '[data-testid="job-waiting"]:visible'
+        )
         .first()
         .getByRole("button", { name: "Approve plan" })
         .click();

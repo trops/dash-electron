@@ -70,12 +70,16 @@ async function launchElectron(launchOptions, track = {}) {
     return electronApp;
 }
 
-function forgetAndClean(electronApp, { removeUserData = [] } = {}) {
+function forgetAndClean(
+    electronApp,
+    { removeUserData = [], keepUserData = false } = {}
+) {
     const entry = live.get(electronApp);
     live.delete(electronApp);
     for (const dir of removeUserData) removeDir(dir);
     if (entry) {
-        for (const dir of entry.ownedUserData) removeDir(dir);
+        if (!keepUserData)
+            for (const dir of entry.ownedUserData) removeDir(dir);
         for (const dir of entry.artifacts) removeDir(dir);
     }
 }
@@ -135,6 +139,9 @@ async function launchAppSteps(options, state) {
         env = {},
         hermetic = false,
         seedUserData = null,
+        // The user-data dir of an app closed with `keepUserData`: opened
+        // again as it was left, nothing seeded (a restart).
+        userData = null,
         // Phase 3A shipped the first-run OnboardingModal which mounts
         // above every other surface (including the Settings modal's
         // Done button) whenever workspaces are empty + the
@@ -149,8 +156,11 @@ async function launchAppSteps(options, state) {
     } = options;
     const args = [path.join(ROOT, "public/electron.js")];
 
-    let tempUserData = null;
-    if (hermetic) {
+    let tempUserData = userData;
+    if (userData) {
+        state.tempUserData = userData;
+        args.push(`--user-data-dir=${userData}`);
+    } else if (hermetic) {
         tempUserData = fs.mkdtempSync(
             path.join(os.tmpdir(), "dash-e2e-userdata-")
         );
@@ -287,6 +297,8 @@ async function launchAppSteps(options, state) {
  *   Will be deleted recursively after the app closes. Errors swallowed.
  *   A hermetic dir made by launchApp is removed even when not passed.
  *   Playwright's artifacts folder for this launch is removed too.
+ * @param {boolean} [opts.keepUserData]  keep the hermetic dir, to launch on
+ *   it again (`launchApp({ userData })`)
  */
 async function closeApp(electronApp, opts = {}) {
     try {
@@ -296,6 +308,7 @@ async function closeApp(electronApp, opts = {}) {
     } finally {
         forgetAndClean(electronApp, {
             removeUserData: opts.tempUserData ? [opts.tempUserData] : [],
+            keepUserData: !!opts.keepUserData,
         });
     }
 }

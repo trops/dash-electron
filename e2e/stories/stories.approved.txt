@@ -1011,3 +1011,422 @@ DashboardSettingsConnections :: - MOVED: "Reviewer" story 744,485 58×20 → app
 DashboardSettingsConnections :: - MOVED: "trops-reviewer" story 1110,485 256×36 → app 1110,513 256×36 :: DASH-335
 DashboardSettingsConnections :: - MOVED: "Plan Reviewer" story 744,538 87×20 → app 744,566 87×20 :: DASH-335
 DashboardSettingsConnections :: - MOVED: "Same as dashboard (trops)" story 1110,538 256×36 → app 1110,566 256×36 :: DASH-335
+# dash-core #1190 (John 2026-12-27, "Yes, build it", from the drawing of the
+# bot window with Turn on / Pause): Pause beside Duplicate for this one bot,
+# and "On" first in the line under its name, so the title is wider.
+BotWindow :: - RESIZED: "Coder" story 101,49 456×23 → app 101,49 478×23 :: dash-core #1190
+BotWindow :: - EXTRA in app (not in the story): "Pause" at 1184,53 :: dash-core #1190
+BotUsedIn :: - RESIZED: "Coder" story 101,49 456×23 → app 101,49 478×23 :: dash-core #1190
+BotUsedIn :: - EXTRA in app (not in the story): "Pause" at 1184,53 :: dash-core #1190
+BotResults :: - RESIZED: "Coder" story 101,49 456×23 → app 101,49 478×23 :: dash-core #1190
+BotResults :: - EXTRA in app (not in the story): "Pause" at 1184,53 :: dash-core #1190
+BotUnsavedChange :: - RESIZED: "Coder" story 101,49 456×23 → app 101,49 478×23 :: dash-core #1190
+BotUnsavedChange :: - EXTRA in app (not in the story): "Pause" at 1184,53 :: dash-core #1190
+
+# John 2026-12-27 (drawings 16 and 18, "Yes, build it"): a step that waits on
+# you opens with what its bot said and its checks; its buttons are in the bar.
+Jobs :: - MOVED: "see what it was told" story 1028,348 144×16 → app 1035,574 114×16 :: dash-core #1191
+Jobs :: - MOVED: "What this bot was given" story 567,373 134×16 → app 567,596 136×16 :: dash-core #1191
+Jobs :: - MOVED: "Copy log" story 567,488 51×16 → app 567,712 51×16 :: dash-core #1191
+Jobs :: - MOVED: "The plan is ready: format the absolute value, then put the sign back; add tests " story 567,540 764×46 → app 567,319 769×46 :: dash-core #1191
+Jobs :: - MOVED: "success Plan has steps and tests passed" story 567,621 764×16 → app 567,404 769×18 :: dash-core #1191
+Jobs :: - MOVED: "Show its full output" story 591,644 109×16 → app 591,429 112×16 :: dash-core #1191
+Jobs :: - MISSING in app: "DASH-251" (story at 617,833 68×20) :: dash-core #1191
+Jobs :: - MOVED: "Run again from here" story 1220,853 151×34 → app 996,853 149×34 :: dash-core #1191
+Jobs :: - EXTRA in app (not in the story): "Edit Planner's checks ›" at 567,480 :: dash-core #1191
+Jobs :: - EXTRA in app (not in the story): "Send back…" at 1153,853 :: dash-core #1191
+Jobs :: - EXTRA in app (not in the story): "Approve plan" at 1262,853 :: dash-core #1191
+# John 2026-12-27 (drawing 19, "Yes, build it"): Ask the lead on every job.
+Jobs :: - RESIZED: "Waiting on you Job #12 · Code Factory · try 1" story 538,81 684×20 → app 538,81 592×20 :: dash-core #1191
+Jobs :: - EXTRA in app (not in the story): "Ask the lead" at 1138,77 :: dash-core #1191
+JobsCheckFailed :: - RESIZED: "Failed at Coder Job #10 · Code Factory · try 1" story 538,81 681×20 → app 538,81 590×20 :: dash-core #1191
+JobsCheckFailed :: - EXTRA in app (not in the story): "Ask the lead" at 1136,77 :: dash-core #1191
+
+# John 2026-12-28 ("Yes, merge it"): a lead's job is built in, so its window
+# has no pages for doing work, and Skills lists its two built-in skills.
+LeadWindow :: - MISSING in app: "Tools and permissions" (story at 45,463 235×36) :: dash-core #1193
+LeadWindow :: - MISSING in app: "Commands" (story at 45,501 235×36) :: dash-core #1193
+LeadWindow :: - MOVED: "Model" story 45,539 235×36 → app 45,471 235×36 :: dash-core #1193
+LeadWindow :: - MISSING in app: "Results it reports" (story at 45,577 235×36) :: dash-core #1193
+LeadWindow :: - MISSING in app: "Setup and teardown" (story at 45,615 235×36) :: dash-core #1193
+LeadWindow :: - MISSING in app: "Its own settings" (story at 45,653 235×36) :: dash-core #1193
+LeadWindow :: - MISSING in app: "Add duties, preferences or tone. The built-in instructions always apply." (story at 319,350 1062×178) :: dash-core #1193
+LeadWindow :: - MOVED: "Built-in instructions" story 319,540 130×28 → app 317,712 132×28 :: dash-core #1193
+SettingsSkills :: - MISSING in app: "git-pr-workflow" (story at 335,747 204×34) :: dash-core #1193
+SettingsSkills :: - MISSING in app: "handoff-and-results" (story at 335,781 234×34) :: dash-core #1193
+SettingsSkills :: - EXTRA in app (not in the story): "explain-a-job" at 335,751 :: dash-core #1193
+SettingsSkills :: - EXTRA in app (not in the story): "find-your-way-in-dash" at 335,785 :: dash-core #1193
+SettingsSkillFromBot :: - RESIZED: "Skills" story 297,118 987×33 → app 297,118 976×33 :: dash-core #1193
+SettingsSkillFromBot :: - MOVED: "git-pr-workflow" story 335,747 204×34 → app 335,819 203×34 :: dash-core #1193
+SettingsSkillFromBot :: - MOVED: "handoff-and-results" story 335,781 234×34 → app 335,853 234×34 :: dash-core #1193
+SettingsSkillFromBot :: - MISSING in app: "jira-ticket-work" (story at 335,815 204×34) :: dash-core #1193
+SettingsSkillFromBot :: - RESIZED: "From a bot" story 618,167 765×33 → app 618,167 755×33 :: dash-core #1193
+SettingsSkillFromBot :: - RESIZED: "Choose a bot…" story 618,288 765×42 → app 618,288 755×42 :: dash-core #1193
+SettingsSkillFromBot :: - EXTRA in app (not in the story): "explain-a-job" at 335,751 :: dash-core #1193
+SettingsSkillFromBot :: - EXTRA in app (not in the story): "find-your-way-in-dash" at 335,785 :: dash-core #1193
+
+# John 2026-12-28 ("Yes, remove both"; what each connection is under its name;
+# "Default for this dashboard"): no Services heading, a taller dropdown.
+DashboardSettingsConnections :: - MISSING in app: "Services" (story at 314,178 405×20) :: dash-core #1194
+DashboardSettingsConnections :: - MOVED: "GitHub" story 298,209 393×36 → app 298,168 393×36 :: dash-core #1194
+DashboardSettingsConnections :: - MOVED: "Jira" story 298,246 393×36 → app 298,205 393×36 :: dash-core #1194
+DashboardSettingsConnections :: - MOVED: "Slack" story 298,283 379×36 → app 298,242 379×36 :: dash-core #1194
+DashboardSettingsConnections :: - MOVED: "i" story 900,235 16×16 → app 930,235 16×16 :: dash-core #1194
+DashboardSettingsConnections :: - RESIZED: "trops (default)" story 748,259 618×42 → app 748,259 618×53 :: dash-core #1194
+DashboardSettingsConnections :: - MOVED: "Same as dashboard (trops)" story 1110,326 256×36 → app 1110,339 256×32 :: dash-core #1194
+DashboardSettingsConnections :: - MOVED: "Planner" story 744,379 47×20 → app 744,418 47×20 :: dash-core #1194
+DashboardSettingsConnections :: - MOVED: "Same as dashboard (trops)" story 1110,379 256×36 → app 1110,420 256×32 :: dash-core #1194
+DashboardSettingsConnections :: - MOVED: "Coder" story 744,432 39×20 → app 744,471 38×20 :: dash-core #1194
+DashboardSettingsConnections :: - MOVED: "Same as dashboard (trops)" story 1110,432 256×36 → app 1110,473 256×32 :: dash-core #1194
+DashboardSettingsConnections :: - MOVED: "Reviewer" story 744,485 58×20 → app 744,524 57×20 :: dash-core #1194
+DashboardSettingsConnections :: - MOVED: "trops-reviewer" story 1110,485 256×36 → app 1110,526 256×32 :: dash-core #1194
+DashboardSettingsConnections :: - MOVED: "Plan Reviewer" story 744,538 87×20 → app 744,577 87×20 :: dash-core #1194
+DashboardSettingsConnections :: - MOVED: "Same as dashboard (trops)" story 1110,538 256×36 → app 1110,579 256×32 :: dash-core #1194
+ConnectionsLlmConnector :: - MISSING in app: "Services" (story at 314,178 405×20) :: dash-core #1194
+ConnectionsLlmConnector :: - MOVED: "Gmail" story 298,209 395×36 → app 298,168 395×36 :: dash-core #1194
+ConnectionsLlmConnector :: - MOVED: "i" story 900,235 16×16 → app 930,235 16×16 :: dash-core #1194
+ConnectionsLlmConnector :: - RESIZED: "personal (default)" story 748,259 618×42 → app 748,259 618×53 :: dash-core #1194
+ConnectionsLlmOnApiKey :: - MISSING in app: "Services" (story at 314,178 405×20) :: dash-core #1194
+ConnectionsLlmOnApiKey :: - MOVED: "Gmail" story 298,209 379×36 → app 298,168 379×36 :: dash-core #1194
+ConnectionsLlmOnApiKey :: - MOVED: "i" story 900,235 16×16 → app 930,235 16×16 :: dash-core #1194
+ConnectionsLlmOnApiKey :: - RESIZED: "personal (default)" story 748,259 618×42 → app 748,259 618×53 :: dash-core #1194
+Jobs :: - MOVED: "Waiting on you Job #12 · Code Factory · try 1" story 538,81 684×20 → app 554,97 560×20 :: dash-core #1196
+Jobs :: - MOVED: "Open DASH-251" story 1230,77 113×28 → app 1215,93 112×28 :: dash-core #1196
+Jobs :: - MOVED: "Job actions" story 1347,75 32×32 → app 1331,91 32×32 :: dash-core #1196
+Jobs :: - MOVED: "DASH-251 · formatCount(-1200) shows "-1200" instead of "-1.2K"" story 542,134 814×20 → app 558,150 787×20 :: dash-core #1196
+Jobs :: - MISSING in app: "Setup · workspace ready" (story at 564,170 731×36) :: dash-core #1196
+Jobs :: - MISSING in app: "Setup's log" (story at 1320,174 28×28) :: dash-core #1196
+Jobs :: - MISSING in app: "Triage · picked up DASH-251" (story at 564,206 727×36) :: dash-core #1196
+Jobs :: - MISSING in app: "Triage's log" (story at 1320,210 28×28) :: dash-core #1196
+Jobs :: - MISSING in app: "Planner · plan ready" (story at 564,242 674×36) :: dash-core #1196
+Jobs :: - MISSING in app: "Planner's log" (story at 1320,246 28×28) :: dash-core #1196
+Jobs :: - MOVED: "see what it was told" story 1028,348 144×16 → app 1062,772 114×16 :: dash-core #1196
+Jobs :: - MOVED: "What this bot was given" story 567,373 134×16 → app 594,794 136×16 :: dash-core #1196
+Jobs :: - MISSING in app: "Copy log" (story at 567,488 51×16) :: dash-core #1196
+Jobs :: - MOVED: "The plan is ready: format the absolute value, then put the sign back; add tests " story 567,540 764×46 → app 594,516 751×46 :: dash-core #1196
+Jobs :: - STYLE: "The plan is ready: format the absolute value, then put the sign back; add tests ": text rgb(201, 206, 219) → rgb(229, 230, 236) :: dash-core #1196
+Jobs :: - MOVED: "success Plan has steps and tests passed" story 567,621 764×16 → app 594,601 751×18 :: dash-core #1196
+Jobs :: - STYLE: "success Plan has steps and tests passed": text rgb(201, 206, 219) → rgb(229, 230, 236) :: dash-core #1196
+Jobs :: - MOVED: "Show its full output" story 591,644 109×16 → app 618,626 112×16 :: dash-core #1196
+Jobs :: - MOVED: "Stop job" story 542,853 94×34 → app 558,837 95×34 :: dash-core #1196
+Jobs :: - MOVED: "Run again from here" story 1220,853 151×34 → app 980,837 149×34 :: dash-core #1196
+Jobs :: - EXTRA in app (not in the story): "Ask the lead" at 1122,93 :: dash-core #1196
+Jobs :: - EXTRA in app (not in the story): "View its work" at 794,222 :: dash-core #1196
+Jobs :: - EXTRA in app (not in the story): "View its work" at 862,290 :: dash-core #1196
+Jobs :: - EXTRA in app (not in the story): "Hide its work" at 843,430 :: dash-core #1196
+Jobs :: - EXTRA in app (not in the story): "Edit Planner's checks ›" at 594,678 :: dash-core #1196
+Jobs :: - EXTRA in app (not in the story): "Send back…" at 1137,837 :: dash-core #1196
+Jobs :: - EXTRA in app (not in the story): "Approve plan" at 1246,837 :: dash-core #1196
+JobsCheckFailed :: - MOVED: "Failed at Coder Job #10 · Code Factory · try 1" story 538,81 681×20 → app 554,97 558×20 :: dash-core #1196
+JobsCheckFailed :: - MOVED: "Open DASH-247" story 1227,77 116×28 → app 1212,93 115×28 :: dash-core #1196
+JobsCheckFailed :: - MOVED: "Job actions" story 1347,75 32×32 → app 1331,91 32×32 :: dash-core #1196
+JobsCheckFailed :: - MOVED: "DASH-247 · formatCount(999999)" story 542,134 814×20 → app 558,150 787×20 :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Setup · workspace ready" (story at 564,170 731×36) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Setup's log" (story at 1320,174 28×28) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Triage · sized DASH-247" (story at 564,206 724×36) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Triage's log" (story at 1320,210 28×28) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Planner · plan approved" (story at 564,242 717×36) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Planner's log" (story at 1320,246 28×28) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Coder · Lint passes failed 3 times" (story at 564,278 700×36) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Coder's log" (story at 1320,282 28×28) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "see what it was told" (story at 999,384 144×16) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "What this bot was given" (story at 567,409 134×16) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "show change" (story at 889,462 79×16) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "show change" (story at 889,502 79×16) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Copy log" (story at 567,524 51×16) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Changed formatCount to round 999999 to 1M. Lint still reports an unused variable" (story at 567,576 543×23) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Show its output" (story at 591,677 88×16) :: dash-core #1196
+JobsCheckFailed :: - MISSING in app: "Show its output" (story at 591,744 88×16) :: dash-core #1196
+JobsCheckFailed :: - MOVED: "Stop job" story 542,853 94×34 → app 558,837 95×34 :: dash-core #1196
+JobsCheckFailed :: - MOVED: "Run again from here" story 1220,853 151×34 → app 1206,837 149×34 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "Ask the lead" at 1120,93 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "View its work" at 794,222 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "View its work" at 806,290 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "View its work" at 831,358 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "View its work" at 843,426 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "Show output" at 594,518 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "View its work" at 846,582 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "Show output" at 594,674 :: dash-core #1196
+JobsCheckFailed :: - EXTRA in app (not in the story): "Hide its work" at 846,738 :: dash-core #1196
+
+# dash-core #1207 (helper bots' drawings, John 2026-12-28; recorded 2026-12-30,
+# "Yes, record them"): the start says what starts it in words, with a second
+# line, so the steps under it sit lower.
+SetupReady :: - MISSING in app: "Weekdays at 09:00 · or when you ask" (story at 33,85 630×44) :: dash-core #1207
+SetupReady :: - MOVED: "Add a step before step 1" story 40,142 28×28 → app 39,550 28×28 :: dash-core #1207
+SetupReady :: - MOVED: "1 Triage" story 33,183 575×44 → app 33,297 535×44 :: dash-core #1207
+SetupReady :: - MOVED: "Triage" story 118,195 43×20 → app 117,309 43×20 :: dash-core #1207
+SetupReady :: - MOVED: "Add a step before step 2" story 40,240 28×28 → app 39,256 28×28 :: dash-core #1207
+SetupReady :: - MOVED: "2 Planner" story 33,281 549×44 → app 33,395 510×44 :: dash-core #1207
+SetupReady :: - MOVED: "Planner" story 120,293 53×20 → app 117,407 52×20 :: dash-core #1207
+SetupReady :: - MOVED: "Add a step before step 3" story 40,338 28×28 → app 39,354 28×28 :: dash-core #1207
+SetupReady :: - MOVED: "3 Coder" story 33,379 575×44 → app 33,493 535×44 :: dash-core #1207
+SetupReady :: - MOVED: "Coder" story 120,391 42×20 → app 117,505 41×20 :: dash-core #1207
+SetupReady :: - MOVED: "Add a step before step 4" story 40,436 28×28 → app 39,452 28×28 :: dash-core #1207
+SetupReady :: - MOVED: "4 Reviewer" story 33,477 494×44 → app 33,591 455×44 :: dash-core #1207
+SetupReady :: - MOVED: "Reviewer" story 120,489 63×20 → app 117,603 62×20 :: dash-core #1207
+SetupReady :: - MOVED: "Add a step at the end" story 40,534 28×28 → app 39,648 28×28 :: dash-core #1207
+SetupReady :: - EXTRA in app (not in the story): "Starts weekdays at 09:00, or when you ask Click to change what starts it." at 33,191 :: dash-core #1207
+SetupReady :: - EXTRA in app (not in the story): "Starts weekdays at 09:00, or when you ask" at 83,199 :: dash-core #1207
+SetupReady :: - EXTRA in app (not in the story): "What Triage does" at 627,305 :: dash-core #1207
+SetupReady :: - EXTRA in app (not in the story): "What Planner does" at 627,403 :: dash-core #1207
+SetupReady :: - EXTRA in app (not in the story): "What Coder does" at 627,501 :: dash-core #1207
+SetupReady :: - EXTRA in app (not in the story): "What Reviewer does" at 627,599 :: dash-core #1207
+SetupReady :: - EXTRA in app (not in the story): "Workflow complete Shows in Open tickets" at 33,689 :: dash-core #1207
+SetupReady :: - EXTRA in app (not in the story): "Workflow complete" at 83,697 :: dash-core #1207
+SetupJustDownloaded :: - MISSING in app: "Weekdays at 09:00 · or when you ask" (story at 33,171 630×44) :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Add a step before step 1" story 40,228 28×28 → app 39,636 28×28 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "1 Triage" story 33,269 575×44 → app 33,383 535×44 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Triage" story 118,281 43×20 → app 117,395 43×20 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Add a step before step 2" story 40,326 28×28 → app 39,342 28×28 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "2 Planner" story 33,367 549×44 → app 33,481 510×44 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Planner" story 120,379 53×20 → app 117,493 52×20 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Add a step before step 3" story 40,424 28×28 → app 39,440 28×28 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "3 Coder" story 33,465 575×44 → app 33,579 535×44 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Coder" story 120,477 42×20 → app 117,591 41×20 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Add a step before step 4" story 40,522 28×28 → app 39,538 28×28 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "4 Reviewer" story 33,563 494×44 → app 33,677 455×44 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Reviewer" story 120,575 63×20 → app 117,689 62×20 :: dash-core #1207
+SetupJustDownloaded :: - MOVED: "Add a step at the end" story 40,620 28×28 → app 39,734 28×28 :: dash-core #1207
+SetupJustDownloaded :: - EXTRA in app (not in the story): "Starts weekdays at 09:00, or when you ask Click to change what starts it." at 33,277 :: dash-core #1207
+SetupJustDownloaded :: - EXTRA in app (not in the story): "Starts weekdays at 09:00, or when you ask" at 83,285 :: dash-core #1207
+SetupJustDownloaded :: - EXTRA in app (not in the story): "What Triage does" at 627,391 :: dash-core #1207
+SetupJustDownloaded :: - EXTRA in app (not in the story): "What Planner does" at 627,489 :: dash-core #1207
+SetupJustDownloaded :: - EXTRA in app (not in the story): "What Coder does" at 627,587 :: dash-core #1207
+SetupJustDownloaded :: - EXTRA in app (not in the story): "What Reviewer does" at 627,685 :: dash-core #1207
+SetupJustDownloaded :: - EXTRA in app (not in the story): "Workflow complete Shows in Open tickets" at 33,775 :: dash-core #1207
+SetupJustDownloaded :: - EXTRA in app (not in the story): "Workflow complete" at 83,783 :: dash-core #1207
+WorkflowCantTakeWork :: - MISSING in app: "Weekdays at 09:00 · or when you ask" (story at 33,171 630×44) :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Add a step before step 1" story 40,228 28×28 → app 39,636 28×28 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "1 Triage" story 33,269 575×44 → app 33,383 535×44 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Triage" story 118,281 43×20 → app 117,395 43×20 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Add a step before step 2" story 40,326 28×28 → app 39,342 28×28 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "2 Planner" story 33,367 549×44 → app 33,481 510×44 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Planner" story 120,379 53×20 → app 117,493 52×20 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Add a step before step 3" story 40,424 28×28 → app 39,440 28×28 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "3 Coder" story 33,465 575×44 → app 33,579 535×44 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Coder" story 120,477 42×20 → app 117,591 41×20 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Add a step before step 4" story 40,522 28×28 → app 39,538 28×28 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "4 Reviewer" story 33,563 494×44 → app 33,677 455×44 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Reviewer" story 120,575 63×20 → app 117,689 62×20 :: dash-core #1207
+WorkflowCantTakeWork :: - MOVED: "Add a step at the end" story 40,620 28×28 → app 39,734 28×28 :: dash-core #1207
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "Starts weekdays at 09:00, or when you ask Click to change what starts it." at 33,277 :: dash-core #1207
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "Starts weekdays at 09:00, or when you ask" at 83,285 :: dash-core #1207
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "What Triage does" at 627,391 :: dash-core #1207
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "What Planner does" at 627,489 :: dash-core #1207
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "What Coder does" at 627,587 :: dash-core #1207
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "What Reviewer does" at 627,685 :: dash-core #1207
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "Workflow complete Shows in Open tickets" at 33,775 :: dash-core #1207
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "Workflow complete" at 83,783 :: dash-core #1207
+EmptyWorkflow :: - MISSING in app: "Only when you ask. Click to add a schedule." (story at 33,85 630×44) :: dash-core #1207
+EmptyWorkflow :: - MOVED: "Add the first step" story 40,142 28×28 → app 39,256 28×28 :: dash-core #1207
+EmptyWorkflow :: - EXTRA in app (not in the story): "Starts when you ask Click to change what starts it." at 33,191 :: dash-core #1207
+EmptyWorkflow :: - EXTRA in app (not in the story): "Starts when you ask" at 83,199 :: dash-core #1207
+EmptyWorkflow :: - EXTRA in app (not in the story): "Workflow complete No actions" at 33,297 :: dash-core #1207
+EmptyWorkflow :: - EXTRA in app (not in the story): "Workflow complete" at 83,305 :: dash-core #1207
+NewBotStep :: - MISSING in app: "Only when you ask. Click to add a schedule." (story at 33,85 630×44) :: dash-core #1207
+NewBotStep :: - MOVED: "Add a step before step 1" story 40,142 28×28 → app 39,256 28×28 :: dash-core #1207
+NewBotStep :: - MOVED: "1 New step" story 33,183 630×44 → app 33,297 630×44 :: dash-core #1207
+NewBotStep :: - MOVED: "New step" story 118,195 65×20 → app 117,309 64×20 :: dash-core #1207
+NewBotStep :: - MOVED: "Add the first step" story 40,240 28×28 → app 39,354 28×28 :: dash-core #1207
+NewBotStep :: - EXTRA in app (not in the story): "Starts when you ask Click to change what starts it." at 33,191 :: dash-core #1207
+NewBotStep :: - EXTRA in app (not in the story): "Starts when you ask" at 83,199 :: dash-core #1207
+NewBotStep :: - EXTRA in app (not in the story): "Workflow complete No actions" at 33,395 :: dash-core #1207
+NewBotStep :: - EXTRA in app (not in the story): "Workflow complete" at 83,403 :: dash-core #1207
+SimpleTaskDone :: - MISSING in app: "Weekdays at 08:00 · or when you ask" (story at 33,85 630×44) :: dash-core #1207
+SimpleTaskDone :: - MOVED: "Add a step before step 1" story 40,142 28×28 → app 39,256 28×28 :: dash-core #1207
+SimpleTaskDone :: - MOVED: "1 Mail summarizer" story 33,183 630×44 → app 33,297 590×44 :: dash-core #1207
+SimpleTaskDone :: - MOVED: "Mail summarizer" story 118,195 116×20 → app 117,309 112×20 :: dash-core #1207
+SimpleTaskDone :: - MOVED: "Add a step at the end" story 40,240 28×28 → app 39,354 28×28 :: dash-core #1207
+SimpleTaskDone :: - EXTRA in app (not in the story): "Starts weekdays at 08:00, or when you ask Click to change what starts it." at 33,191 :: dash-core #1207
+SimpleTaskDone :: - EXTRA in app (not in the story): "Starts weekdays at 08:00, or when you ask" at 83,199 :: dash-core #1207
+SimpleTaskDone :: - EXTRA in app (not in the story): "What Mail summarizer does" at 627,305 :: dash-core #1207
+SimpleTaskDone :: - EXTRA in app (not in the story): "Workflow complete Shows in Unread email summary" at 33,395 :: dash-core #1207
+SimpleTaskDone :: - EXTRA in app (not in the story): "Workflow complete" at 83,403 :: dash-core #1207
+
+# dash-core #1211 (John 2026-12-29; recorded 2026-12-30, "Yes, record them"):
+# a stop for your OK says what you approve, its buttons sit lower, and a step
+# stays folded behind View its work.
+LeadOpen :: - MOVED: "Approve plan" story 1022,351 96×28 → app 976,427 96×28 :: dash-core #1211
+LeadOpen :: - MOVED: "Send back…" story 1126,351 91×28 → app 1080,427 90×28 :: dash-core #1211
+LeadOpen :: - MOVED: "Open job" story 1225,351 70×28 → app 1178,427 70×28 :: dash-core #1211
+LeadOpen :: - MOVED: "Edit Planner's checks ›" story 1022,387 150×28 → app 976,463 151×28 :: dash-core #1211
+LeadOpen :: - MOVED: "Stop job" story 1296,387 66×28 → app 1256,463 67×28 :: dash-core #1211
+LeadOpen :: - MOVED: "Queue after #12" story 1009,542 111×28 → app 963,651 109×28 :: dash-core #1211
+LeadOpen :: - MOVED: "Tonight" story 1128,542 62×28 → app 1080,651 61×28 :: dash-core #1211
+LeadOpen :: - EXTRA in app (not in the story): "You approve the plan" at 976,155 :: dash-core #1211
+FolderClashOption :: - MOVED: "Approve plan" story 1022,410 96×28 → app 968,518 96×28 :: dash-core #1211
+FolderClashOption :: - MOVED: "Send back…" story 1126,410 91×28 → app 1072,518 90×28 :: dash-core #1211
+FolderClashOption :: - MOVED: "Open job" story 1225,410 70×28 → app 1170,518 70×28 :: dash-core #1211
+FolderClashOption :: - MOVED: "Edit Planner's checks ›" story 1022,446 150×28 → app 968,554 151×28 :: dash-core #1211
+FolderClashOption :: - MOVED: "Stop job" story 1296,446 66×28 → app 1274,554 67×28 :: dash-core #1211
+FolderClashOption :: - MOVED: "Answer here" story 1026,569 93×28 → app 972,677 91×28 :: dash-core #1211
+FolderClashOption :: - EXTRA in app (not in the story): "You approve the plan" at 968,267 :: dash-core #1211
+Jobs :: - MISSING in app: "see what it was told" (story at 1028,348 144×16) :: dash-core #1211
+Jobs :: - MISSING in app: "What this bot was given" (story at 567,373 134×16) :: dash-core #1211
+Jobs :: - MISSING in app: "The plan is ready: format the absolute value, then put the sign back; add tests " (story at 567,540 764×46) :: dash-core #1211
+Jobs :: - MOVED: "success Plan has steps and tests passed" story 567,621 764×16 → app 594,498 751×20 :: dash-core #1211
+Jobs :: - MISSING in app: "Show its full output" (story at 591,644 109×16) :: dash-core #1211
+Jobs :: - EXTRA in app (not in the story): "View its work" at 844,430 :: dash-core #1211
+Jobs :: - EXTRA in app (not in the story): "Show output" at 594,522 :: dash-core #1211
+Jobs :: - EXTRA in app (not in the story): "You approve the plan" at 558,582 :: dash-core #1211
+
+# DASH-67 (John 2026-12-30, "Yes, record both"): the schedule picker has Repeat
+# (At a time…) and Advanced: cron, so what's under them sits lower.
+SetupReady :: - MOVED: "M" story 755,330 34×28 → app 753,384 34×28 :: DASH-67
+SetupReady :: - MOVED: "T" story 797,330 34×28 → app 795,384 34×28 :: DASH-67
+SetupReady :: - MOVED: "W" story 839,330 34×28 → app 837,384 34×28 :: DASH-67
+SetupReady :: - MOVED: "09:00" story 774,370 80×36 → app 771,424 80×36 :: DASH-67
+SetupReady :: - MOVED: "07:00" story 862,374 53×28 → app 859,428 51×28 :: DASH-67
+SetupReady :: - MOVED: "An event is published" story 759,431 119×20 → app 757,521 121×20 :: DASH-67
+SetupReady :: - MOVED: "After another workflow finishes" story 759,476 177×20 → app 757,566 178×20 :: DASH-67
+SetupReady :: - EXTRA in app (not in the story): "At a time" at 817,336 :: DASH-67
+SetupReady :: - EXTRA in app (not in the story): "Advanced: cron ›" at 753,472 :: DASH-67
+SetupJustDownloaded :: - MOVED: "M" story 755,416 34×28 → app 753,470 34×28 :: DASH-67
+SetupJustDownloaded :: - MOVED: "T" story 797,416 34×28 → app 795,470 34×28 :: DASH-67
+SetupJustDownloaded :: - MOVED: "W" story 839,416 34×28 → app 837,470 34×28 :: DASH-67
+SetupJustDownloaded :: - MOVED: "09:00" story 774,456 80×36 → app 771,510 80×36 :: DASH-67
+SetupJustDownloaded :: - MOVED: "07:00" story 862,460 53×28 → app 859,514 51×28 :: DASH-67
+SetupJustDownloaded :: - MOVED: "An event is published" story 759,517 119×20 → app 757,607 121×20 :: DASH-67
+SetupJustDownloaded :: - MOVED: "After another workflow finishes" story 759,562 177×20 → app 757,652 178×20 :: DASH-67
+SetupJustDownloaded :: - EXTRA in app (not in the story): "At a time" at 817,422 :: DASH-67
+SetupJustDownloaded :: - EXTRA in app (not in the story): "Advanced: cron ›" at 753,558 :: DASH-67
+WorkflowCantTakeWork :: - MOVED: "M" story 755,416 34×28 → app 753,470 34×28 :: DASH-67
+WorkflowCantTakeWork :: - MOVED: "T" story 797,416 34×28 → app 795,470 34×28 :: DASH-67
+WorkflowCantTakeWork :: - MOVED: "W" story 839,416 34×28 → app 837,470 34×28 :: DASH-67
+WorkflowCantTakeWork :: - MOVED: "T" story 881,416 34×28 → app 879,470 34×28 :: DASH-67
+WorkflowCantTakeWork :: - MOVED: "F" story 923,416 34×28 → app 921,470 34×28 :: DASH-67
+WorkflowCantTakeWork :: - MOVED: "S" story 965,416 34×28 → app 963,470 34×28 :: DASH-67
+WorkflowCantTakeWork :: - MOVED: "S" story 1007,416 34×28 → app 1005,470 34×28 :: DASH-67
+WorkflowCantTakeWork :: - MOVED: "09:00" story 774,456 80×36 → app 771,510 80×36 :: DASH-67
+WorkflowCantTakeWork :: - MOVED: "07:00" story 862,460 53×28 → app 859,514 51×28 :: DASH-67
+WorkflowCantTakeWork :: - MOVED: "08:00" story 923,460 54×28 → app 918,514 52×28 :: DASH-67
+WorkflowCantTakeWork :: - MOVED: "09:00" story 985,460 54×28 → app 979,514 54×28 :: DASH-67
+WorkflowCantTakeWork :: - MOVED: "17:00" story 1047,460 50×28 → app 1041,514 48×28 :: DASH-67
+WorkflowCantTakeWork :: - MOVED: "An event is published" story 759,517 119×20 → app 757,607 121×20 :: DASH-67
+WorkflowCantTakeWork :: - MOVED: "An event is published" story 1300,517 34×19 → app 1302,607 34×19 :: DASH-67
+WorkflowCantTakeWork :: - MOVED: "After another workflow finishes" story 759,562 177×20 → app 757,652 178×20 :: DASH-67
+WorkflowCantTakeWork :: - MOVED: "After another workflow finishes" story 1300,562 34×19 → app 1302,652 34×19 :: DASH-67
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "At a time" at 817,422 :: DASH-67
+WorkflowCantTakeWork :: - EXTRA in app (not in the story): "Advanced: cron ›" at 753,558 :: DASH-67
+
+# Turn a team's bots on from Setup (John 2026-12-29; recorded 2026-12-30, "Yes,
+# record both"): a bot that's off counts as something to fix. The seed keeps
+# Triage off, so these screens show the warning and sit lower. The start tile's
+# words here are dash-core #1207's.
+WorkflowHowItRuns :: - MISSING in app: "Setup · Ready" (story at 892,15 128×34) :: dash-core c6e8337f
+WorkflowHowItRuns :: - MISSING in app: "Weekdays at 09:00 · or when you ask" (story at 33,85 630×44) :: dash-core c6e8337f
+WorkflowHowItRuns :: - MOVED: "Add a step before step 1" story 40,142 28×28 → app 39,636 28×28 :: dash-core c6e8337f
+WorkflowHowItRuns :: - MOVED: "1 Triage" story 33,183 575×44 → app 33,383 535×44 :: dash-core c6e8337f
+WorkflowHowItRuns :: - MOVED: "Triage" story 118,195 43×20 → app 117,395 43×20 :: dash-core c6e8337f
+WorkflowHowItRuns :: - MOVED: "Add a step before step 2" story 40,240 28×28 → app 39,538 28×28 :: dash-core c6e8337f
+WorkflowHowItRuns :: - MOVED: "2 Planner" story 33,281 549×44 → app 33,481 510×44 :: dash-core c6e8337f
+WorkflowHowItRuns :: - MOVED: "Planner" story 120,293 53×20 → app 117,493 52×20 :: dash-core c6e8337f
+WorkflowHowItRuns :: - MOVED: "3 Coder" story 33,379 575×44 → app 33,579 535×44 :: dash-core c6e8337f
+WorkflowHowItRuns :: - MOVED: "Coder" story 120,391 42×20 → app 117,591 41×20 :: dash-core c6e8337f
+WorkflowHowItRuns :: - MOVED: "4 Reviewer" story 33,477 494×44 → app 33,677 455×44 :: dash-core c6e8337f
+WorkflowHowItRuns :: - MOVED: "Reviewer" story 120,489 63×20 → app 117,689 62×20 :: dash-core c6e8337f
+WorkflowHowItRuns :: - MOVED: "Add a step at the end" story 40,534 28×28 → app 39,734 28×28 :: dash-core c6e8337f
+WorkflowHowItRuns :: - MOVED: "How it runs" story 738,117 149×20 → app 738,203 150×20 :: dash-core c6e8337f
+WorkflowHowItRuns :: - MOVED: "Starting the work" story 759,186 98×20 → app 759,272 97×20 :: dash-core c6e8337f
+WorkflowHowItRuns :: - MOVED: "Starting the work" story 1300,186 34×19 → app 1300,272 34×19 :: dash-core c6e8337f
+WorkflowHowItRuns :: - MOVED: "Merging" story 759,231 47×20 → app 759,317 47×20 :: dash-core c6e8337f
+WorkflowHowItRuns :: - MOVED: "Merging" story 1300,231 34×19 → app 1300,317 34×19 :: dash-core c6e8337f
+WorkflowHowItRuns :: - MOVED: "Budget…" story 738,284 71×28 → app 738,370 70×28 :: dash-core c6e8337f
+WorkflowHowItRuns :: - EXTRA in app (not in the story): "Setup · 1 to fix" at 895,15 :: dash-core c6e8337f
+WorkflowHowItRuns :: - EXTRA in app (not in the story): "This team can't take work yet" at 59,85 :: dash-core c6e8337f
+WorkflowHowItRuns :: - EXTRA in app (not in the story): "Setup" at 1303,113 :: dash-core c6e8337f
+WorkflowHowItRuns :: - EXTRA in app (not in the story): "Read the brief Optional. Click to say what you want from this workflow." at 33,171 :: dash-core c6e8337f
+WorkflowHowItRuns :: - EXTRA in app (not in the story): "Read the brief" at 83,179 :: dash-core c6e8337f
+WorkflowHowItRuns :: - EXTRA in app (not in the story): "Starts weekdays at 09:00, or when you ask Click to change what starts it." at 33,277 :: dash-core c6e8337f
+WorkflowHowItRuns :: - EXTRA in app (not in the story): "Starts weekdays at 09:00, or when you ask" at 83,285 :: dash-core c6e8337f
+WorkflowHowItRuns :: - EXTRA in app (not in the story): "What Triage does" at 627,391 :: dash-core c6e8337f
+WorkflowHowItRuns :: - EXTRA in app (not in the story): "What Planner does" at 627,489 :: dash-core c6e8337f
+WorkflowHowItRuns :: - EXTRA in app (not in the story): "What Coder does" at 627,587 :: dash-core c6e8337f
+WorkflowHowItRuns :: - EXTRA in app (not in the story): "What Reviewer does" at 627,685 :: dash-core c6e8337f
+WorkflowHowItRuns :: - EXTRA in app (not in the story): "Workflow complete Shows in Open tickets" at 33,775 :: dash-core c6e8337f
+WorkflowHowItRuns :: - EXTRA in app (not in the story): "Workflow complete" at 83,783 :: dash-core c6e8337f
+WorkflowNewCheck :: - MISSING in app: "Setup · Ready" (story at 892,15 128×34) :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Add a step before step 1" story 40,142 28×28 → app 39,169 28×28 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "1 Triage" story 33,183 575×44 → app 33,112 525×44 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "2 Planner" story 33,281 549×44 → app 33,210 500×44 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Planner" story 120,293 53×20 → app 117,222 52×20 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Add a step before step 3" story 40,338 28×28 → app 39,538 28×28 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "3 Coder" story 33,379 575×44 → app 33,481 525×44 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Coder" story 120,391 42×20 → app 117,493 41×20 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "4 Reviewer" story 33,477 494×44 → app 33,579 445×44 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Reviewer" story 120,489 63×20 → app 117,591 62×20 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Add a step at the end" story 40,534 28×28 → app 39,636 28×28 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Planner" story 738,97 82×28 → app 738,183 80×28 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Add a check" story 738,157 144×20 → app 738,243 144×20 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "New check" story 1249,149 102×28 → app 1253,235 98×28 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Pick a check" story 742,193 99×26 → app 742,279 98×26 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Run a command" story 843,193 118×26 → app 842,279 118×26 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "A bot's verdict" story 963,193 109×26 → app 962,279 109×26 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Find a check" story 738,235 614×42 → app 738,321 614×42 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Ticket has a size and a label Rules" story 739,321 536×48 → app 739,407 536×48 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Ticket has a size and a label" story 775,327 169×20 → app 775,413 174×20 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Lint passes Command" story 739,370 536×48 → app 739,456 536×48 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Lint passes" story 775,376 69×20 → app 775,462 71×20 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Review approved A bot judges" story 739,419 551×48 → app 739,505 550×48 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Review approved" story 775,425 107×20 → app 775,511 107×20 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "PR links its ticket Script" story 739,468 536×48 → app 739,554 536×48 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "PR links its ticket" story 775,474 101×20 → app 775,560 105×20 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Release notes mention every PR Script · came with Release notes" story 739,517 536×48 → app 739,603 536×48 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Release notes mention every PR" story 775,523 198×20 → app 775,609 200×20 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Ticket is still open Jira" story 739,566 536×48 → app 739,652 536×48 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Ticket is still open" story 775,572 109×20 → app 775,658 112×20 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Validate doesn't rewrite files Command · @trops/dash-check" story 739,650 536×48 → app 739,736 536×48 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Validate doesn't rewrite files" story 775,656 181×20 → app 775,742 181×20 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Only the planned files changed Git · @trops/dash-check" story 739,699 536×48 → app 739,785 536×48 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Only the planned files changed" story 775,705 191×20 → app 775,791 193×20 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Each commit is scoped Git · @trops/dash-check" story 739,748 536×48 → app 739,834 536×48 :: dash-core c6e8337f
+WorkflowNewCheck :: - MOVED: "Each commit is scoped" story 775,754 144×20 → app 775,840 143×20 :: dash-core c6e8337f
+WorkflowNewCheck :: - MISSING in app: "These files didn't change Git · @trops/dash-check" (story at 739,797 536×48) :: dash-core c6e8337f
+WorkflowNewCheck :: - MISSING in app: "These files didn't change" (story at 775,803 156×20) :: dash-core c6e8337f
+WorkflowNewCheck :: - MISSING in app: "Lockfile change is explained Git · @trops/dash-check" (story at 739,846 536×48) :: dash-core c6e8337f
+WorkflowNewCheck :: - MISSING in app: "Lockfile change is explained" (story at 775,852 175×20) :: dash-core c6e8337f
+WorkflowNewCheck :: - EXTRA in app (not in the story): "Setup · 1 to fix" at 895,15 :: dash-core c6e8337f
+WorkflowNewCheck :: - EXTRA in app (not in the story): "This team can't take work yet" at 59,85 :: dash-core c6e8337f
+WorkflowNewCheck :: - EXTRA in app (not in the story): "Setup" at 1303,113 :: dash-core c6e8337f
+WorkflowNewCheck :: - EXTRA in app (not in the story): "What Planner does" at 617,218 :: dash-core c6e8337f
+WorkflowNewCheck :: - EXTRA in app (not in the story): "Does the work" at 63,263 :: dash-core c6e8337f
+WorkflowNewCheck :: - EXTRA in app (not in the story): "You approve the plan" at 63,295 :: dash-core c6e8337f
+WorkflowNewCheck :: - EXTRA in app (not in the story): "On success" at 37,355 :: dash-core c6e8337f
+WorkflowNewCheck :: - EXTRA in app (not in the story): "On failure" at 37,387 :: dash-core c6e8337f
+WorkflowNewCheck :: - EXTRA in app (not in the story): "What Coder does" at 617,489 :: dash-core c6e8337f
+WorkflowNewCheck :: - EXTRA in app (not in the story): "What Reviewer does" at 617,587 :: dash-core c6e8337f
+WorkflowNewCheck :: - EXTRA in app (not in the story): "Workflow complete Shows in Open tickets" at 33,677 :: dash-core c6e8337f
+WorkflowNewCheck :: - EXTRA in app (not in the story): "Workflow complete" at 83,685 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - MISSING in app: "Setup · Ready" (story at 892,15 128×34) :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - MOVED: "Add a step before step 1" story 40,142 28×28 → app 39,169 28×28 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - MOVED: "1 Triage" story 33,183 575×44 → app 33,112 525×44 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - MOVED: "2 Planner" story 33,281 549×44 → app 33,210 500×44 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - MOVED: "Planner" story 120,293 53×20 → app 117,222 52×20 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - MOVED: "Add a step before step 3" story 40,338 28×28 → app 39,538 28×28 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - MOVED: "3 Coder" story 33,379 575×44 → app 33,481 525×44 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - MOVED: "Coder" story 120,391 42×20 → app 117,493 41×20 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - MOVED: "4 Reviewer" story 33,477 494×44 → app 33,579 445×44 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - MOVED: "Reviewer" story 120,489 63×20 → app 117,591 62×20 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - MOVED: "Add a step at the end" story 40,534 28×28 → app 39,636 28×28 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - MOVED: "All checks" story 738,97 97×28 → app 738,183 96×28 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - MOVED: "Plan lists files and their tests" story 738,161 614×36 → app 738,247 614×36 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - MOVED: "Planner" story 755,709 580×36 → app 755,757 580×36 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "Setup · 1 to fix" at 895,15 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "This team can't take work yet" at 59,85 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "Setup" at 1303,113 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "What Planner does" at 617,218 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "Does the work" at 63,263 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "You approve the plan" at 63,295 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "On success" at 37,355 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "On failure" at 37,387 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "What Coder does" at 617,489 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "What Reviewer does" at 617,587 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "Workflow complete Shows in Open tickets" at 33,677 :: dash-core c6e8337f
+WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "Workflow complete" at 83,685 :: dash-core c6e8337f
+# dash-core #1199 (drawing 30, John 2026-12-28; recorded 2026-12-30, "Yes,
+# record it"): + (Add a picture) is left in the lead's message box, so what you
+# type starts further right.
+LeadOpen :: - EXTRA in app (not in the story): "Message the lead" at 1017,834 :: dash-core #1199
+NewDashboardLeadRunning :: - MOVED: "Message Inbox summary lead" story 1009,851 300×36 → app 1017,834 259×40 :: dash-core #1199
+FolderClashOption :: - MOVED: "Message Code Factory lead" story 1009,851 300×36 → app 1017,834 259×40 :: dash-core #1199

@@ -3,7 +3,7 @@
 // update or a change to an exemplar widget (DASH-201).
 
 /** The dash-react these props were read from. */
-export const DASH_REACT_VERSION = "1.0.147";
+export const DASH_REACT_VERSION = "1.0.149";
 
 /**
  * Component → { props, defaults, forwards }: the props it reads,
@@ -613,11 +613,13 @@ export const DASH_REACT_PROPS = {
             "className",
             "disabled",
             "hint",
+            "leading",
             "onChange",
             "onKeyDown",
             "onSend",
             "onStop",
             "placeholder",
+            "ready",
             "rows",
             "sendLabel",
             "value",
@@ -629,9 +631,11 @@ export const DASH_REACT_PROPS = {
             className: '""',
             disabled: "false",
             hint: '"Enter to send · Shift+Enter for a new line"',
+            leading: "null",
             onKeyDown: "null",
             onStop: "null",
             placeholder: '"Type a message…"',
+            ready: "false",
             rows: "2",
             sendLabel: '"Send"',
             value: '""',
