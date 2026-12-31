@@ -1430,3 +1430,55 @@ WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "Workflow complete"
 LeadOpen :: - EXTRA in app (not in the story): "Message the lead" at 1017,834 :: dash-core #1199
 NewDashboardLeadRunning :: - MOVED: "Message Inbox summary lead" story 1009,851 300×36 → app 1017,834 259×40 :: dash-core #1199
 FolderClashOption :: - MOVED: "Message Code Factory lead" story 1009,851 300×36 → app 1017,834 259×40 :: dash-core #1199
+# DASH-360 and DASH-369 (John 2026-12-31, "Yes, record them", to a picture
+# that marks each): the Add provider button; the Provider profiles section,
+# which moves the rows below it down, some past the first screenful; Thinks
+# and Answers in place of each job's one style menu ("Not set").
+SettingsAiModels :: - RESIZED: "Run AI with" story 297,184 1076×25 → app 297,189 957×25 :: DASH-343
+SettingsAiModels :: - MOVED: "Default models" story 297,428 874×25 → app 297,546 870×25 :: DASH-343
+SettingsAiModels :: - MOVED: "Check now" story 1289,427 84×28 → app 1289,544 84×28 :: DASH-343
+SettingsAiModels :: - MOVED: "Opus 5.5 (built in)" story 885,506 224×32 → app 809,759 208×32 :: DASH-343
+SettingsAiModels :: - MISSING in app: "Not set" (story at 1121,504 128×36) :: DASH-343
+SettingsAiModels :: - MISSING in app: "Haiku 5.5 (built in)" (story at 885,559 224×32) :: DASH-343
+SettingsAiModels :: - MISSING in app: "Not set" (story at 1121,557 128×36) :: DASH-343
+SettingsAiModels :: - MOVED: "Opus 5.5 (built in)" story 885,612 224×32 → app 809,653 208×32 :: DASH-343
+SettingsAiModels :: - MISSING in app: "Not set" (story at 1121,610 128×36) :: DASH-343
+SettingsAiModels :: - MISSING in app: "Sonnet 5.5 (built in)" (story at 885,665 224×32) :: DASH-343
+SettingsAiModels :: - MISSING in app: "Not set" (story at 1121,663 128×36) :: DASH-343
+SettingsAiModels :: - MISSING in app: "Sonnet 5.5 (built in)" (story at 885,718 224×32) :: DASH-343
+SettingsAiModels :: - MISSING in app: "Not set" (story at 1121,716 128×36) :: DASH-343
+SettingsAiModels :: - MOVED: "Haiku 5.5 (built in)" story 885,771 224×32 → app 809,706 208×32 :: DASH-343
+SettingsAiModels :: - MISSING in app: "Not set" (story at 1121,769 128×36) :: DASH-343
+SettingsAiModels :: - EXTRA in app (not in the story): "Add provider" at 1266,184 :: DASH-343
+SettingsAiModels :: - EXTRA in app (not in the story): "Provider profiles" at 297,430 :: DASH-343
+SettingsAiModels :: - EXTRA in app (not in the story): "New provider profile" at 1220,425 :: DASH-343
+SettingsAiModels :: - EXTRA in app (not in the story): "Medium" at 1029,653 :: DASH-343
+SettingsAiModels :: - EXTRA in app (not in the story): "Normal" at 1153,653 :: DASH-343
+SettingsAiModels :: - EXTRA in app (not in the story): "Medium" at 1029,706 :: DASH-343
+SettingsAiModels :: - EXTRA in app (not in the story): "Normal" at 1153,706 :: DASH-343
+SettingsAiModels :: - EXTRA in app (not in the story): "Medium" at 1029,759 :: DASH-343
+SettingsAiModels :: - EXTRA in app (not in the story): "Normal" at 1153,759 :: DASH-343
+SettingsAiModelsApiKey :: - RESIZED: "Run AI with" story 297,184 1076×25 → app 297,189 957×25 :: DASH-343
+SettingsAiModelsApiKey :: - MOVED: "Default models" story 297,428 874×25 → app 297,546 870×25 :: DASH-343
+SettingsAiModelsApiKey :: - MOVED: "Check now" story 1289,427 84×28 → app 1289,544 84×28 :: DASH-343
+SettingsAiModelsApiKey :: - MOVED: "Opus 5.5 (built in)" story 885,521 224×32 → app 809,775 208×32 :: DASH-343
+SettingsAiModelsApiKey :: - MISSING in app: "Not set" (story at 1121,519 128×36) :: DASH-343
+SettingsAiModelsApiKey :: - MISSING in app: "Haiku 5.5 (built in)" (story at 885,574 224×32) :: DASH-343
+SettingsAiModelsApiKey :: - MISSING in app: "Not set" (story at 1121,572 128×36) :: DASH-343
+SettingsAiModelsApiKey :: - MOVED: "Opus 5.5 (built in)" story 885,627 224×32 → app 809,669 208×32 :: DASH-343
+SettingsAiModelsApiKey :: - MISSING in app: "Not set" (story at 1121,625 128×36) :: DASH-343
+SettingsAiModelsApiKey :: - MISSING in app: "Sonnet 5.5 (built in)" (story at 885,680 224×32) :: DASH-343
+SettingsAiModelsApiKey :: - MISSING in app: "Not set" (story at 1121,678 128×36) :: DASH-343
+SettingsAiModelsApiKey :: - MISSING in app: "Sonnet 5.5 (built in)" (story at 885,733 224×32) :: DASH-343
+SettingsAiModelsApiKey :: - MISSING in app: "Not set" (story at 1121,731 128×36) :: DASH-343
+SettingsAiModelsApiKey :: - MOVED: "Haiku 5.5 (built in)" story 885,786 224×32 → app 809,722 208×32 :: DASH-343
+SettingsAiModelsApiKey :: - MISSING in app: "Not set" (story at 1121,784 128×36) :: DASH-343
+SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Add provider" at 1266,184 :: DASH-343
+SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Provider profiles" at 297,430 :: DASH-343
+SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "New provider profile" at 1220,425 :: DASH-343
+SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Medium" at 1029,669 :: DASH-343
+SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Normal" at 1153,669 :: DASH-343
+SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Medium" at 1029,722 :: DASH-343
+SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Normal" at 1153,722 :: DASH-343
+SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Medium" at 1029,775 :: DASH-343
+SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Normal" at 1153,775 :: DASH-343
