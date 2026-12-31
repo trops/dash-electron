@@ -227,6 +227,8 @@ const coreFile = (() => {
     };
 })();
 const FEATURES = {
+    // dash-core DASH-360: the user's own model server, by its URL.
+    "own-model": () => coreFile("dist/index.js").includes("Your own model"),
     // A job waiting for your answer still waits after Dash is closed.
     "waiting-jobs-survive": () =>
         coreFile("dist/electron/index.js").includes('"held.json"'),
