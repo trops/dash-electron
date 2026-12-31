@@ -1429,3 +1429,4 @@ WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "Workflow complete"
 # type starts further right.
 LeadOpen :: - EXTRA in app (not in the story): "Message the lead" at 1017,834 :: dash-core #1199
 NewDashboardLeadRunning :: - MOVED: "Message Inbox summary lead" story 1009,851 300×36 → app 1017,834 259×40 :: dash-core #1199
+FolderClashOption :: - MOVED: "Message Code Factory lead" story 1009,851 300×36 → app 1017,834 259×40 :: dash-core #1199
