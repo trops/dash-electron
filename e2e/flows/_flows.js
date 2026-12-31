@@ -228,7 +228,7 @@ const coreFile = (() => {
 })();
 const FEATURES = {
     // dash-core DASH-360: the user's own model server, by its URL.
-    "own-model": () => coreFile("dist/index.js").includes("Your own model"),
+    "own-model": () => coreFile("dist/index.js").includes("ai-server-"),
     // dash-core DASH-369: provider profiles; a model's own thinking levels
     // and an answer length, in place of Brief, Normal and Thorough.
     "provider-profiles": () =>

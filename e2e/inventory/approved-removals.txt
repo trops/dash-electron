@@ -511,7 +511,8 @@ workflow/empty :: button · Only when you ask. Click to add a schedule. :: dash-
 # John, 2026-12-31, "Yes, build it", to the plan that names each change). How
 # much it thinks is still there, as the model's own levels in a list like
 # Model's; Quick, Standard and Deep are now one Provider profile field; a job's
-# style is now its Thinks and Answers.
+# style is now its Thinks and Answers. The "More" button's words also name
+# thinking and answer length, which moved under it.
 botsettings/Model :: select · How much it thinks :: DASH-369
 addbot/Model :: button · Quick :: DASH-369
 addbot/Model :: button · Standard :: DASH-369
@@ -523,3 +524,4 @@ settings/AI models :: select · Create · Builder style :: DASH-369
 settings/AI models :: select · Create · Checker style :: DASH-369
 settings/AI models :: select · Create · Scout style :: DASH-369
 settings/AI models :: select · Dash Lead style :: DASH-369
+addbot/Model :: button · More: model, model source, cost and time limits, engine :: DASH-369

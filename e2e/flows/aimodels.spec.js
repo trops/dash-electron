@@ -522,6 +522,13 @@ test("SM-M14 Change it, and remove it once nothing uses it", async ({
         );
         await pickModel(page, jobModel(page, "Bots"), /qwen3:32b/);
         await save(page).click();
+        // Bots that need files or commands stay on what they use now.
+        if (F.core.has("provider-profiles")) {
+            await page
+                .locator('[data-testid="ai-keep-bots"]')
+                .getByRole("button", { name: /^Keep / })
+                .click();
+        }
         await until(
             async () => (await settings(page)).defaults.bots.provider === id,
             "bots run on it"
