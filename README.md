@@ -99,14 +99,29 @@ The full guide is [Bots, Checks and Jobs](https://github.com/trops/dash-core/blo
 
 ### Settings
 
-| Group                | What's there                                                                      |
-| -------------------- | --------------------------------------------------------------------------------- |
-| **Capabilities**     | AI models, Connections, Skills                                                    |
-| **What you build**   | Dashboards, Bots & teams, Widgets, Themes, Workflow checks                        |
-| **What's happening** | Jobs, Issues, Spending, Activity log                                              |
-| **How Dash behaves** | Permissions & approvals, Notifications, Account & app (with MCP Server), Profiles |
+| Group                 | What's there                                               |
+| --------------------- | ---------------------------------------------------------- |
+| _(first, no heading)_ | Account & app, Profiles                                    |
+| **Capabilities**      | AI models, Connections, MCP Server, Skills                 |
+| **What you build**    | Dashboards, Bots & teams, Widgets, Themes, Workflow checks |
+| **What's happening**  | Jobs, Issues, Spending, Activity log                       |
+| **How Dash behaves**  | Permissions & approvals, Notifications                     |
 
 A **connection** is a service Dash can use. In code and in the MCP tools it's called a **provider**.
+
+### Do I need an account?
+
+No. Without signing in you can make and run everything, connect apps and AI models, install and update public items from the Dash Registry, and save a profile file or a full backup.
+
+A free registry account (**Settings › Account & app**) is for:
+
+-   **Sharing:** publishing a widget, theme, dashboard, bot or team, and managing what you published
+-   **Private items:** seeing, installing and updating your own and those shared with you
+-   **Your setup on another computer:** saving a profile to your account and loading it there
+-   **Changing a widget you published** in place, without making a copy
+-   **Exporting** a dashboard or a team to a file, so what leaves Dash carries its maker's name
+
+Dash asks you to sign in when something needs it. This account is separate from your sign-ins to AI models and connections.
 
 ## Documentation
 
@@ -436,7 +451,7 @@ Dash includes a built-in MCP (Model Context Protocol) server that lets external 
 
 ### Connecting a Client
 
-Open **Settings › Account & app**, find **MCP Server** and choose **Start server**. **Connect an app** there has ready-to-paste setup for most apps and for Claude Code, with your token and certificate path filled in. It looks like this:
+Open **Settings › MCP Server** and choose **Start server**. **Connect an app** there has ready-to-paste setup for most apps and for Claude Code, with your token and certificate path filled in. It looks like this:
 
 ```json
 {

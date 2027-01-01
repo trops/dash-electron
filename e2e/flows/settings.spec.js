@@ -466,6 +466,25 @@ test("S12 Account & app: delete finished jobs after 90 days", async ({
     );
 });
 
+test("S12f Account & app, signed out: the ⓘ says why to sign in", async ({
+    app: { page },
+}) => {
+    test.skip(!F.core.has("why-sign-in"), "needs the Why sign in note");
+    await open(page, "Account & app");
+    await expect(
+        page.getByText("You can use Dash without an account.")
+    ).toBeVisible();
+    const note = page.getByTestId("why-sign-in-note");
+    await expect(note).toHaveCount(0);
+    await page.getByRole("button", { name: "About Why sign in" }).click();
+    await expect(note).toContainText("Publish what you make");
+    await expect(note).toContainText("Export a dashboard or team to a file");
+    // Escape closes the note, not Settings.
+    await page.keyboard.press("Escape");
+    await expect(note).toHaveCount(0);
+    await expect(nav(page)).toBeVisible();
+});
+
 test("S13 AI models: time per run", async ({ app: { page } }) => {
     await open(page, "AI models");
     await page
