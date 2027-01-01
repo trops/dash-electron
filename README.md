@@ -443,7 +443,7 @@ Dash includes a built-in MCP (Model Context Protocol) server that lets external 
 
 ### Overview
 
--   **Localhost only** — binds to `127.0.0.1` (never exposed to the network)
+-   **Localhost only** — binds to `127.0.0.1`. Computers you choose at home can ask team leads questions if you turn on **Other computers** (off by default)
 -   **Endpoint:** `https://127.0.0.1:3141/mcp` (the port can be changed)
 -   **Certificate:** self-signed, made by Dash on first start
 -   **Authentication:** Bearer token (auto-generated)

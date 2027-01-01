@@ -845,6 +845,12 @@ const {
     MCP_DASH_SERVER_GET_TOKEN,
     MCP_DASH_SERVER_LIST_TOOLS,
     MCP_DASH_SERVER_SET_TOOL_ON,
+    MCP_OTHER_COMPUTERS_GET,
+    MCP_OTHER_COMPUTERS_SET_ON,
+    MCP_OTHER_COMPUTERS_ADD,
+    MCP_OTHER_COMPUTERS_REMOVE,
+    MCP_OTHER_COMPUTERS_NEW_KEY,
+    MCP_OTHER_COMPUTERS_GET_KEY,
     BOTS_LIST,
     BOTS_GET,
     BOTS_SAVE,
@@ -2173,6 +2179,28 @@ function createWindow() {
                 !!(msg && msg.on)
             )
         );
+        // Settings › MCP Server › Other computers (DASH-371), on a dash-core
+        // that has it.
+        if (MCP_OTHER_COMPUTERS_GET) {
+            logger.loggedHandle(MCP_OTHER_COMPUTERS_GET, () =>
+                mcpDashServerController.getOtherComputers()
+            );
+            logger.loggedHandle(MCP_OTHER_COMPUTERS_SET_ON, (e, msg) =>
+                mcpDashServerController.setOtherComputersOn(!!(msg && msg.on))
+            );
+            logger.loggedHandle(MCP_OTHER_COMPUTERS_ADD, (e, msg) =>
+                mcpDashServerController.addOtherComputer(msg || {})
+            );
+            logger.loggedHandle(MCP_OTHER_COMPUTERS_REMOVE, (e, msg) =>
+                mcpDashServerController.removeOtherComputer(msg && msg.id)
+            );
+            logger.loggedHandle(MCP_OTHER_COMPUTERS_NEW_KEY, (e, msg) =>
+                mcpDashServerController.newOtherComputerKey(msg && msg.id)
+            );
+            logger.loggedHandle(MCP_OTHER_COMPUTERS_GET_KEY, (e, msg) =>
+                mcpDashServerController.getOtherComputerKey(msg && msg.id)
+            );
+        }
 
         // --- WebSocket ---
         logger.loggedHandle(WS_CONNECT, (e, message) =>
@@ -4444,7 +4472,9 @@ app.on("window-all-closed", () => {
     mcpController.stopAllServers().catch((err) => {
         console.error("[electron] Error stopping MCP servers:", err);
     });
-    mcpDashServerController.stopServer(mainWindow).catch((err) => {
+    // No window passed: Dash is closing, the user didn't turn the server off,
+    // so it stays saved as on and comes back with the next window.
+    mcpDashServerController.stopServer(null).catch((err) => {
         console.error("[electron] Error stopping MCP Dash Server:", err);
     });
     webSocketController.disconnectAll().catch((err) => {
@@ -4485,5 +4515,11 @@ app.on("activate", () => {
     logger.logLifecycle("app-activated");
     if (windows.size === 0) {
         createWindow();
+        // Closing the last window stopped it (window-all-closed); start it
+        // again if it was on (DASH-371). Still running in the background:
+        // this changes nothing.
+        mcpDashServerController.autoStart(mainWindow).catch((err) => {
+            console.error("[electron] MCP Dash Server restart failed:", err);
+        });
     }
 });
