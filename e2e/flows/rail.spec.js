@@ -127,12 +127,10 @@ test("R11 A question to the lead is a conversation, not a job", async ({
     await F.railTabs(page).filter({ hasText: "History" }).click();
     await expect(F.railJob(page, "#10").first()).toBeVisible();
     await expect(F.railJob(page, `#${record.number} `)).toHaveCount(0);
+    // It carried on the lead's newest chat, which keeps its own title.
     await expect(
-        page
-            .locator('[data-testid="planner-chat"]')
-            .filter({ hasText: QUESTION })
-            .first()
-    ).toBeVisible();
+        page.locator('[data-testid="planner-chat"]').first()
+    ).toContainText("What's left on DASH-264?");
     // Settings › Jobs lists the real ones only.
     await page
         .getByRole("button", { name: /^Settings/ })

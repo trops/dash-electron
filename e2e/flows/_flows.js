@@ -440,7 +440,7 @@ const FEATURES = {
     // A question only the lead answered is a conversation, never shown as a
     // job (John, 2026-12-31; dash-core DASH-370).
     "lead-questions": () =>
-        coreFile("dist/index.js").includes("function isQuestion("),
+        coreFile("dist/electron/index.js").includes("jobRequest"),
     "all-leads": () => coreFile("dist/index.js").includes('"lead-dock-lead"'),
     // dash-core DASH-330 (John 2026-12-18): the Inbox's board cards (W3
     // Same folder, Plan, Question) and the replies a lead offers.
