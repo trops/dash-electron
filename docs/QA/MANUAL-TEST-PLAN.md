@@ -309,6 +309,8 @@ Open Settings from **Account** at the bottom of the left nav (your name, when si
 -   [ ] **Notifications** — toggle global on/off. Pick a widget that emits notifications, toggle the per-widget setting, verify the change.
 -   [ ] **MCP Server** — toggle the embedded server on. Copy the auth token. Change the port; restart; verify the new port.
 -   [ ] **MCP Server, port in use** — with the server off, start a second Dash (or anything) on its port, then toggle it on: "Port … is already in use" shows and stays (more than a few seconds). Type another port while it's off, press Tab, toggle on: it starts on the new port.
+-   [ ] **MCP Server, other computers** — with the server on, turn on **Let other computers connect** and add a second computer on your network. From it, `curl` the address shown with its key: it answers. From a computer that isn't listed, the connection is closed. **Remove** the computer: refused at once.
+-   [ ] **MCP Server, reopen (Mac)** — with the server on and "Keep bots running" off, close the last window, then click Dash in the Dock: the server is running again. Stop it, close and reopen: it stays off.
 -   [ ] **AI** — switch backend Claude Code CLI ↔ Anthropic API. The **Model** list is the curated one either way (it isn't fetched for the CLI); pick a model and it sticks.
 -   [ ] **Account** — sign out (token cleared). Sign back in (different account is fine, or the same one). Owned-packages list reflects the signed-in user.
 

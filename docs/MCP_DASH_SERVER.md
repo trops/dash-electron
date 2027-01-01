@@ -78,6 +78,22 @@ The server uses HTTPS with an auto-generated self-signed certificate:
 -   **TLS:** Self-signed cert for `127.0.0.1` and `localhost`, auto-generated on first start
 -   **Health check:** `curl --cacert /path/to/Dash/certs/cert.pem https://127.0.0.1:3141/health`
 
+### From another computer at home
+
+An app on another computer, such as a voice assistant, can ask a team's lead too. It's off by default.
+
+1. Settings › MCP Server › **Other computers**: turn on **Let other computers connect**.
+2. **+ Add a computer**: its name and its IP address. Use an address that doesn't change.
+3. In the app on that computer, use the **Address** shown (`https://<this computer's address>:3143/mcp`) and that computer's own key (**Copy key**), sent as `Authorization: Bearer <key>`.
+4. If the app can check a certificate, give it the one from **Certificate › Copy**.
+
+What it can use: `list_teams`, `ask_team_lead`, `list_tasks` and `get_task_status`. It can't give a task or change anything. The switches under Tools apply here too.
+
+-   Requests are `POST /mcp` with one JSON-RPC message of up to 64 KB; the answer is plain JSON.
+-   Each key works only from its own computer's address. The main token doesn't work here, and these keys don't work on `127.0.0.1`.
+-   **New key** stops the old one at once. **Remove** and the switch cut access at once.
+-   Dash has to be open with its MCP server running.
+
 ### 3. Verify Connection
 
 Once connected, your MCP client should show the Dash server with its tools, 3 prompts, and 5 resources. In Claude Desktop, look for the hammer icon showing "dash" in the MCP server list.
@@ -767,7 +783,7 @@ Or from a website:
 ## Security
 
 -   **HTTPS with self-signed cert** — TLS encryption on all connections. Certificate auto-generated on first start, stored in the `certs/` folder of Dash's data folder (on a Mac, `~/Library/Application Support/Dash/certs/`)
--   **Localhost only** — the server binds to `127.0.0.1` and is never exposed to the network
+-   **Localhost only** — the server binds to `127.0.0.1`. With **Other computers** on and at least one computer listed, a second listener (port `3143`) opens on this computer's home network address; a connection from an address that isn't listed is closed before anything is sent. Only addresses on your own network can be added. Don't forward that port on your router
 -   **Bearer token** — every request must include the `Authorization` header with the correct token
 -   **No secrets in responses** — credential values are never returned by any tool or resource
 -   **Encrypted storage** — all provider credentials are encrypted at rest
@@ -778,13 +794,14 @@ Or from a website:
 
 ## Configuration
 
-| Setting | Default             | Location              |
-| ------- | ------------------- | --------------------- |
-| Port    | `3141`              | Settings › MCP Server |
-| Token   | Auto-generated UUID | Settings › MCP Server |
-| Enabled | Off                 | Settings › MCP Server |
+| Setting         | Default             | Location                                |
+| --------------- | ------------------- | --------------------------------------- |
+| Port            | `3141`              | Settings › MCP Server                   |
+| Token           | Auto-generated UUID | Settings › MCP Server                   |
+| Enabled         | Off                 | Settings › MCP Server                   |
+| Other computers | Off, port `3143`    | Settings › MCP Server › Other computers |
 
-The server auto-starts when enabled and the app launches. It shuts down gracefully when the app closes.
+The server auto-starts when enabled and the app launches. It shuts down gracefully when the app closes, and starts again when a closed Dash is reopened (on a Mac, from the Dock).
 
 ---
 

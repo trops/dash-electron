@@ -3783,6 +3783,7 @@
         "input:text · Port",
         "input:text · e.g. purple otter",
         "switch · All teams, including new ones",
-        "switch · Ask me before an app creates or changes a bot"
+        "switch · Ask me before an app creates or changes a bot",
+        "switch · Let other computers connect"
     ]
 }

@@ -450,6 +450,78 @@ test("S12e MCP Server: Ask me before an app creates or changes a bot is saved by
     await until(async () => (await asks()) === false, "saved: off");
 });
 
+test("S12f MCP Server: Other computers is off at first; add, copy key, new key, remove and off are saved", async ({
+    app: { page, electronApp },
+}) => {
+    test.skip(!F.core.has("other-computers"), "needs dash-core DASH-371");
+    const state = () => F.api(page, "mcpDashServer.getOtherComputers");
+    const key = async (id) =>
+        (await F.api(page, "mcpDashServer.getOtherComputerKey", id)).token;
+    expect((await state()).on, "off until turned on").toBe(false);
+
+    // Search finds it by name.
+    await open(page);
+    await page
+        .getByRole("textbox", { name: "Search settings" })
+        .or(page.getByRole("searchbox", { name: "Search settings" }))
+        .first()
+        .fill("other computers");
+    await page.keyboard.press("Enter");
+    const part = page.getByTestId("other-computers");
+    const sw = part.getByRole("switch", {
+        name: "Let other computers connect",
+    });
+    await expect(sw).not.toBeChecked();
+    await sw.click();
+    await until(async () => (await state()).on, "saved: on");
+    await expect(part.getByText(/nothing can connect/)).toBeVisible();
+
+    // An address on the internet isn't taken, and says why.
+    const add = async (name, address) => {
+        await part.getByLabel("Name").fill(name);
+        await part.getByLabel("IP address").fill(address);
+        await part.getByRole("button", { name: "Add computer" }).click();
+    };
+    await part.getByRole("button", { name: "+ Add a computer" }).click();
+    await add("Kitchen tablet", "8.8.8.8");
+    await expect(part.getByText(/your own network/)).toBeVisible();
+    expect((await state()).computers).toHaveLength(0);
+    await add("Kitchen tablet", "192.168.77.60");
+    const row = part.getByTestId("other-computer-192.168.77.60");
+    await expect(row).toContainText("Never used");
+    const [saved] = (await state()).computers;
+    expect(saved).toMatchObject({
+        name: "Kitchen tablet",
+        address: "192.168.77.60",
+    });
+    // The list never carries a key. The server is off, so nothing listens.
+    expect(JSON.stringify(await state())).not.toContain(await key(saved.id));
+    expect((await state()).listening).toBe(false);
+
+    const clip = () =>
+        electronApp.evaluate(({ clipboard }) => clipboard.readText());
+    const first = await key(saved.id);
+    await row
+        .getByRole("button", { name: "Copy key for Kitchen tablet" })
+        .click();
+    await until(async () => (await clip()) === first, "its key is copied");
+    await row
+        .getByRole("button", { name: "New key for Kitchen tablet" })
+        .click();
+    await until(async () => (await key(saved.id)) !== first, "a new key");
+
+    await sw.click();
+    await until(async () => !(await state()).on, "saved: off");
+    expect((await state()).computers, "off keeps the list").toHaveLength(1);
+    await sw.click();
+    await row.getByRole("button", { name: "Remove Kitchen tablet" }).click();
+    await until(
+        async () => (await state()).computers.length === 0,
+        "saved: removed"
+    );
+    await expect(row).toHaveCount(0);
+});
+
 test("S12 Account & app: delete finished jobs after 90 days", async ({
     app: { page },
 }) => {

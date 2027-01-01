@@ -99,12 +99,12 @@ The full guide is [Bots, Checks and Jobs](https://github.com/trops/dash-core/blo
 
 ### Settings
 
-| Group                | What's there                                                                      |
-| -------------------- | --------------------------------------------------------------------------------- |
-| **Capabilities**     | AI models, Connections, Skills                                                    |
-| **What you build**   | Dashboards, Bots & teams, Widgets, Themes, Workflow checks                        |
-| **What's happening** | Jobs, Issues, Spending, Activity log                                              |
-| **How Dash behaves** | Permissions & approvals, Notifications, Account & app (with MCP Server), Profiles |
+| Group                | What's there                                                                |
+| -------------------- | --------------------------------------------------------------------------- |
+| **Capabilities**     | AI models, Connections, Skills                                              |
+| **What you build**   | Dashboards, Bots & teams, Widgets, Themes, Workflow checks                  |
+| **What's happening** | Jobs, Issues, Spending, Activity log                                        |
+| **How Dash behaves** | Permissions & approvals, Notifications, MCP Server, Account & app, Profiles |
 
 A **connection** is a service Dash can use. In code and in the MCP tools it's called a **provider**.
 
@@ -428,7 +428,7 @@ Dash includes a built-in MCP (Model Context Protocol) server that lets external 
 
 ### Overview
 
--   **Localhost only** — binds to `127.0.0.1` (never exposed to the network)
+-   **Localhost only** — binds to `127.0.0.1`. Computers you choose at home can ask team leads questions if you turn on **Other computers** (off by default)
 -   **Endpoint:** `https://127.0.0.1:3141/mcp` (the port can be changed)
 -   **Certificate:** self-signed, made by Dash on first start
 -   **Authentication:** Bearer token (auto-generated)
@@ -436,7 +436,7 @@ Dash includes a built-in MCP (Model Context Protocol) server that lets external 
 
 ### Connecting a Client
 
-Open **Settings › Account & app**, find **MCP Server** and choose **Start server**. **Connect an app** there has ready-to-paste setup for most apps and for Claude Code, with your token and certificate path filled in. It looks like this:
+Open **Settings › MCP Server** and choose **Start server**. **Connect an app** there has ready-to-paste setup for most apps and for Claude Code, with your token and certificate path filled in. It looks like this:
 
 ```json
 {
