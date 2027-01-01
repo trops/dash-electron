@@ -341,9 +341,13 @@ test("S12b MCP Server: All teams, including new ones covers bots and tasks", asy
         name: "All teams, including new ones",
     });
     await all.click();
-    await expect(
-        page.getByRole("checkbox", { name: "Code Factory", exact: true })
-    ).toBeDisabled();
+    // DASH-373: no list of teams here; before it, their boxes lock.
+    const team = page.getByRole("checkbox", {
+        name: "Code Factory",
+        exact: true,
+    });
+    if (F.core.has("mcp-tools-grid")) await expect(team).toHaveCount(0);
+    else await expect(team).toBeDisabled();
     await footerSave(page).click();
     await until(async () => (await settings()).allTeams === true, "saved: on");
     await all.click();
@@ -391,6 +395,59 @@ test("S12c MCP Server is its own page, whole; Account & app keeps the rest", asy
         .fill("claude desktop");
     await page.keyboard.press("Enter");
     await expect(mcp).toBeVisible();
+});
+
+test("S12d MCP Server: every tool is a box in the grid; Safe only, Select all and one tool are saved by Save", async ({
+    app: { page },
+}) => {
+    test.skip(!F.core.has("mcp-tools-grid"), "needs dash-core DASH-373");
+    const tools = () => F.api(page, "mcpDashServer.listTools");
+    const on = async (want) => (await tools()).every((t) => t.on === !!want(t));
+    const all = await tools();
+    await open(page, "MCP Server");
+    const grid = page.getByTestId("mcp-tools-section");
+    const box = (name) => grid.getByRole("checkbox", { name, exact: true });
+    await expect(grid.getByRole("checkbox")).toHaveCount(all.length);
+    for (const t of all) {
+        await expect(box(t.name)).toBeVisible();
+        await expect(box(t.name)).toBeChecked({ checked: !!t.on });
+    }
+    // What a tool does, from its ⓘ.
+    await grid.getByRole("button", { name: "About list_bots" }).click();
+    await expect(page.getByRole("note")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("note")).toHaveCount(0);
+
+    await grid.getByRole("button", { name: "Safe only" }).click();
+    await footerSave(page).click();
+    await until(() => on((t) => t.risk === "safe"), "saved: the safe ones");
+    await grid.getByRole("button", { name: "Select all" }).click();
+    await footerSave(page).click();
+    await until(() => on(() => true), "saved: every tool");
+    await expect(page.getByTestId("mcp-tools-count")).toHaveText(
+        `${all.length} of ${all.length} on`
+    );
+    await box("list_bots").click();
+    await footerSave(page).click();
+    await until(() => on((t) => t.name !== "list_bots"), "saved: one off");
+});
+
+test("S12e MCP Server: Ask me before an app creates or changes a bot is saved by Save", async ({
+    app: { page },
+}) => {
+    test.skip(!F.core.has("mcp-tools-grid"), "needs dash-core DASH-373");
+    const asks = async () =>
+        (await F.api(page, "bots.getMcpBotSettings")).asksPassphrase;
+    expect(await asks(), "on until turned off").toBe(true);
+    await open(page, "MCP Server");
+    await page
+        .getByTestId("mcp-teams-section")
+        .getByRole("switch", {
+            name: "Ask me before an app creates or changes a bot",
+        })
+        .click();
+    await footerSave(page).click();
+    await until(async () => (await asks()) === false, "saved: off");
 });
 
 test("S12 Account & app: delete finished jobs after 90 days", async ({

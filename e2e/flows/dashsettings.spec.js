@@ -661,6 +661,51 @@ test("DS-T18 Team tasks: Takes tasks via MCP, the passphrase and the wait are sa
     }, "the team's tasks settings saved");
 });
 
+test("DS-T18b Team tasks: on for all teams, this team can still be turned off, and stays off (DASH-373)", async ({
+    app,
+}) => {
+    F.core.need("mcp-tools-grid", "A team's own MCP switches (DASH-373)");
+    const TITLES = [
+        "Takes tasks via MCP",
+        "MCP clients can manage this team's bots",
+    ];
+    const sw = (name) =>
+        teamCard(app.page, "mcp-task-settings").getByRole("switch", { name });
+    // What an app connected over MCP gets: the teams it may give tasks.
+    const takes = async () =>
+        (await F.api(app.page, "bots.listMcpTaskTeams")).map((t) =>
+            String(t.id)
+        );
+    const teamsOff = async () =>
+        (await F.api(app.page, "bots.getMcpBotSettings")).teamsOff;
+    await F.api(app.page, "bots.setTakesMcpBots", "*", true);
+    const cf = String(FX.cf);
+    const others = (await takes()).filter((id) => id !== cf);
+
+    await openTeam(app.page);
+    for (const name of TITLES) {
+        await expect(sw(name)).toBeChecked();
+        await expect(sw(name)).toBeEnabled();
+        await sw(name).click();
+    }
+    await save(app.page);
+    await until(
+        async () =>
+            !(await takes()).includes(cf) && (await teamsOff()).includes(cf),
+        "this team is off"
+    );
+    expect(await takes(), "every other team stays on").toEqual(others);
+
+    await app.restart();
+    await openTeam(app.page);
+    for (const name of TITLES) await expect(sw(name)).not.toBeChecked();
+    // Turned on again by itself.
+    await sw(TITLES[1]).click();
+    await save(app.page);
+    await until(async () => !(await teamsOff()).includes(cf), "bots on again");
+    expect(await takes(), "tasks stay off").not.toContain(cf);
+});
+
 test("DS-T6 Budget: Each bot this period lists every bot for the picked period", async ({
     app: { page },
 }) => {
