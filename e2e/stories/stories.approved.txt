@@ -904,105 +904,18 @@ WorkflowNewCheckLanded :: - EXTRA in app (not in the story): "Workflow complete"
 # Settings menu regrouped (John 2026-12-26, "Build B"; Dashboards moved up,
 # "Yes, move it"): the same menu beside every Settings page. Its last items are
 # below the fold in a window this short; the menu scrolls to them.
-SettingsProviderGithub :: - MOVED: "AI models" story 45,230 205×36 → app 45,201 205×36 :: DASH-342
-SettingsProviderGithub :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,409 205×36 :: DASH-342
-SettingsProviderGithub :: - MOVED: "Spending" story 45,386 205×36 → app 45,696 205×36 :: DASH-342
-SettingsProviderGithub :: - MOVED: "Activity log" story 45,426 205×36 → app 45,736 205×36 :: DASH-342
-SettingsProviderGithub :: - MOVED: "Widgets" story 45,466 205×36 → app 45,449 205×36 :: DASH-342
-SettingsProviderGithub :: - MOVED: "Themes" story 45,506 205×36 → app 45,489 205×36 :: DASH-342
-SettingsProviderGithub :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,529 205×36 :: DASH-342
 SettingsProviderGithub :: - MISSING in app: "Permissions & approvals" (story at 45,622 205×36) :: DASH-342
 SettingsProviderGithub :: - MISSING in app: "Notifications" (story at 45,662 205×36) :: DASH-342
-SettingsProviderGithub :: - MISSING in app: "Account & app" (story at 45,702 205×36) :: DASH-342
-SettingsProviderGithub :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,369 205×36 :: DASH-342
-SettingsProviderGithub :: - EXTRA in app (not in the story): "Connections 1" at 45,241 :: DASH-342
-SettingsProviderGithub :: - EXTRA in app (not in the story): "Jobs" at 45,616 :: DASH-342
-SettingsProviderGithub :: - EXTRA in app (not in the story): "Issues" at 45,656 :: DASH-342
-SettingsProviderNeedsSetup :: - MOVED: "AI models" story 45,230 205×36 → app 45,201 205×36 :: DASH-342
-SettingsProviderNeedsSetup :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,409 205×36 :: DASH-342
-SettingsProviderNeedsSetup :: - MOVED: "Spending" story 45,386 205×36 → app 45,696 205×36 :: DASH-342
-SettingsProviderNeedsSetup :: - MOVED: "Activity log" story 45,426 205×36 → app 45,736 205×36 :: DASH-342
-SettingsProviderNeedsSetup :: - MOVED: "Widgets" story 45,466 205×36 → app 45,449 205×36 :: DASH-342
-SettingsProviderNeedsSetup :: - MOVED: "Themes" story 45,506 205×36 → app 45,489 205×36 :: DASH-342
-SettingsProviderNeedsSetup :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,529 205×36 :: DASH-342
 SettingsProviderNeedsSetup :: - MISSING in app: "Permissions & approvals" (story at 45,622 205×36) :: DASH-342
 SettingsProviderNeedsSetup :: - MISSING in app: "Notifications" (story at 45,662 205×36) :: DASH-342
-SettingsProviderNeedsSetup :: - MISSING in app: "Account & app" (story at 45,702 205×36) :: DASH-342
-SettingsProviderNeedsSetup :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,369 205×36 :: DASH-342
-SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Connections 1" at 45,241 :: DASH-342
-SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Jobs" at 45,616 :: DASH-342
-SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Issues" at 45,656 :: DASH-342
-SettingsProviderLlmConnector :: - MOVED: "AI models" story 45,230 205×36 → app 45,201 205×36 :: DASH-342
-SettingsProviderLlmConnector :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,409 205×36 :: DASH-342
-SettingsProviderLlmConnector :: - MOVED: "Spending" story 45,386 205×36 → app 45,696 205×36 :: DASH-342
-SettingsProviderLlmConnector :: - MOVED: "Activity log" story 45,426 205×36 → app 45,736 205×36 :: DASH-342
-SettingsProviderLlmConnector :: - MOVED: "Widgets" story 45,466 205×36 → app 45,449 205×36 :: DASH-342
-SettingsProviderLlmConnector :: - MOVED: "Themes" story 45,506 205×36 → app 45,489 205×36 :: DASH-342
-SettingsProviderLlmConnector :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,529 205×36 :: DASH-342
 SettingsProviderLlmConnector :: - MISSING in app: "Permissions & approvals" (story at 45,622 205×36) :: DASH-342
 SettingsProviderLlmConnector :: - MISSING in app: "Notifications" (story at 45,662 205×36) :: DASH-342
-SettingsProviderLlmConnector :: - MISSING in app: "Account & app" (story at 45,702 205×36) :: DASH-342
-SettingsProviderLlmConnector :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,369 205×36 :: DASH-342
-SettingsProviderLlmConnector :: - EXTRA in app (not in the story): "Connections 1" at 45,241 :: DASH-342
-SettingsProviderLlmConnector :: - EXTRA in app (not in the story): "Jobs" at 45,616 :: DASH-342
-SettingsProviderLlmConnector :: - EXTRA in app (not in the story): "Issues" at 45,656 :: DASH-342
-SettingsAiModels :: - MOVED: "AI models" story 45,230 205×36 → app 45,201 205×36 :: DASH-343
-SettingsAiModels :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,409 205×36 :: DASH-343
-SettingsAiModels :: - MOVED: "Spending" story 45,386 205×36 → app 45,696 205×36 :: DASH-343
-SettingsAiModels :: - MOVED: "Activity log" story 45,426 205×36 → app 45,736 205×36 :: DASH-343
-SettingsAiModels :: - MOVED: "Widgets" story 45,466 205×36 → app 45,449 205×36 :: DASH-343
-SettingsAiModels :: - MOVED: "Themes" story 45,506 205×36 → app 45,489 205×36 :: DASH-343
-SettingsAiModels :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,529 205×36 :: DASH-343
 SettingsAiModels :: - MISSING in app: "Permissions & approvals" (story at 45,622 205×36) :: DASH-343
 SettingsAiModels :: - MISSING in app: "Notifications" (story at 45,662 205×36) :: DASH-343
-SettingsAiModels :: - MISSING in app: "Account & app" (story at 45,702 205×36) :: DASH-343
-SettingsAiModels :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,369 205×36 :: DASH-343
-SettingsAiModels :: - EXTRA in app (not in the story): "Connections 1" at 45,241 :: DASH-343
-SettingsAiModels :: - EXTRA in app (not in the story): "Jobs" at 45,616 :: DASH-343
-SettingsAiModels :: - EXTRA in app (not in the story): "Issues" at 45,656 :: DASH-343
-SettingsAiModelsApiKey :: - MOVED: "AI models" story 45,230 205×36 → app 45,201 205×36 :: DASH-343
-SettingsAiModelsApiKey :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,409 205×36 :: DASH-343
-SettingsAiModelsApiKey :: - MOVED: "Spending" story 45,386 205×36 → app 45,696 205×36 :: DASH-343
-SettingsAiModelsApiKey :: - MOVED: "Activity log" story 45,426 205×36 → app 45,736 205×36 :: DASH-343
-SettingsAiModelsApiKey :: - MOVED: "Widgets" story 45,466 205×36 → app 45,449 205×36 :: DASH-343
-SettingsAiModelsApiKey :: - MOVED: "Themes" story 45,506 205×36 → app 45,489 205×36 :: DASH-343
-SettingsAiModelsApiKey :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,529 205×36 :: DASH-343
 SettingsAiModelsApiKey :: - MISSING in app: "Permissions & approvals" (story at 45,622 205×36) :: DASH-343
 SettingsAiModelsApiKey :: - MISSING in app: "Notifications" (story at 45,662 205×36) :: DASH-343
-SettingsAiModelsApiKey :: - MISSING in app: "Account & app" (story at 45,702 205×36) :: DASH-343
-SettingsAiModelsApiKey :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,369 205×36 :: DASH-343
-SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Connections 1" at 45,241 :: DASH-343
-SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Jobs" at 45,616 :: DASH-343
-SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Issues" at 45,656 :: DASH-343
-SettingsSkills :: - MOVED: "AI models" story 45,230 205×36 → app 45,201 205×36 :: DASH-344
-SettingsSkills :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,409 205×36 :: DASH-344
-SettingsSkills :: - MOVED: "Spending" story 45,386 205×36 → app 45,696 205×36 :: DASH-344
-SettingsSkills :: - MOVED: "Activity log" story 45,426 205×36 → app 45,736 205×36 :: DASH-344
-SettingsSkills :: - MOVED: "Widgets" story 45,466 205×36 → app 45,449 205×36 :: DASH-344
-SettingsSkills :: - MOVED: "Themes" story 45,506 205×36 → app 45,489 205×36 :: DASH-344
-SettingsSkills :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,529 205×36 :: DASH-344
 SettingsSkills :: - MISSING in app: "Permissions & approvals" (story at 45,622 205×36) :: DASH-344
 SettingsSkills :: - MISSING in app: "Notifications" (story at 45,662 205×36) :: DASH-344
-SettingsSkills :: - MISSING in app: "Account & app" (story at 45,702 205×36) :: DASH-344
-SettingsSkills :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,369 205×36 :: DASH-344
-SettingsSkills :: - EXTRA in app (not in the story): "Connections 1" at 45,241 :: DASH-344
-SettingsSkills :: - EXTRA in app (not in the story): "Jobs" at 45,616 :: DASH-344
-SettingsSkills :: - EXTRA in app (not in the story): "Issues" at 45,656 :: DASH-344
-SettingsSkillFromBot :: - MOVED: "AI models" story 45,230 205×36 → app 45,201 205×36 :: DASH-344
-SettingsSkillFromBot :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,409 205×36 :: DASH-344
-SettingsSkillFromBot :: - MOVED: "Spending" story 45,386 205×36 → app 45,696 205×36 :: DASH-344
-SettingsSkillFromBot :: - MOVED: "Activity log" story 45,426 205×36 → app 45,736 205×36 :: DASH-344
-SettingsSkillFromBot :: - MOVED: "Widgets" story 45,466 205×36 → app 45,449 205×36 :: DASH-344
-SettingsSkillFromBot :: - MOVED: "Themes" story 45,506 205×36 → app 45,489 205×36 :: DASH-344
-SettingsSkillFromBot :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,529 205×36 :: DASH-344
-SettingsSkillFromBot :: - MOVED: "Permissions & approvals" story 45,622 205×36 → app 45,824 205×36 :: DASH-344
-SettingsSkillFromBot :: - MOVED: "Notifications" story 45,662 205×36 → app 45,864 205×36 :: DASH-344
-SettingsSkillFromBot :: - MISSING in app: "Account & app" (story at 45,702 205×36) :: DASH-344
-SettingsSkillFromBot :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,369 205×36 :: DASH-344
-SettingsSkillFromBot :: - MOVED: "Jobs" story 45,818 205×36 → app 53,624 189×20 :: DASH-344
-SettingsSkillFromBot :: - MOVED: "Issues" story 45,858 205×36 → app 45,656 205×36 :: DASH-344
-SettingsSkillFromBot :: - EXTRA in app (not in the story): "Connections 1" at 45,241 :: DASH-344
-SettingsSkillFromBot :: - EXTRA in app (not in the story): "Jobs" at 45,616 :: DASH-344
 DashboardSettingsConnections :: - MOVED: "Planner" story 744,379 47×20 → app 744,407 47×20 :: DASH-335
 DashboardSettingsConnections :: - MOVED: "Same as dashboard (trops)" story 1110,379 256×36 → app 1110,460 256×36 :: DASH-335
 DashboardSettingsConnections :: - MOVED: "Coder" story 744,432 39×20 → app 744,460 38×20 :: DASH-335
@@ -1482,3 +1395,113 @@ SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Medium" at 1029,72
 SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Normal" at 1153,722 :: DASH-343
 SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Medium" at 1029,775 :: DASH-343
 SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Normal" at 1153,775 :: DASH-343
+# Settings' menu order (John 2027-01-01, approved from a drawing; recorded on his
+# OK): Account & app and Profiles first, MCP Server under Capabilities. MISSING
+# here = further down the menu, below the part that shows without scrolling.
+SettingsProviderGithub :: - MOVED: "AI models" story 45,230 205×36 → app 45,281 205×36 :: DASH-342
+SettingsProviderGithub :: - MOVED: "Skills" story 45,270 205×36 → app 45,401 205×36 :: DASH-342
+SettingsProviderGithub :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,529 205×36 :: DASH-342
+SettingsProviderGithub :: - MISSING in app: "Spending" (story at 45,386 205×36) :: DASH-342
+SettingsProviderGithub :: - MISSING in app: "Activity log" (story at 45,426 205×36) :: DASH-342
+SettingsProviderGithub :: - MOVED: "Widgets" story 45,466 205×36 → app 45,569 205×36 :: DASH-342
+SettingsProviderGithub :: - MOVED: "Themes" story 45,506 205×36 → app 45,609 205×36 :: DASH-342
+SettingsProviderGithub :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,649 205×36 :: DASH-342
+SettingsProviderGithub :: - MOVED: "Account & app" story 45,702 205×36 → app 45,154 205×36 :: DASH-342
+SettingsProviderGithub :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,489 205×36 :: DASH-342
+SettingsProviderGithub :: - EXTRA in app (not in the story): "Profiles" at 45,194 :: DASH-342
+SettingsProviderGithub :: - EXTRA in app (not in the story): "Connections 1" at 45,321 :: DASH-342
+SettingsProviderGithub :: - EXTRA in app (not in the story): "MCP Server" at 45,361 :: DASH-342
+SettingsProviderGithub :: - EXTRA in app (not in the story): "Jobs" at 45,736 :: DASH-342
+SettingsProviderGithub :: - EXTRA in app (not in the story): "Issues" at 45,776 :: DASH-342
+SettingsProviderNeedsSetup :: - MOVED: "AI models" story 45,230 205×36 → app 45,281 205×36 :: DASH-342
+SettingsProviderNeedsSetup :: - MOVED: "Skills" story 45,270 205×36 → app 45,401 205×36 :: DASH-342
+SettingsProviderNeedsSetup :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,529 205×36 :: DASH-342
+SettingsProviderNeedsSetup :: - MISSING in app: "Spending" (story at 45,386 205×36) :: DASH-342
+SettingsProviderNeedsSetup :: - MISSING in app: "Activity log" (story at 45,426 205×36) :: DASH-342
+SettingsProviderNeedsSetup :: - MOVED: "Widgets" story 45,466 205×36 → app 45,569 205×36 :: DASH-342
+SettingsProviderNeedsSetup :: - MOVED: "Themes" story 45,506 205×36 → app 45,609 205×36 :: DASH-342
+SettingsProviderNeedsSetup :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,649 205×36 :: DASH-342
+SettingsProviderNeedsSetup :: - MOVED: "Account & app" story 45,702 205×36 → app 45,154 205×36 :: DASH-342
+SettingsProviderNeedsSetup :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,489 205×36 :: DASH-342
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Profiles" at 45,194 :: DASH-342
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Connections 1" at 45,321 :: DASH-342
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "MCP Server" at 45,361 :: DASH-342
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Jobs" at 45,736 :: DASH-342
+SettingsProviderNeedsSetup :: - EXTRA in app (not in the story): "Issues" at 45,776 :: DASH-342
+SettingsProviderLlmConnector :: - MOVED: "AI models" story 45,230 205×36 → app 45,281 205×36 :: DASH-342
+SettingsProviderLlmConnector :: - MOVED: "Skills" story 45,270 205×36 → app 45,401 205×36 :: DASH-342
+SettingsProviderLlmConnector :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,529 205×36 :: DASH-342
+SettingsProviderLlmConnector :: - MISSING in app: "Spending" (story at 45,386 205×36) :: DASH-342
+SettingsProviderLlmConnector :: - MISSING in app: "Activity log" (story at 45,426 205×36) :: DASH-342
+SettingsProviderLlmConnector :: - MOVED: "Widgets" story 45,466 205×36 → app 45,569 205×36 :: DASH-342
+SettingsProviderLlmConnector :: - MOVED: "Themes" story 45,506 205×36 → app 45,609 205×36 :: DASH-342
+SettingsProviderLlmConnector :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,649 205×36 :: DASH-342
+SettingsProviderLlmConnector :: - MOVED: "Account & app" story 45,702 205×36 → app 45,154 205×36 :: DASH-342
+SettingsProviderLlmConnector :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,489 205×36 :: DASH-342
+SettingsProviderLlmConnector :: - EXTRA in app (not in the story): "Profiles" at 45,194 :: DASH-342
+SettingsProviderLlmConnector :: - EXTRA in app (not in the story): "Connections 1" at 45,321 :: DASH-342
+SettingsProviderLlmConnector :: - EXTRA in app (not in the story): "MCP Server" at 45,361 :: DASH-342
+SettingsProviderLlmConnector :: - EXTRA in app (not in the story): "Jobs" at 45,736 :: DASH-342
+SettingsProviderLlmConnector :: - EXTRA in app (not in the story): "Issues" at 45,776 :: DASH-342
+SettingsAiModels :: - MOVED: "AI models" story 45,230 205×36 → app 45,281 205×36 :: DASH-343
+SettingsAiModels :: - MOVED: "Skills" story 45,270 205×36 → app 45,401 205×36 :: DASH-343
+SettingsAiModels :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,529 205×36 :: DASH-343
+SettingsAiModels :: - MISSING in app: "Spending" (story at 45,386 205×36) :: DASH-343
+SettingsAiModels :: - MISSING in app: "Activity log" (story at 45,426 205×36) :: DASH-343
+SettingsAiModels :: - MOVED: "Widgets" story 45,466 205×36 → app 45,569 205×36 :: DASH-343
+SettingsAiModels :: - MOVED: "Themes" story 45,506 205×36 → app 45,609 205×36 :: DASH-343
+SettingsAiModels :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,649 205×36 :: DASH-343
+SettingsAiModels :: - MOVED: "Account & app" story 45,702 205×36 → app 45,154 205×36 :: DASH-343
+SettingsAiModels :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,489 205×36 :: DASH-343
+SettingsAiModels :: - EXTRA in app (not in the story): "Profiles" at 45,194 :: DASH-343
+SettingsAiModels :: - EXTRA in app (not in the story): "Connections 1" at 45,321 :: DASH-343
+SettingsAiModels :: - EXTRA in app (not in the story): "MCP Server" at 45,361 :: DASH-343
+SettingsAiModels :: - EXTRA in app (not in the story): "Jobs" at 45,736 :: DASH-343
+SettingsAiModels :: - EXTRA in app (not in the story): "Issues" at 45,776 :: DASH-343
+SettingsAiModelsApiKey :: - MOVED: "AI models" story 45,230 205×36 → app 45,281 205×36 :: DASH-343
+SettingsAiModelsApiKey :: - MOVED: "Skills" story 45,270 205×36 → app 45,401 205×36 :: DASH-343
+SettingsAiModelsApiKey :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,529 205×36 :: DASH-343
+SettingsAiModelsApiKey :: - MISSING in app: "Spending" (story at 45,386 205×36) :: DASH-343
+SettingsAiModelsApiKey :: - MISSING in app: "Activity log" (story at 45,426 205×36) :: DASH-343
+SettingsAiModelsApiKey :: - MOVED: "Widgets" story 45,466 205×36 → app 45,569 205×36 :: DASH-343
+SettingsAiModelsApiKey :: - MOVED: "Themes" story 45,506 205×36 → app 45,609 205×36 :: DASH-343
+SettingsAiModelsApiKey :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,649 205×36 :: DASH-343
+SettingsAiModelsApiKey :: - MOVED: "Account & app" story 45,702 205×36 → app 45,154 205×36 :: DASH-343
+SettingsAiModelsApiKey :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,489 205×36 :: DASH-343
+SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Profiles" at 45,194 :: DASH-343
+SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Connections 1" at 45,321 :: DASH-343
+SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "MCP Server" at 45,361 :: DASH-343
+SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Jobs" at 45,736 :: DASH-343
+SettingsAiModelsApiKey :: - EXTRA in app (not in the story): "Issues" at 45,776 :: DASH-343
+SettingsSkills :: - MOVED: "AI models" story 45,230 205×36 → app 45,281 205×36 :: DASH-344
+SettingsSkills :: - MOVED: "Skills" story 45,270 205×36 → app 45,401 205×36 :: DASH-344
+SettingsSkills :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,529 205×36 :: DASH-344
+SettingsSkills :: - MISSING in app: "Spending" (story at 45,386 205×36) :: DASH-344
+SettingsSkills :: - MISSING in app: "Activity log" (story at 45,426 205×36) :: DASH-344
+SettingsSkills :: - MOVED: "Widgets" story 45,466 205×36 → app 45,569 205×36 :: DASH-344
+SettingsSkills :: - MOVED: "Themes" story 45,506 205×36 → app 45,609 205×36 :: DASH-344
+SettingsSkills :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,649 205×36 :: DASH-344
+SettingsSkills :: - MOVED: "Account & app" story 45,702 205×36 → app 45,154 205×36 :: DASH-344
+SettingsSkills :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,489 205×36 :: DASH-344
+SettingsSkills :: - EXTRA in app (not in the story): "Profiles" at 45,194 :: DASH-344
+SettingsSkills :: - EXTRA in app (not in the story): "Connections 1" at 45,321 :: DASH-344
+SettingsSkills :: - EXTRA in app (not in the story): "MCP Server" at 45,361 :: DASH-344
+SettingsSkills :: - EXTRA in app (not in the story): "Jobs" at 45,736 :: DASH-344
+SettingsSkills :: - EXTRA in app (not in the story): "Issues" at 45,776 :: DASH-344
+SettingsSkillFromBot :: - MOVED: "AI models" story 45,230 205×36 → app 45,281 205×36 :: DASH-344
+SettingsSkillFromBot :: - MOVED: "Skills" story 45,270 205×36 → app 45,401 205×36 :: DASH-344
+SettingsSkillFromBot :: - MOVED: "Bots & teams" story 45,346 205×36 → app 45,529 205×36 :: DASH-344
+SettingsSkillFromBot :: - MOVED: "Spending" story 45,386 205×36 → app 45,816 205×36 :: DASH-344
+SettingsSkillFromBot :: - MOVED: "Activity log" story 45,426 205×36 → app 45,856 205×36 :: DASH-344
+SettingsSkillFromBot :: - MOVED: "Widgets" story 45,466 205×36 → app 45,569 205×36 :: DASH-344
+SettingsSkillFromBot :: - MOVED: "Themes" story 45,506 205×36 → app 45,609 205×36 :: DASH-344
+SettingsSkillFromBot :: - MOVED: "Workflow checks" story 45,546 205×36 → app 45,649 205×36 :: DASH-344
+SettingsSkillFromBot :: - MISSING in app: "Permissions & approvals" (story at 45,622 205×36) :: DASH-344
+SettingsSkillFromBot :: - MISSING in app: "Notifications" (story at 45,662 205×36) :: DASH-344
+SettingsSkillFromBot :: - MOVED: "Account & app" story 45,702 205×36 → app 45,154 205×36 :: DASH-344
+SettingsSkillFromBot :: - MOVED: "Dashboards" story 45,778 205×36 → app 45,489 205×36 :: DASH-344
+SettingsSkillFromBot :: - MOVED: "Jobs" story 45,818 205×36 → app 45,736 205×36 :: DASH-344
+SettingsSkillFromBot :: - MOVED: "Issues" story 45,858 205×36 → app 45,776 205×36 :: DASH-344
+SettingsSkillFromBot :: - EXTRA in app (not in the story): "Profiles" at 45,194 :: DASH-344
+SettingsSkillFromBot :: - EXTRA in app (not in the story): "Connections 1" at 45,321 :: DASH-344
+SettingsSkillFromBot :: - EXTRA in app (not in the story): "MCP Server" at 45,361 :: DASH-344
