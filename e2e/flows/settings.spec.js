@@ -38,6 +38,8 @@ const footerSave = (page) =>
 const PROVIDERS = F.core.has("connect-window")
     ? "Connections"
     : "Providers & tools";
+// DASH-372: MCP Server was part of Account & app before it.
+const MCP_PAGE = F.core.has("mcp-page") ? "MCP Server" : "Account & app";
 const PAGES = [
     PROVIDERS,
     "AI models",
@@ -54,6 +56,8 @@ const PAGES = [
     "Profiles",
     // DASH-350: Settings › What you build › Workflow checks (S1.14).
     ...(F.core.has("checks-library") ? ["Workflow checks"] : []),
+    // DASH-372: its own page (S1.15).
+    ...(F.core.has("mcp-page") ? ["MCP Server"] : []),
 ];
 for (const [i, p] of PAGES.entries()) {
     test(`S1.${i + 1} Page opens: ${p}`, async ({ app: { page } }) => {
@@ -324,7 +328,7 @@ test("S11b Dashboards: Duplicate brings the bots, set up as they were", async ({
     );
 });
 
-test("S12b Account & app › MCP Server: All teams, including new ones covers bots and tasks", async ({
+test("S12b MCP Server: All teams, including new ones covers bots and tasks", async ({
     app: { page },
 }) => {
     const settings = () => F.api(page, "bots.getMcpBotSettings");
@@ -332,7 +336,7 @@ test("S12b Account & app › MCP Server: All teams, including new ones covers bo
         (await F.api(page, "bots.listMcpTaskTeams")).length;
     expect((await settings()).allTeams, "off until turned on").toBe(false);
     const before = await taskTeams();
-    await open(page, "Account & app");
+    await open(page, MCP_PAGE);
     const all = page.getByRole("switch", {
         name: "All teams, including new ones",
     });
@@ -350,6 +354,43 @@ test("S12b Account & app › MCP Server: All teams, including new ones covers bo
     );
     // Each team's own choice is as it was.
     expect(await taskTeams()).toBe(before);
+});
+
+test("S12c MCP Server is its own page, whole; Account & app keeps the rest", async ({
+    app: { page },
+}) => {
+    test.skip(!F.core.has("mcp-page"), "needs dash-core DASH-372");
+    await open(page, "MCP Server");
+    const mcp = page.getByTestId("mcp-server-page");
+    await expect(
+        mcp.getByRole("heading", { name: "MCP Server", level: 1 })
+    ).toBeVisible();
+    for (const part of ["Server", "Authentication", "Task passphrase", "Tools"])
+        await expect(
+            mcp.getByRole("heading", { name: part, exact: true })
+        ).toHaveCount(1);
+    // A port typed here is on the page; the server stays off.
+    await mcp.getByRole("textbox", { name: "Port" }).fill("3999");
+    await expect(
+        mcp.getByRole("button", { name: "Start server" })
+    ).toBeEnabled();
+    // Account & app is Account and General only.
+    await nav(page).getByRole("button", { name: "Account & app" }).click();
+    await expect(mcp).toHaveCount(0);
+    for (const part of ["Account", "General"])
+        await expect(
+            page
+                .getByTestId("account-app-page")
+                .getByRole("group", { name: part, exact: true })
+        ).toBeVisible();
+    // Search finds it by what it's for.
+    await page
+        .getByRole("textbox", { name: "Search settings" })
+        .or(page.getByRole("searchbox", { name: "Search settings" }))
+        .first()
+        .fill("claude desktop");
+    await page.keyboard.press("Enter");
+    await expect(mcp).toBeVisible();
 });
 
 test("S12 Account & app: delete finished jobs after 90 days", async ({

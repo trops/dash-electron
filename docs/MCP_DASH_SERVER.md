@@ -11,7 +11,7 @@ The MCP Dash Server is a built-in Model Context Protocol server that lets extern
 ### 1. Enable the Server
 
 1. Open Dash (or run `npm run dev` if you build it from this repo)
-2. Open **Settings › Account & app** and find **MCP Server**
+2. Open **Settings › MCP Server**
 3. Choose **Start server**
 
 ### 2. Configure Your MCP Client
@@ -86,7 +86,7 @@ Once connected, your MCP client should show the Dash server with its tools, 3 pr
 
 ## Tools
 
-**Which tools a client sees** is set in Dash: Settings › Account & app › MCP Server › Tools has a switch for every tool. A tool that's off isn't offered at all.
+**Which tools a client sees** is set in Dash: Settings › MCP Server › Tools has a switch for every tool. A tool that's off isn't offered at all.
 
 ### Bot Tools (off by default)
 
@@ -772,17 +772,17 @@ Or from a website:
 -   **No secrets in responses** — credential values are never returned by any tool or resource
 -   **Encrypted storage** — all provider credentials are encrypted at rest
 -   **Rate limiting** — 60 requests per minute per IP to prevent abuse
--   **Token regeneration** — generate a new token at any time from Settings › Account & app
+-   **Token regeneration** — generate a new token at any time from Settings › MCP Server
 
 ---
 
 ## Configuration
 
-| Setting | Default             | Location                 |
-| ------- | ------------------- | ------------------------ |
-| Port    | `3141`              | Settings › Account & app |
-| Token   | Auto-generated UUID | Settings › Account & app |
-| Enabled | Off                 | Settings › Account & app |
+| Setting | Default             | Location              |
+| ------- | ------------------- | --------------------- |
+| Port    | `3141`              | Settings › MCP Server |
+| Token   | Auto-generated UUID | Settings › MCP Server |
+| Enabled | Off                 | Settings › MCP Server |
 
 The server auto-starts when enabled and the app launches. It shuts down gracefully when the app closes.
 
@@ -794,14 +794,14 @@ The server auto-starts when enabled and the app launches. It shuts down graceful
 | ------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | "not valid MCP server configurations: dash" | Wrong config format                  | Use the `command`/`args`/`env` format with `mcp-remote`, not `url`/`headers`. See setup above                           |
 | Claude Desktop doesn't show Dash tools      | Config not loaded or bridge failed   | Restart Claude Desktop. Check JSON syntax. Check that Dash is open and its MCP server is started                        |
-| "Unauthorized" errors                       | Token mismatch                       | Copy the token from Settings › Account & app. Ensure no extra spaces in the `--header` arg                              |
+| "Unauthorized" errors                       | Token mismatch                       | Copy the token from Settings › MCP Server. Ensure no extra spaces in the `--header` arg                                 |
 | "Connection refused"                        | Server not running                   | Open Dash and start the MCP server in Settings                                                                          |
 | TLS / certificate errors                    | Self-signed cert rejected            | Set `NODE_EXTRA_CA_CERTS` to the path of Dash's `cert.pem`. **Connect an app** shows the right path. Restart the client |
 | `mcp-remote` not found                      | npx hasn't cached it yet             | Run `npx mcp-remote --help` once manually to download it, then restart Claude Desktop                                   |
 | Tools return empty results                  | No data in the app                   | Create dashboards, install widgets, or add themes first                                                                 |
 | `create_theme_from_url` fails               | URL unreachable or no visible colors | Try a different URL. Works best with pages that have visible brand colors                                               |
 | Rate limit errors                           | Too many requests                    | Wait 1 minute. Limit is 60 requests/minute                                                                              |
-| Port conflict                               | Another service on 3141              | Change the port in Settings › Account & app                                                                             |
+| Port conflict                               | Another service on 3141              | Change the port in Settings › MCP Server                                                                                |
 
 ---
 

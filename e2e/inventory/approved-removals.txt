@@ -525,3 +525,22 @@ settings/AI models :: select · Create · Checker style :: DASH-369
 settings/AI models :: select · Create · Scout style :: DASH-369
 settings/AI models :: select · Dash Lead style :: DASH-369
 addbot/Model :: button · More: model, model source, cost and time limits, engine :: DASH-369
+
+# MCP Server is its own Settings page, no longer part of Account & app (John,
+# 2027-01-01, "Yes, build it", to the picture and plan). Every control moved
+# there; the baseline lists them under settings/MCP Server, so none can go
+# missing. Recorded here too, for older baselines.
+settings/Account & app :: button · Choose :: DASH-372
+settings/Account & app :: button · Copy :: DASH-372
+settings/Account & app :: button · Save :: DASH-372
+settings/Account & app :: button · Start server :: DASH-372
+settings/Account & app :: input:checkbox · (no name) :: DASH-372
+settings/Account & app :: input:text · Port :: DASH-372
+settings/Account & app :: input:text · e.g. purple otter :: DASH-372
+settings/Account & app :: switch · Ask me before an app creates or changes a bot :: DASH-372
+settings/Account & app :: switch · check_team_setup :: DASH-372
+settings/Account & app :: switch · create_bot :: DASH-372
+settings/Account & app :: switch · list_bots :: DASH-372
+settings/Account & app :: switch · set_team_settings :: DASH-372
+settings/Account & app :: switch · test_team :: DASH-372
+settings/Account & app :: switch · update_bot :: DASH-372
