@@ -771,7 +771,7 @@ Dash includes a built-in MCP server that lets external LLM clients (Claude Deskt
 
 ### Setup
 
-1. Open **Settings › Account & app** and find **MCP Server**
+1. Open **Settings › MCP Server**
 2. Choose **Start server**
 3. **Connect an app** has the setup for your client ready to paste
 

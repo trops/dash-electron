@@ -442,6 +442,10 @@ const FEATURES = {
     "lead-questions": () =>
         coreFile("dist/electron/index.js").includes("jobRequest"),
     "all-leads": () => coreFile("dist/index.js").includes('"lead-dock-lead"'),
+    // Settings › MCP Server is its own page, no longer part of Account & app
+    // (John, 2027-01-01; dash-core DASH-372).
+    "mcp-page": () =>
+        !/"mcp-server":\s*"account"/.test(coreFile("dist/index.js")),
     // dash-core DASH-330 (John 2026-12-18): the Inbox's board cards (W3
     // Same folder, Plan, Question) and the replies a lead offers.
     // dash-core DASH-330 (John 2026-12-18): one approval card for a "You

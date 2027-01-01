@@ -91,6 +91,7 @@ test("SM-S1 The menu's groups and their order; Spending and Activity log open th
         "Activity log",
         "Permissions & approvals",
         "Notifications",
+        ...(F.core.has("mcp-page") ? ["MCP Server"] : []),
         "Account & app",
         "Profiles",
     ])

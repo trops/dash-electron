@@ -589,6 +589,15 @@ const SCREENS = [
         name: `settings/${item}`,
         go: (p) => openSettings(p, item),
     })),
+    // DASH-372: its own page; on an older dash-core, part of Account & app.
+    {
+        name: "settings/MCP Server",
+        go: (p) =>
+            openSettings(
+                p,
+                F.core.has("mcp-page") ? "MCP Server" : "Account & app"
+            ),
+    },
 ];
 
 module.exports = {
