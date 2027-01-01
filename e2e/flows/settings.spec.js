@@ -375,7 +375,7 @@ test("S12c MCP Server is its own page, whole; Account & app keeps the rest", asy
         mcp.getByRole("button", { name: "Start server" })
     ).toBeEnabled();
     // Account & app is Account and General only.
-    await open(page, "Account & app");
+    await nav(page).getByRole("button", { name: "Account & app" }).click();
     await expect(mcp).toHaveCount(0);
     for (const part of ["Account", "General"])
         await expect(
