@@ -1353,7 +1353,9 @@ function registerFixtureRegistry(registerPackage) {
 // DASH-339: job #10's Coder step keeps a checks job: Lint passes failed
 // on each of its 3 tries, its output kept (the Jobs screen's step log).
 const FX10_GOAL = "goal_fx10coder";
-const J10_AT = () => Date.now() - 26 * 60 * 60 * 1000;
+// A day ago, so it always reads "Yesterday": 26 hours ago was two days back
+// between midnight and 2 AM, which moved the picture's buttons.
+const J10_AT = () => Date.now() - 24 * 60 * 60 * 1000;
 function fx10Goal(at) {
     const flow = {
         kind: "bot-checks",
