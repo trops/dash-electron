@@ -103,6 +103,11 @@ const {
     session,
     clipboard,
 } = require("electron");
+// Before anything reads userData: open the chosen profile's own folder
+// (off unless DASH_PROFILE_FOLDERS=1).
+const profileFolders = require("./lib/profileFolders.cjs");
+const openedProfile = profileFolders.openAtStart(app);
+const { createProfileRestart } = require("./lib/profileRestart.cjs");
 const widgetDrafts = require("./widgetDrafts.cjs");
 const {
     applyWindowHardening,
@@ -226,6 +231,19 @@ if (!isDev) {
 // --- Update state tracking ---
 let updateState = "idle"; // idle | checking | downloaded
 let manualCheckInProgress = false;
+
+// Restarts Dash into another profile's folder. Nothing in the app calls it
+// yet (US-6 steps 2 and 5); tests reach it through globalThis.
+const profileRestart = createProfileRestart({
+    app,
+    folders: profileFolders,
+    updateReady: () => updateState === "downloaded",
+    installUpdate: () => autoUpdater.quitAndInstall(),
+    onError: (err) => logger.error("[profiles] switch failed", err.message),
+});
+if (process.env.DASH_E2E === "1") {
+    globalThis.__profileRestart = profileRestart;
+}
 
 // The main window's page; ?startPaused=1 opens every dashboard with its
 // widgets paused (dash-core widgetGuard.js).
@@ -3937,6 +3955,8 @@ function createWindow() {
         if (choice === 0) {
             forceQuitConfirmed = true;
             mainWindow.destroy();
+        } else {
+            profileRestart.cancel();
         }
     });
 
@@ -4173,6 +4193,9 @@ app.whenReady().then(() => {
     logger.cleanOldLogs(30);
 
     logger.logLifecycle("app-ready", { version: app.getVersion() });
+    if (openedProfile?.problem) {
+        logger.warn("[profiles]", openedProfile.problem);
+    }
 
     buildMenu();
     createWindow();
@@ -4390,8 +4413,9 @@ function holdQuitForRunningBots(quit, onCancel = null) {
             botRunsQuitConfirmed = true;
             quit();
         });
-    } else if (onCancel) {
-        onCancel();
+    } else {
+        profileRestart.cancel();
+        if (onCancel) onCancel();
     }
     return false;
 }
@@ -4435,6 +4459,8 @@ app.on("before-quit", async (e) => {
     if (choice === 0) {
         forceQuitConfirmed = true;
         app.quit();
+    } else {
+        profileRestart.cancel();
     }
 });
 

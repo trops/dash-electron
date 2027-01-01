@@ -1,7 +1,7 @@
 {
     "name": "@trops/dash-electron",
     "productName": "Dash",
-    "version": "0.0.1252",
+    "version": "0.0.1253",
     "description": "A Dashboard Generator",
     "author": "John P. Giatropoulos",
     "publishConfig": {
@@ -85,6 +85,7 @@
         "predev": "node scripts/build-open-connector-node.mjs --if-missing",
         "predev:css": "node scripts/build-open-connector-node.mjs --if-missing",
         "dev": "concurrently -k \"BROWSER=none npm start\" \"wait-on http://localhost:3000 && NODE_OPTIONS=--preserve-symlinks electron .\"",
+        "dev:profiles": "concurrently -k \"BROWSER=none npm start\" \"wait-on http://localhost:3000 && NODE_OPTIONS=--preserve-symlinks DASH_PROFILE_FOLDERS=1 node scripts/dev-electron.js\"",
         "dev:css": "node scripts/copyDashReactFonts.js && concurrently -k \"tailwindcss -i src/index.css -o public/tailwind.css --watch\" \"BROWSER=none npm start\" \"wait-on http://localhost:3000 && NODE_OPTIONS=--preserve-symlinks electron .\"",
         "prod": "NODE_ENV=prod npm run prettify && npm run bump-tag && npm run build",
         "electron": "NODE_OPTIONS=--preserve-symlinks electron .",
