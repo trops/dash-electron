@@ -55,6 +55,22 @@ describe("team lead IPC — the asking conversation", () => {
     });
 });
 
+// A question to a lead isn't a job (DASH-370): both reach botController.
+describe("questions and jobs", () => {
+    it("BOTS_ASK_LEAD passes what was typed", () => {
+        assert.match(
+            src,
+            /loggedHandle\(BOTS_ASK_LEAD,[\s\S]{0,1200}shown:\s*msg && typeof msg\.shown === "string"/
+        );
+    });
+    it("BOTS_LIST_JOBS passes `work`", () => {
+        assert.match(
+            src,
+            /loggedHandle\(BOTS_LIST_JOBS,[\s\S]{0,700}work: !!\(msg && msg\.work\)/
+        );
+    });
+});
+
 // Bots view backend (bot-teams TEAM-011 / B1).
 describe("Bots view IPC handlers", () => {
     it("BOTS_GET_RUNS → botController.getRuns(botId, { limit })", () => {
