@@ -446,6 +446,11 @@ const FEATURES = {
     // (John, 2027-01-01; dash-core DASH-372).
     "mcp-page": () =>
         !/"mcp-server":\s*"account"/.test(coreFile("dist/index.js")),
+    // Account & app and Profiles first in Settings' menu, MCP Server under
+    // Capabilities (John, 2027-01-01).
+    "settings-you-first": () => /key:\s*"you"/.test(coreFile("dist/index.js")),
+    // Account & app, signed out: why to sign in (John, 2027-01-01).
+    "why-sign-in": () => coreFile("dist/index.js").includes('"why-sign-in"'),
     // Its tools are one grid of checkboxes; what one team allows is in that
     // team's settings (John, 2027-01-01; dash-core DASH-373).
     "mcp-tools-grid": () =>

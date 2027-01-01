@@ -74,11 +74,17 @@ test("SM-S1 The menu's groups and their order; Spending and Activity log open th
         "How Dash behaves",
     ])
         await expect(nav(page).getByText(g, { exact: true })).toBeVisible();
-    // Every page, top to bottom, in the owner's order (2026-12-26).
+    // Every page, top to bottom, in the owner's order (2026-12-26; Account &
+    // app and Profiles first, MCP Server after Connections: 2027-01-01).
+    const youFirst = F.core.has("settings-you-first");
+    const mcp = F.core.has("mcp-page") ? ["MCP Server"] : [];
+    const you = ["Account & app", "Profiles"];
     const tops = [];
     for (const name of [
+        ...(youFirst ? you : []),
         "AI models",
         "Connections",
+        ...(youFirst ? mcp : []),
         "Skills",
         "Dashboards",
         "Bots & teams",
@@ -91,9 +97,7 @@ test("SM-S1 The menu's groups and their order; Spending and Activity log open th
         "Activity log",
         "Permissions & approvals",
         "Notifications",
-        ...(F.core.has("mcp-page") ? ["MCP Server"] : []),
-        "Account & app",
-        "Profiles",
+        ...(youFirst ? [] : [...mcp, ...you]),
     ])
         tops.push((await item(page, name).boundingBox()).y);
     expect(tops).toEqual([...tops].sort((a, b) => a - b));
