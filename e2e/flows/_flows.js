@@ -446,6 +446,10 @@ const FEATURES = {
     // (John, 2027-01-01; dash-core DASH-372).
     "mcp-page": () =>
         !/"mcp-server":\s*"account"/.test(coreFile("dist/index.js")),
+    // Its tools are one grid of checkboxes; what one team allows is in that
+    // team's settings (John, 2027-01-01; dash-core DASH-373).
+    "mcp-tools-grid": () =>
+        coreFile("dist/index.js").includes('"mcp-teams-section"'),
     // dash-core DASH-330 (John 2026-12-18): the Inbox's board cards (W3
     // Same folder, Plan, Question) and the replies a lead offers.
     // dash-core DASH-330 (John 2026-12-18): one approval card for a "You

@@ -544,3 +544,15 @@ settings/Account & app :: switch · list_bots :: DASH-372
 settings/Account & app :: switch · set_team_settings :: DASH-372
 settings/Account & app :: switch · test_team :: DASH-372
 settings/Account & app :: switch · update_bot :: DASH-372
+
+# MCP Server's tools are one grid of checkboxes, every group open, and what a
+# team allows is in that team's settings (John, 2027-01-01, "Yes, build it",
+# to the pictures and plan). Each tool's switch is a checkbox there (flow
+# S12d checks every one); Choose / Done went with the closed groups.
+settings/MCP Server :: switch · check_team_setup :: DASH-373
+settings/MCP Server :: switch · create_bot :: DASH-373
+settings/MCP Server :: switch · list_bots :: DASH-373
+settings/MCP Server :: switch · set_team_settings :: DASH-373
+settings/MCP Server :: switch · test_team :: DASH-373
+settings/MCP Server :: switch · update_bot :: DASH-373
+settings/MCP Server :: button · Choose :: DASH-373

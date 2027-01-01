@@ -86,11 +86,11 @@ Once connected, your MCP client should show the Dash server with its tools, 3 pr
 
 ## Tools
 
-**Which tools a client sees** is set in Dash: Settings › MCP Server › Tools has a switch for every tool. A tool that's off isn't offered at all.
+**Which tools a client sees** is set in Dash: Settings › MCP Server › Tools has a checkbox for every tool (**Safe only** keeps the ones that only read or change how Dash looks). A tool that's off isn't offered at all.
 
 ### Bot Tools (off by default)
 
-`list_bots`, `check_team_setup`, `test_team`, `create_bot`, `update_bot`, `set_team_settings` and `confirm_bot` let a client see a team's bots and make or change them. They work only on the teams chosen under Tools › Bots › "Which teams", never on the Dash team. With "Ask for the task passphrase…" on (the default), `create_bot` and `update_bot` return a summary of everything the bot will get: show it to the user, ask for their task passphrase, then call `confirm_bot(requestId, passphrase)`. New bots start on unless `startPaused` is set.
+`list_bots`, `check_team_setup`, `test_team`, `create_bot`, `update_bot`, `set_team_settings` and `confirm_bot` let a client see a team's bots and make or change them. They work only on teams that allow it: each team's own **MCP clients can manage this team's bots** (Dashboard settings › Team), or every team with Settings › MCP Server › **All teams, including new ones** on, except one turned off in its own settings. Never on the Dash team. With **Ask me before an app creates or changes a bot** on (the default), `create_bot` and `update_bot` return a summary of everything the bot will get: show it to the user, ask for their task passphrase, then call `confirm_bot(requestId, passphrase)`. New bots start on unless `startPaused` is set.
 
 -   `check_team_setup`: the team's Check setup (providers, AI sign-in, settings with no value, repos the GitHub token can't use, missing repo checks), each problem with its fix.
 -   `test_team`: a self-test. The chain runs on the team's test item (`testItem` sets it) with outward actions off: provider tools that could change something are skipped and logged, `git push` / `gh pr` / `gh issue` are blocked. Returns the job's id.

@@ -3748,7 +3748,6 @@
         "button · Activity log",
         "button · Algolia merchandising",
         "button · Bots & teams",
-        "button · Choose",
         "button · Close Settings",
         "button · Code Factory",
         "button · Code Factory (Dash widgets)",
@@ -3783,12 +3782,7 @@
         "input:search · Search settings",
         "input:text · Port",
         "input:text · e.g. purple otter",
-        "switch · Ask me before an app creates or changes a bot",
-        "switch · check_team_setup",
-        "switch · create_bot",
-        "switch · list_bots",
-        "switch · set_team_settings",
-        "switch · test_team",
-        "switch · update_bot"
+        "switch · All teams, including new ones",
+        "switch · Ask me before an app creates or changes a bot"
     ]
 }
