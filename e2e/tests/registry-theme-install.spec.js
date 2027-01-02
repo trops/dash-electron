@@ -8,6 +8,7 @@ const {
     seedAuthToken,
     clearAuthToken,
 } = require("../helpers/auth-token-injector");
+const { openSettings } = require("../helpers/open-settings");
 
 /**
  * Registry Theme Install — End-to-End
@@ -67,10 +68,7 @@ test.afterAll(async () => {
 
 async function openDiscoverThemes(win) {
     const sidebar = win.locator("aside");
-    await win
-        .getByRole("button", { name: "Settings", exact: true })
-        .first()
-        .click();
+    await openSettings(win);
     await win.waitForTimeout(1000);
     await win
         .getByRole("button", { name: "Themes", exact: true })

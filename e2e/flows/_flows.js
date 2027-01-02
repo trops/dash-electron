@@ -15,7 +15,8 @@ const fs = require("fs");
 const path = require("path");
 const base = require("@playwright/test");
 const { launchApp, closeApp } = require("../helpers/electron-app");
-const { seedFixture, FX } = require("../helpers/seed-fixture");
+const { seedFixture, seedNewUser, FX } = require("../helpers/seed-fixture");
+const { openSettings, settingsButton } = require("../helpers/open-settings");
 
 const APP_ID = "@trops/dash-electron";
 const DEV_URL = process.env.DASH_DEV_URL || "http://localhost:3100";
@@ -29,7 +30,9 @@ const test = base.test.extend({
     appEnv: [{}, { option: true }],
     // A bot run by itself (not part of a job), for the Jobs list.
     ownRun: [false, { option: true }],
-    app: async ({ appEnv, ownRun }, use, testInfo) => {
+    // A new user: no dashboards, bots or jobs (start.spec.js).
+    newUser: [false, { option: true }],
+    app: async ({ appEnv, ownRun, newUser }, use, testInfo) => {
         // On a fresh seed fixture, or again on `userData` as it was left.
         const open = async (userData = null) => {
             const opened = await launchApp({
@@ -37,7 +40,10 @@ const test = base.test.extend({
                     ? { userData }
                     : {
                           hermetic: true,
-                          seedUserData: (ud) => seedFixture(ud, { ownRun }),
+                          seedUserData: (ud) =>
+                              newUser
+                                  ? seedNewUser(ud)
+                                  : seedFixture(ud, { ownRun }),
                       }),
                 env: {
                     DASH_DEV_URL: DEV_URL,
@@ -227,6 +233,11 @@ const coreFile = (() => {
     };
 })();
 const FEATURES = {
+    // dash-core DASH-374 (John, 2027-01-01): Dash opens on a home screen, or
+    // the first screen with no dashboards, never on the last dashboard; a
+    // dashboard opened from there narrows the left nav; Settings is in the
+    // account menu.
+    "start-screen": () => coreFile("dist/index.js").includes('"home-screen"'),
     // dash-core DASH-360: the user's own model server, by its URL.
     "own-model": () => coreFile("dist/index.js").includes("ai-server-"),
     // dash-core DASH-369: provider profiles; a model's own thinking levels
@@ -591,24 +602,54 @@ async function closeRail(page) {
     )
         await c.first().click();
 }
+// The left nav with its names. A dashboard opened from the home screen
+// narrows it (DASH-374); the flows use its rows, so they open it again, and
+// it stays open from one dashboard to the next.
+async function wideNav(page) {
+    const expand = page.getByRole("button", { name: "Expand sidebar" });
+    if (await expand.isVisible().catch(() => false)) await expand.click();
+}
+const startPage = (page) => page.locator('[data-testid="start-page"]');
+// The dashboard opened last, from the home screen's first card.
+async function reopenLast(page) {
+    await page.locator('[data-testid="home-card"]').first().click();
+    await expect(startPage(page)).toHaveCount(0);
+    await page.waitForTimeout(500);
+    await wideNav(page);
+}
 // A dashboard, opened from the sidebar, rail closed.
 async function home(page, name = "Code Factory") {
     await closeRail(page);
+    await wideNav(page);
     // Its sidebar row's name ends with its count of what needs you
     // ("Code Factory 1", dash-core DASH-292) while something does.
     const esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    await page
+    const row = page
         .getByRole("button", { name: new RegExp(`^${esc}( \\d+)?$`) })
-        .first()
-        .click();
+        .first();
+    // In a folder that's closed (none opens by itself on the home screen).
+    if (!(await row.isVisible().catch(() => false))) {
+        const closed = page
+            .locator('[data-testid^="nav-folder-"]')
+            .filter({ has: page.getByRole("img", { name: "closed" }) });
+        for (let n = await closed.count(); n > 0; n--)
+            await closed.first().getByRole("button").first().click();
+    }
+    await row.click();
     await page.waitForTimeout(800);
+    await wideNav(page);
     await page.keyboard.press("Escape");
 }
-// "Saved" means it's still there after leaving and coming back: reload.
+// "Saved" means it's still there after leaving and coming back: reload. Dash
+// then shows its home screen (DASH-374): a dashboard that was shown is opened
+// again from there.
 async function reload(page) {
+    const onDashboard =
+        core.has("start-screen") && !(await startPage(page).count());
     await page.reload();
     await page.waitForSelector("#root > *", { timeout: 30000 });
     await page.waitForTimeout(1500);
+    if (onDashboard) await reopenLast(page);
 }
 async function openWorkflow(page, name = "Code Factory") {
     await home(page, name);
@@ -1002,6 +1043,11 @@ async function newDashboard(page) {
 }
 
 module.exports = {
+    openSettings,
+    settingsButton,
+    wideNav,
+    startPage,
+    reopenLast,
     newDashboard,
     wiringEvents,
     showResultIn,

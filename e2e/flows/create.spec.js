@@ -98,10 +98,7 @@ test("CR4 Settings › Bots & teams › New bot opens Create over Settings; ✕ 
     app: { page },
 }) => {
     await F.home(page);
-    await page
-        .getByRole("button", { name: /^Settings/ })
-        .first()
-        .click();
+    await F.openSettings(page);
     await page
         .getByRole("button", { name: /^Bots & teams/ })
         .first()

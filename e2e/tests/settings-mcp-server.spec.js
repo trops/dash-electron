@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { launchApp, closeApp } = require("../helpers/electron-app");
+const { openSettings } = require("../helpers/open-settings");
 
 /**
  * Settings → MCP Server — toggle + read auth token
@@ -28,10 +29,7 @@ test.afterAll(async () => {
 
 test("Settings → MCP Server renders + toggle flips status", async () => {
     await test.step("open Settings → MCP Server", async () => {
-        await window
-            .getByRole("button", { name: "Settings", exact: true })
-            .first()
-            .click();
+        await openSettings(window);
         await window.waitForTimeout(1000);
         await window
             .getByRole("button", { name: "MCP Server", exact: true })

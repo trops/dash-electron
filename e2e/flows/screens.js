@@ -30,6 +30,8 @@ const SCREENS = [
     "skills",
     // A step that opens in the Workflow, and where messages go.
     "stepflow",
+    // DASH-374: what Dash opens on, the first screen and the home screen.
+    "start",
 ];
 
 const SHARDS = [
@@ -50,7 +52,7 @@ const SHARDS = [
     { name: "skills", screens: ["skills", "stepflow"] },
     {
         name: "bar-rail-jobs-team",
-        screens: ["commandbar", "rail", "jobs", "teamsetup"],
+        screens: ["commandbar", "rail", "jobs", "teamsetup", "start"],
     },
 ];
 

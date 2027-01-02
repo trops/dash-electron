@@ -161,10 +161,7 @@ const done = (page) => page.getByRole("button", { name: "Done", exact: true });
 
 async function openWidgets(page) {
     await F.home(page);
-    await page
-        .getByRole("button", { name: /^Settings/ })
-        .first()
-        .click();
+    await F.openSettings(page);
     await expect(nav(page)).toBeVisible();
     await nav(page)
         .getByRole("button", { name: /^Widgets/ })

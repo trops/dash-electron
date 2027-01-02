@@ -46,7 +46,7 @@ The macOS build is a universal binary — same `.dmg` works on both Intel and Ap
 
 ### 0.2 First launch
 
--   [ ] App opens to the Dashboards page (no dashboards yet, sidebar is mostly empty); after a few seconds a "Welcome to Dash" dialog offers **Install Kitchen Sink** / **Skip for now**. Once you have dashboards, reloading the window (or relaunching) never shows it, not even for a moment.
+-   [ ] With no dashboards, App opens on the first screen: Dash Lead and its box, then choose a look, connect an AI model, pick a dashboard. No Welcome window. Once you have dashboards, Dash opens on the home screen each time (recent dashboards and jobs), never on the last dashboard.
 -   [ ] Still signed out: left nav → **Create**. The starter cards show their layouts — no sign-in needed (public packages install signed out). Close it.
 -   [ ] No red errors in the dev tools console (View menu → Toggle Developer Tools).
 -   [ ] **File access prompts** — on Kitchen Sink, click **Edit dashboard** and then **Cancel** a few times. A file permission prompt names the widget that reads the file (e.g. Notepad), never one that doesn't (Notifications). After **Deny**, toggling edit mode doesn't ask again for that file this session. Two Notepads each keep their own text after a reload. The prompt's heading names the widget as you see it ("Notepad wants to read a file"), and a long file name wraps at a "." or "-". A Notepad's prompt reads "filename: this widget's own saved data" with the real file name under it; ticking "Also allow this for the other … widgets" switches it to the plain file name. Toggling edit mode many times leaves no "MaxListenersExceededWarning" in the terminal running Dash.

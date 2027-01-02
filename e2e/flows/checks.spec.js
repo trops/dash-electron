@@ -30,10 +30,7 @@ const footerSave = (page) =>
 
 async function openChecks(page) {
     await F.home(page);
-    await page
-        .getByRole("button", { name: /^Settings/ })
-        .first()
-        .click();
+    await F.openSettings(page);
     await page
         .locator('nav[aria-label="Settings sections"]')
         .getByRole("button", { name: /^Workflow checks/ })

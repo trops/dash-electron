@@ -116,10 +116,7 @@ test("CB9 Open a recent job", async ({ app: { page } }) => {
         .locator("button[data-command-index]")
         .filter({ hasText: "formatCount" })
         .first();
-    expect(
-        await hit.isVisible({ timeout: 3000 }).catch(() => false),
-        "the command bar finds a job by its title (it says Nothing matches: jobs aren't searchable since #1120)"
-    ).toBe(true);
+    await expect(hit, "the command bar finds a job by its title").toBeVisible();
     await hit.click();
     // It opens the job: in the job sheet or on Settings › Jobs.
     await expect(

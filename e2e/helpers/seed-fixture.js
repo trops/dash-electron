@@ -1834,6 +1834,19 @@ function seedFixture(ud, opts = {}) {
         ],
         sessionState: { openTabIds: [DASH.cf.id], activeTabId: DASH.cf.id },
     });
+    seedBasics(ud);
+}
+
+/**
+ * Someone who has just installed Dash: no dashboards, bots, jobs or skills,
+ * so the first screen shows (start.spec.js).
+ */
+function seedNewUser(ud) {
+    seedBasics(ud);
+}
+
+// What every seeded app needs: bots on the fake CLI, and settings.
+function seedBasics(ud) {
     // Bots, tests and lead questions run on the fake CLI (no model). A
     // wrapper with node's absolute path, so it starts even when Dash runs
     // it with a bare environment; it logs each run to <ud>/fake-claude.log.
@@ -1864,6 +1877,7 @@ function seedFixture(ud, opts = {}) {
 
 module.exports = {
     seedFixture,
+    seedNewUser,
     seedProviders,
     algoliaNeedsKey,
     saveProviderNow,

@@ -16,10 +16,7 @@ const CONNECTOR_HELPER = path.resolve(
 const nav = (page) => page.locator('nav[aria-label="Settings sections"]');
 async function open(page, item) {
     await F.home(page);
-    await page
-        .getByRole("button", { name: /^Settings/ })
-        .first()
-        .click();
+    await F.openSettings(page);
     await expect(nav(page)).toBeVisible();
     if (item)
         await nav(page)

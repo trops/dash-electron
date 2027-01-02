@@ -9,6 +9,7 @@ const {
     seedAuthToken,
     clearAuthToken,
 } = require("../helpers/auth-token-injector");
+const { openSettings } = require("../helpers/open-settings");
 
 /**
  * Registry Discover — Widgets
@@ -83,10 +84,7 @@ test.afterAll(async () => {
 
 test("seeded widget packages appear in Settings → Widgets → Discover", async () => {
     await test.step("navigate to widget discover pane", async () => {
-        await window
-            .getByRole("button", { name: "Settings", exact: true })
-            .first()
-            .click();
+        await openSettings(window);
         await window.waitForTimeout(1000);
         await window
             .getByRole("dialog")
