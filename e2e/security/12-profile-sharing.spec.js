@@ -10,6 +10,7 @@ const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const path = require("path");
 const { launchApp, closeApp } = require("../helpers/electron-app");
+const { plainKeychainIfMissing } = require("../helpers/seed-fixture");
 
 const ENV = { DASH_PROFILE_FOLDERS: "1", DASH_RESTART_CODE: "75" };
 const APP = "@trops/dash-electron";
@@ -32,6 +33,7 @@ async function open() {
     app = started.electronApp;
     page = started.window;
     root = started.tempUserData;
+    await plainKeychainIfMissing(app);
 }
 
 const host = (method, ...args) =>
@@ -63,7 +65,10 @@ const save = (name, key) =>
     page.evaluate(
         async ([appId, n, k]) => {
             const { providers, themes } = window.mainApi;
-            await providers.saveProvider(appId, n, "algolia", { apiKey: k });
+            const res = await providers.saveProvider(appId, n, "algolia", {
+                apiKey: k,
+            });
+            if (!res || res.error) throw new Error(`${n} wasn't saved`);
             await themes.saveThemeForApplication(appId, n, {
                 id: n,
                 name: n,
