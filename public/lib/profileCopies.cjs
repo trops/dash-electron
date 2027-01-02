@@ -87,7 +87,12 @@ function createProfileCopies({ folders, core, appId, getWindow }) {
             );
             const store = readJson(path.join(dir, "dash-bots.json"), {}).store;
             const bots = botsOf((store || {}).bots || {}, dashboardId).map(
-                (b) => ({ ...parts.portableSetupBot(b), id: b.id })
+                (b) => {
+                    // Its own conversations stay with it.
+                    const { session, chatSession, teamSessions, ...bot } =
+                        parts.portableSetupBot(b);
+                    return { ...bot, id: b.id };
+                }
             );
             for (const toId of to) {
                 const id = randomUUID();

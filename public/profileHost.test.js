@@ -255,6 +255,8 @@ describe("a dashboard copied to other profiles", () => {
                         name: "A",
                         teams: ["7", "8"],
                         session: { id: "private talk" },
+                        chatSession: { id: "private talk" },
+                        teamSessions: { 8: { session: "private talk" } },
                         mcpServers: ["Gone", "Here"],
                         toolSelections: { Gone: [], Here: ["t"] },
                         doesJob: [{ bot: "bot_h" }],
