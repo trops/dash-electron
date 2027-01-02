@@ -173,10 +173,20 @@ test("an answer Dash waited for is in its conversation, and a stopped one says s
     };
     const askLead = async (question) => {
         hold(true);
-        await page.locator('[data-testid="lead-dock"] button').first().click();
         const box = page
             .getByRole("textbox", { name: /^(Message |Ask a follow-up)/ })
             .first();
+        // Right after Dash opens, the page can still be settling and miss
+        // the first click.
+        await expect(async () => {
+            if (!(await box.isVisible())) {
+                await page
+                    .locator('[data-testid="lead-dock"] button')
+                    .first()
+                    .click();
+            }
+            await expect(box).toBeVisible({ timeout: 3000 });
+        }).toPass({ timeout: 30000 });
         await box.fill(`${question} ${HOLD}`);
         await page
             .getByRole("button", { name: "Send", exact: true })
