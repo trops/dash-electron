@@ -106,10 +106,13 @@ describe("the host", () => {
             "cancelSwitch",
             "copyDashboard",
             "create",
+            "createForLoad",
             "deleteBeforeMove",
             "deletePreview",
             "duplicate",
+            "heldLoad",
             "list",
+            "loadDone",
             "mine",
             "offers",
             "remove",
@@ -375,5 +378,39 @@ describe("a dashboard copied to other profiles", () => {
             host.copyDashboard({ dashboardId: 99, toIds: [work] }),
             /isn't here/
         );
+    });
+});
+
+describe("a profile made from a file", () => {
+    it("holds the file until it's loaded, out of the page's list", async () => {
+        put("dash-registry-auth.json", { token: "t" });
+        const { id } = await host.createForLoad({
+            name: "From a file",
+            held: "locked",
+            withAccount: false,
+        });
+        const mine = await host.createForLoad({
+            name: "Mine",
+            held: "locked",
+            withAccount: true,
+        });
+        const has = (p, f) => fs.existsSync(path.join(root, "Profiles", p, f));
+        assert.equal(has(id, "dash-registry-auth.json"), false);
+        assert.equal(has(mine.id, "dash-registry-auth.json"), true);
+        assert.equal(await host.heldLoad(), null);
+        folders.openNext(id);
+        start();
+        assert.equal(await host.heldLoad(), "locked");
+        await host.loadDone();
+        assert.equal(await host.heldLoad(), null);
+        assert.equal(has(mine.id, "profile-load.json"), true);
+    });
+
+    it("leaves nothing behind when the name is taken", async () => {
+        await assert.rejects(
+            host.createForLoad({ name: "work", held: "x" }),
+            /already a profile/
+        );
+        assert.equal((await host.list()).profiles.length, 2);
     });
 });

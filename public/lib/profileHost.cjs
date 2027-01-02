@@ -9,7 +9,15 @@
  * one to open, or to leave a copy for.
  */
 
+const fs = require("fs");
+const path = require("path");
 const profileMove = require("./profileMove.cjs");
+
+/**
+ * What a new profile is loaded from (dash-core profileHostLoad.js): text
+ * that dash-core made, and locked, kept in the profile's folder until done.
+ */
+const LOAD_FILE = "profile-load.json";
 
 /** Default's folder; the copy from before the move has every profile in it. */
 function onlyDefault({ folders }) {
@@ -64,6 +72,19 @@ const METHODS = {
     answerOffer: ({ copies }, id, add) => copies.answerOffer(id, add === true),
     beforeMove: (deps) => profileMove.copyInfo(onlyDefault(deps)),
     showBeforeMove: (deps) => deps.shell().showItemInFolder(keptCopy(deps)),
+    /** Not for the page: dash-core's main process makes and reads `held`. */
+    createForLoad: ({ folders }, { name, held, withAccount }) => ({
+        id: folders.create(name, {
+            account: withAccount === true,
+            files: { [LOAD_FILE]: held },
+        }).id,
+    }),
+    heldLoad({ folders }) {
+        const file = path.join(folders.current().dir, LOAD_FILE);
+        return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
+    },
+    loadDone: ({ folders }) =>
+        fs.rmSync(path.join(folders.current().dir, LOAD_FILE), { force: true }),
     /** Dash restarts: the next start puts the copy back before all else. */
     restoreBeforeMove(deps) {
         keptCopy(deps);

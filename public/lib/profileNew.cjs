@@ -14,12 +14,18 @@ const { takeKeys } = require("./profileAccounts.cjs");
 const { ownKeys } = require("./profileSharing.cjs");
 
 /** Files every profile has for itself: the account, saved checks, Claude. */
+const ACCOUNT_FILE = "dash-registry-auth.json";
 const SINGLE_FILES = [
-    "dash-registry-auth.json",
+    ACCOUNT_FILE,
     "dash-publisher-key.json",
     "check-library.json",
     "dash-claude-cli.json",
 ];
+
+/** The Dash account's sign-in. */
+function copyAccount(from, to) {
+    copy(path.join(from, ACCOUNT_FILE), path.join(to, ACCOUNT_FILE));
+}
 
 function copySingles(from, to) {
     for (const f of SINGLE_FILES) copy(path.join(from, f), path.join(to, f));
@@ -112,4 +118,4 @@ function copyDashboards(items, from, to) {
     }
 }
 
-module.exports = { copyOwned, copyDashboards, copySingles };
+module.exports = { copyOwned, copyDashboards, copySingles, copyAccount };

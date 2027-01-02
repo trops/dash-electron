@@ -6,6 +6,10 @@
  * A switch restarts Dash: it exits with DASH_RESTART_CODE and the test
  * starts it again on the same data.
  */
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { gzipSync } = require("zlib");
 const F = require("./_flows");
 const { expect } = F;
 const { closeApp } = require("../helpers/electron-app");
@@ -198,4 +202,81 @@ test("PF-3 Copy a dashboard to another profile, which adds it with its bots paus
     const paused = JSON.stringify(await F.api(page, "bots.getPauseState"));
     for (const b of bots) expect(paused).toContain(b.id);
     expect(await host(page, "offers")).toEqual([]);
+});
+
+/** A saved profile (dash-core profileSetup.js), with no widgets to fetch. */
+function savedProfile(file) {
+    const setup = {
+        dashboards: [{ id: 501, name: "Trips", menuId: 502, layout: [] }],
+        folders: [{ id: 502, name: "Travel" }],
+        themes: {},
+        bots: [
+            {
+                id: "bot_trip",
+                name: "Trip planner",
+                instructions: "Plan trips.",
+                workspaceId: "501",
+            },
+        ],
+    };
+    fs.writeFileSync(
+        file,
+        JSON.stringify({
+            kind: "dash-profile",
+            schemaVersion: 3,
+            profileId: "p-saved",
+            name: "Side projects",
+            createdOn: "Laptop",
+            widgets: {},
+            providers: [],
+            setup: gzipSync(JSON.stringify(setup)).toString("base64"),
+        })
+    );
+}
+
+test("PF-4 Load a profile from a file: it opens as its own, and the open one is unchanged", async ({
+    app,
+}) => {
+    let page = app.page;
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dash-saved-"));
+    const file = path.join(dir, "side.dashprofile");
+    savedProfile(file);
+    try {
+        const before = (await F.workspaces(page)).map((w) => w.name);
+        await openProfiles(page);
+        await app.electronApp.evaluate(({ dialog }, picked) => {
+            dialog.showOpenDialog = async () => ({
+                canceled: false,
+                filePaths: [picked],
+            });
+        }, file);
+        await page.getByTestId("profiles-load").click();
+        await expect(page.getByTestId("load-v2-dashboard")).toContainText(
+            "Trips · new"
+        );
+        await expect(page.getByLabel("Profile name")).toHaveValue(
+            "Side projects"
+        );
+        page = await restartBy(app, () =>
+            page.getByRole("button", { name: "Load", exact: true }).click()
+        );
+        await expect
+            .poll(async () => (await F.workspaces(page)).map((w) => w.name), {
+                timeout: 30000,
+            })
+            .toEqual(["Trips"]);
+        await expect(win(page, "Loading Side projects")).toBeHidden();
+        expect((await F.api(page, "bots.getPauseState")).bots).toContain(
+            "bot_trip"
+        );
+
+        await openProfiles(page);
+        await expect(
+            detail(page).getByRole("heading", { level: 1 })
+        ).toHaveText("Side projects");
+        page = await switchTo(app, "Default");
+        expect((await F.workspaces(page)).map((w) => w.name)).toEqual(before);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
 });

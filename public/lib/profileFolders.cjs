@@ -28,7 +28,7 @@ const { randomUUID } = require("crypto");
 const sharing = require("./profileSharing.cjs");
 const { createItems, KINDS } = require("./profileItems.cjs");
 const { usedBy } = require("./profileUses.cjs");
-const { copyOwned, copyDashboards } = require("./profileNew.cjs");
+const { copyOwned, copyDashboards, copyAccount } = require("./profileNew.cjs");
 
 const DEFAULT_ID = "default";
 const INDEX_FILE = "profile-folders.json";
@@ -280,10 +280,18 @@ function cleanName(index, name, me = null) {
  *   basedOnOpen: with copies of what the open profile owns; else it starts
  *   fresh, and never gets what others share
  *   duplicate: its dashboards and bots too; fresh if the open one is
+ *   account: a fresh one signed in to the same Dash account
+ *   files: { name: text } put in it
  */
 function create(
     name,
-    { basedOnOpen = false, duplicate = false, platform = process.platform } = {}
+    {
+        basedOnOpen = false,
+        duplicate = false,
+        account = false,
+        files = {},
+        platform = process.platform,
+    } = {}
 ) {
     const { root, id: me, dir: from, appId } = requireOn();
     const index = readIndex(root);
@@ -303,6 +311,10 @@ function create(
         const items = createItems(appId);
         if (basedOnOpen || duplicate) copyOwned(items, from, dir);
         if (duplicate) copyDashboards(items, from, dir);
+        if (account) copyAccount(from, dir);
+        for (const [f, text] of Object.entries(files)) {
+            fs.writeFileSync(path.join(dir, f), text, { mode: 0o600 });
+        }
         writeIndex(root, {
             ...index,
             profiles: [...index.profiles, profile],

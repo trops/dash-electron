@@ -930,8 +930,9 @@ A step on the Workflow's line opens with its whole flow, and Dash's messages go 
 
 Settings › Profiles and a dashboard's ··· menu with `DASH_PROFILE_FOLDERS=1` (dash-core dash-profiles PRD, US-6). Off, S16's page is there instead. Needs a dash-core with these screens.
 
-| ID   | Action                                         | Where                                             | It worked when                                                                                         |
-| ---- | ---------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| PF-1 | Share one thing                                | a tick › Save › Save sharing › Save               | `profiles.host.mine().ticked` has it and nothing else; before Save it has none                         |
-| PF-2 | New profile (two ways), Switch, Rename, Delete | + New profile; a profile's Switch; ···; the trash | `profiles.host.list()`; the copy has Default's skills and no dashboards; after Delete, Default is open |
-| PF-3 | Copy to other profiles…                        | Settings › Dashboards ···; then the other profile | the dashboard is there once, its bots paused, and it isn't offered again                               |
+| ID   | Action                                         | Where                                             | It worked when                                                                                            |
+| ---- | ---------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| PF-1 | Share one thing                                | a tick › Save › Save sharing › Save               | `profiles.host.mine().ticked` has it and nothing else; before Save it has none                            |
+| PF-2 | New profile (two ways), Switch, Rename, Delete | + New profile; a profile's Switch; ···; the trash | `profiles.host.list()`; the copy has Default's skills and no dashboards; after Delete, Default is open    |
+| PF-3 | Copy to other profiles…                        | Settings › Dashboards ···; then the other profile | the dashboard is there once, its bots paused, and it isn't offered again                                  |
+| PF-4 | Load from file…                                | the page heading's button › Load                  | the new profile opens with the file's dashboard and its bot paused; Default's dashboards are as they were |
