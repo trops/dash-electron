@@ -6,8 +6,8 @@
  * keeps its finished step, and an answer Dash waited for, or stopped, is in
  * its own conversation.
  *
- * Bots run on the fixture's stand-in for Claude: no model. Dash's message
- * boxes can't be clicked from here, so each is answered by its button's words.
+ * Bots run on the fixture's stand-in for Claude: no model. dash-core's
+ * windows ask the questions; this calls what their buttons call.
  */
 const { test, expect } = require("@playwright/test");
 const fs = require("fs");
@@ -54,39 +54,51 @@ const hold = (on) => {
 };
 
 /**
- * Switch to a profile, pressing `button` in the question about bots.
- * `meanwhile` runs once it's pressed. Returns the question asked.
+ * Switch to a profile: once the bots at work finish, or with `stop`, now.
+ * `meanwhile` runs while it waits. Returns the bots it was waiting for.
  */
-async function switchTo(name, button = null, meanwhile = null) {
+async function switchTo(name, { stop = false, meanwhile = null } = {}) {
     const proc = app.process();
     const ended = new Promise((resolve) => proc.once("exit", resolve));
-    const asked = await app.evaluate(
-        async ({ dialog }, [n, b]) => {
-            const folders = globalThis.__e2eRequire("./lib/profileFolders.cjs");
-            const found =
-                folders.list().find((p) => p.name === n) || folders.create(n);
-            let box = null;
-            dialog.showMessageBoxSync = (_win, opts) => {
-                box = opts;
-                return opts.buttons.indexOf(b);
-            };
-            // After this call has answered: the app closes under it.
-            await new Promise((r) => setTimeout(r, 50));
-            globalThis.__switching = new Promise((resolve) =>
-                setTimeout(() => {
-                    resolve(globalThis.__profileSwitch.switchTo(found.id));
-                }, 300)
-            );
-            if (!b) return null;
-            while (!box) await new Promise((r) => setTimeout(r, 20));
-            return { message: box.message, buttons: box.buttons };
-        },
-        [name, button]
-    );
-    if (meanwhile) await meanwhile();
+    const waitingFor = await app.evaluate(async (_electron, n) => {
+        const host = globalThis.__dashProfileHost;
+        const { profiles } = await host.list();
+        const { id } =
+            profiles.find((p) => p.name === n) ||
+            (await host.create({ name: n }));
+        const folders = globalThis.__e2eRequire("./lib/profileFolders.cjs");
+        folders.assertCanOpen(id);
+        // After this call has answered: the app closes under it.
+        const { botController } = globalThis.__e2eRequire(
+            "@trops/dash-core/electron"
+        );
+        const names = botController.listWorking().map((w) => w.name);
+        setTimeout(() => host.switchTo(id), 300);
+        return names;
+    }, name);
+    if (stop) {
+        await app.evaluate(() => {
+            const host = globalThis.__dashProfileHost;
+            const timer = setInterval(async () => {
+                if (!(await host.switchState())) return;
+                clearInterval(timer);
+                host.stopAndSwitch();
+            }, 50);
+        });
+    }
+    if (meanwhile) {
+        await expect
+            .poll(() =>
+                app.evaluate(() => globalThis.__dashProfileHost.switchState())
+            )
+            .toMatchObject({
+                waitingFor: waitingFor.map((n) => ({ name: n })),
+            });
+        await meanwhile();
+    }
     expect(await ended).toBe(75);
     await closeApp(app, { keepUserData: true }).catch(() => {});
-    return asked;
+    return waitingFor;
 }
 
 const job = async () => (await bots("listJobs", FX.cf))[0];
@@ -127,8 +139,7 @@ test("a job stopped halfway runs again on the way back, its finished step reused
         .toEqual(["Coder done", "Reviewer running"]);
     const { id } = await job();
 
-    const asked = await switchTo("Work", "Stop them and switch");
-    expect(asked.message).toBe("Reviewer is still running.");
+    expect(await switchTo("Work", { stop: true })).toEqual(["Reviewer"]);
 
     await open();
     expect((await bots("list")).some((b) => b.id === FX.coder)).toBe(false);
@@ -198,7 +209,7 @@ test("an answer Dash waited for is in its conversation, and a stopped one says s
     };
 
     await askLead("FIRST");
-    await switchTo("Work", "Switch when they finish", () => hold(false));
+    await switchTo("Work", { meanwhile: async () => hold(false) });
     await open();
     expect(await bots("listCreateRecent")).toEqual([]);
     await switchTo("Default");
@@ -206,7 +217,7 @@ test("an answer Dash waited for is in its conversation, and a stopped one says s
     expect((await saidIn("FIRST"))[0]).toContain("It waited for this.");
 
     await askLead("SECOND");
-    await switchTo("Work", "Stop them and switch");
+    await switchTo("Work", { stop: true });
     await open();
     await switchTo("Default");
     await open();

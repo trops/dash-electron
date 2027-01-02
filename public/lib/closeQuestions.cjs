@@ -98,6 +98,11 @@ function createCloseQuestions({
             return mine === latest;
         },
 
+        /** Drop the choice being carried out: nothing closes, bots carry on. */
+        drop() {
+            latest += 1;
+        },
+
         /** Wait for each window to save what it holds, `saveWaitMs` at most. */
         async savePages() {
             let timer = null;
@@ -116,21 +121,6 @@ function createCloseQuestions({
             const done = await Promise.race([Promise.all(saves), late]);
             clearTimeout(timer);
             if (done === "late") warn("[close] a page took too long to save");
-        },
-
-        /** Does the open dashboard have unsaved edits? */
-        async hasUnsavedEdits() {
-            const win = getMainWindow();
-            if (!win || win.isDestroyed()) return false;
-            try {
-                return !!(await win.webContents.executeJavaScript(
-                    "Boolean(globalThis.__dashboardIsDirty)",
-                    true
-                ));
-            } catch (err) {
-                warn("[unsaved-guard] check failed", err.message);
-                return false;
-            }
         },
     };
 }

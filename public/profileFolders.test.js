@@ -89,7 +89,7 @@ describe("profileFolders", () => {
         assert.equal(back.userData, root);
     });
 
-    it("gives a profile its own Claude sign-in and none of the computer's", () => {
+    it("a fresh profile has its own Claude sign-in and none of the computer's", () => {
         folders.openAtStart(fakeApp(), ON());
         const { id } = folders.create("Work");
         folders.openNext(id);
@@ -105,6 +105,61 @@ describe("profileFolders", () => {
             ...ON(),
             CLAUDE_CONFIG_DIR: path.join(dir, "claude-code"),
         });
+    });
+
+    it("any other profile has the computer's Claude sign-in", () => {
+        folders.openAtStart(fakeApp(), ON());
+        folders.openNext(folders.create("Work", { basedOnOpen: true }).id);
+        const env = { ...ON(), ANTHROPIC_API_KEY: "a" };
+        folders.openAtStart(fakeApp(), env);
+        assert.deepEqual(env, { ...ON(), ANTHROPIC_API_KEY: "a" });
+    });
+
+    it("renames the open profile only, Default too", () => {
+        folders.openAtStart(fakeApp(), ON());
+        const { id } = folders.create("Work");
+        folders.rename("Home");
+        assert.throws(() => folders.rename("work"), /already/);
+        folders.openNext(id);
+        folders.openAtStart(fakeApp(), ON());
+        folders.rename("Office");
+        assert.deepEqual(
+            folders.list().map((p) => p.name),
+            ["Home", "Office"]
+        );
+    });
+
+    it("a deleted profile goes to the Trash once another one is open", async () => {
+        folders.openAtStart(fakeApp(), ON());
+        const { id } = folders.create("Work");
+        folders.openNext(id);
+        const app = fakeApp();
+        folders.openAtStart(app, ON());
+        createProfileRestart({ app, folders, env: {} }).switchTo("default", {
+            remove: id,
+        });
+        // Cancelled, or cut off, before Dash closed: it's all still there.
+        assert.equal(folders.list().length, 2);
+        app.emit("will-quit");
+
+        const next = fakeApp();
+        assert.equal(folders.openAtStart(next, ON()).id, "default");
+        assert.deepEqual(folders.list().length, 1);
+        await assert.rejects(
+            folders.finishDeleting(() => Promise.reject(new Error("no room")))
+        );
+        // Tried again the next time; hidden until then.
+        folders.openAtStart(fakeApp(), ON());
+        assert.equal(folders.list().length, 1);
+        const trashed = [];
+        const trash = async (dir) => trashed.push(dir);
+        assert.equal(await folders.finishDeleting(trash), id);
+        assert.deepEqual(trashed, [path.join(root, "Profiles", id)]);
+        assert.equal(await folders.finishDeleting(trash), null);
+        assert.deepEqual(
+            JSON.parse(fs.readFileSync(indexFile(), "utf8")).profiles,
+            []
+        );
     });
 
     it("opens Default, and keeps the file, when the list can't be read", () => {

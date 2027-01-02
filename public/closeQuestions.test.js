@@ -12,18 +12,16 @@ const { createCloseQuestions } = require("./lib/closeQuestions.cjs");
 const { createProfileSwitch } = require("./lib/profileSwitch.cjs");
 
 /**
- * Dash with `bots` at work and a page that may have unsaved edits.
- * `answers` are the buttons pressed, by their words; `calls` is what
+ * Dash with `bots` at work. `answers` are the buttons pressed, by their words; `calls` is what
  * happened, in order.
  */
-function dash({ bots = [], edits = [], answers = [], ...over } = {}) {
+function dash({ bots = [], answers = [], ...over } = {}) {
     const calls = [];
     const shown = [];
     const win = {
         isDestroyed: () => false,
         webContents: {
-            executeJavaScript: async (code) => {
-                if (/Dirty/.test(code)) return !!edits.shift();
+            executeJavaScript: async () => {
                 calls.push("save");
                 return true;
             },
@@ -48,12 +46,14 @@ function dash({ bots = [], edits = [], answers = [], ...over } = {}) {
         ...over,
     });
     const allowed = [];
+    const errors = [];
     const profiles = createProfileSwitch({
         questions,
         folders: {
             assertCanOpen: (id) => {
                 if (id === "gone") throw new Error("No such profile.");
             },
+            DEFAULT_ID: "default",
             current: () => ({ id: "default" }),
             list: () => [
                 { id: "default", name: "Default" },
@@ -64,89 +64,68 @@ function dash({ bots = [], edits = [], answers = [], ...over } = {}) {
             switchTo: (id) => {
                 if (over.broken) throw new Error("disk");
                 calls.push(`open ${id}`);
-                return true;
             },
+            cancel: () => calls.push("cancel"),
         },
         allowQuit: (ok) => allowed.push(ok),
+        onError: (e) => errors.push(e.message),
     });
-    return { questions, profiles, calls, shown, allowed };
+    return { questions, profiles, calls, shown, allowed, errors };
 }
 
+/** Everything that was waiting has gone on. */
+const settled = () => new Promise((r) => setTimeout(r, 5));
+
 describe("switching profile", () => {
-    it("nothing going: saves and switches, asking nothing", async () => {
-        const d = dash();
-        assert.equal(await d.profiles.switchTo("w"), true);
-        assert.deepEqual(d.calls, ["save", "open w"]);
+    it("waits, saves, then switches, asking nothing itself", async () => {
+        const d = dash({ bots: ["Planner"] });
+        assert.equal(d.profiles.switchTo("w"), true);
+        await settled();
+        assert.deepEqual(d.calls, ["wait", "save", "open w"]);
         assert.deepEqual(d.shown, []);
         assert.deepEqual(d.allowed, [true]);
     });
 
-    it("the same profile, or one that can't be opened, asks nothing", async () => {
+    it("the same profile, or one that can't be opened, does nothing", async () => {
         const d = dash({ bots: ["Planner"] });
-        assert.equal(await d.profiles.switchTo("default"), false);
-        await assert.rejects(d.profiles.switchTo("gone"), /No such profile/);
+        assert.equal(d.profiles.switchTo("default"), false);
+        assert.throws(() => d.profiles.switchTo("gone"), /No such profile/);
+        await settled();
         assert.deepEqual(d.calls, []);
+        assert.equal(d.profiles.state(), null);
     });
 
-    it("waits for the bots, or stops them, then saves, then switches", async () => {
-        const wait = dash({
-            bots: ["Planner", "Coder"],
-            answers: ["Switch when they finish"],
-        });
-        await wait.profiles.switchTo("w");
-        assert.deepEqual(wait.calls, ["wait", "save", "open w"]);
-        const [box] = wait.shown;
-        assert.equal(box.message, "2 bots are still running.");
-        assert.equal(
-            box.detail,
-            "Planner, Coder.\n\nDash restarts to open Work. If you stop them now, finished steps are kept. You can run the job again when you come back."
-        );
-        assert.equal(box.buttons[box.defaultId], "Switch when they finish");
-        assert.equal(box.buttons[box.cancelId], "Cancel");
-
-        const stop = dash({
-            bots: ["Planner"],
-            answers: ["Stop them and switch"],
-        });
-        await stop.profiles.switchTo("w");
-        assert.deepEqual(stop.calls, ["stop", "save", "open w"]);
-        assert.equal(stop.shown[0].message, "Planner is still running.");
-    });
-
-    it("Cancel and Keep editing change nothing", async () => {
-        const cancel = dash({ bots: ["Planner"], answers: ["Cancel"] });
-        assert.equal(await cancel.profiles.switchTo("w"), false);
-        const keep = dash({
-            bots: ["Planner"],
-            edits: [true],
-            answers: ["Keep editing"],
-        });
-        assert.equal(await keep.profiles.switchTo("w"), false);
-        for (const d of [cancel, keep]) {
-            assert.deepEqual(d.calls, []);
-            assert.deepEqual(d.allowed, []);
-            assert.equal(d.shown.length, 1);
-        }
-        const [box] = keep.shown;
-        assert.equal(box.buttons[box.defaultId], "Keep editing");
-        assert.equal(box.cancelId, box.defaultId);
-    });
-
-    it("edits made while the bots finished are asked about too", async () => {
+    it("Stop, even pressed twice, stops the bots and switches once", async () => {
+        const waiting = [];
+        const calls = [];
         const d = dash({
-            bots: ["Planner"],
-            edits: [false, true],
-            answers: ["Switch when they finish", "Keep editing"],
+            botController: {
+                listWorking: () => [{ id: "b", name: "Planner" }],
+                whenIdle: () => new Promise((r) => waiting.push(r)),
+                interruptAll: async () => {
+                    calls.push("stop");
+                    waiting.forEach((r) => r());
+                },
+            },
         });
-        assert.equal(await d.profiles.switchTo("w"), false);
-        assert.deepEqual(d.calls, ["wait", "save"]);
-        assert.deepEqual(d.allowed, []);
+        d.profiles.switchTo("w");
+        d.profiles.stop();
+        d.profiles.stop();
+        await settled();
+        assert.deepEqual(calls, ["stop", "stop"]);
+        assert.deepEqual(
+            d.calls.filter((c) => c !== "save"),
+            ["open w"]
+        );
     });
 
     it("a switch that fails gives the quit its questions back", async () => {
         const d = dash({ broken: true });
-        await assert.rejects(d.profiles.switchTo("w"), /disk/);
+        d.profiles.switchTo("w");
+        await settled();
         assert.deepEqual(d.allowed, [true, false]);
+        assert.deepEqual(d.errors, ["disk"]);
+        assert.equal(d.profiles.state(), null);
     });
 });
 
@@ -155,8 +134,6 @@ describe("the questions", () => {
         let finish;
         const calls = [];
         const d = dash({
-            bots: ["Planner"],
-            answers: ["Switch when they finish"],
             botController: {
                 listWorking: () => [{ id: "b", name: "Planner" }],
                 whenIdle: () => new Promise((r) => (finish = r)),
@@ -166,10 +143,11 @@ describe("the questions", () => {
                 },
             },
         });
-        const switching = d.profiles.switchTo("w");
+        d.profiles.switchTo("w");
         while (!finish) await new Promise((r) => setTimeout(r, 1));
         assert.equal(await d.questions.settle("stop"), true);
-        assert.equal(await switching, false);
+        await settled();
+        assert.equal(d.profiles.state(), null);
         assert.deepEqual(calls, ["stop"]);
         assert.ok(!d.calls.includes("open w"));
     });

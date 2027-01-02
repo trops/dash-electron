@@ -106,7 +106,34 @@ const {
 // Before anything reads userData: open the chosen profile's own folder
 // (off unless DASH_PROFILE_FOLDERS=1).
 const profileFolders = require("./lib/profileFolders.cjs");
-const openedProfile = profileFolders.openAtStart(app);
+// Today's profiles get a folder each, once, before any of Dash starts: then
+// this start does only that, and restarts.
+if (require("./lib/profileMoveStart.cjs").moveFirst({ app, dialog })) return;
+const openedProfile = profileFolders.openAtStart(app, process.env, {
+    appId: require("./appIdentifier").resolveAppIdentifier(
+        process.env,
+        readPackageName()
+    ),
+});
+let profileCopies = null;
+if (openedProfile) {
+    // dash-core reads both as it loads: what's the computer's, and what its
+    // pages can ask of the profiles.
+    globalThis.__dashDataFolders = openedProfile.shared;
+    profileCopies = require("./lib/profileCopies.cjs").createProfileCopies({
+        folders: profileFolders,
+        core: () => require("@trops/dash-core/electron"),
+        appId: openedProfile.appId,
+        getWindow: () => mainWindow,
+    });
+    globalThis.__dashProfileHost =
+        require("./lib/profileHost.cjs").createProfileHost({
+            folders: profileFolders,
+            copies: profileCopies,
+            shell: () => require("electron").shell,
+            profileSwitch: () => profileSwitch,
+        });
+}
 const { createProfileRestart } = require("./lib/profileRestart.cjs");
 const { createProfileSwitch } = require("./lib/profileSwitch.cjs");
 const { createCloseQuestions } = require("./lib/closeQuestions.cjs");
@@ -234,9 +261,8 @@ if (!isDev) {
 let updateState = "idle"; // idle | checking | downloaded
 let manualCheckInProgress = false;
 
-// Restarts Dash into another profile's folder; profileSwitch (below) asks
-// first. Nothing in the app calls them yet (US-6 step 5); tests reach them
-// through globalThis.
+// Restarts Dash into another profile's folder; profileSwitch (below) waits
+// for the bots first. dash-core's pages reach it through __dashProfileHost.
 const profileRestart = createProfileRestart({
     app,
     folders: profileFolders,
@@ -4199,6 +4225,14 @@ app.whenReady().then(() => {
     if (openedProfile?.problem) {
         logger.warn("[profiles]", openedProfile.problem);
     }
+    if (openedProfile) {
+        profileFolders
+            .finishDeleting((dir) => require("electron").shell.trashItem(dir))
+            .then((id) => id && profileCopies.forget(id))
+            .catch((err) =>
+                logger.error("[profiles] not in the Trash yet", err.message)
+            );
+    }
 
     buildMenu();
     createWindow();
@@ -4406,8 +4440,8 @@ const closeQuestions = createCloseQuestions({
     warn: (...args) => logger.warn(...args),
 });
 
-// Opens another profile (dash-profiles PRD, US-6 step 2). It has asked
-// everything by the time it quits, so the quit's own questions are skipped.
+// Opens another profile (dash-profiles PRD, US-6 step 2). dash-core's page
+// has asked everything by then, so the quit's own questions are skipped.
 const profileSwitch = createProfileSwitch({
     questions: closeQuestions,
     folders: profileFolders,
@@ -4416,10 +4450,8 @@ const profileSwitch = createProfileSwitch({
         botRunsQuitConfirmed = allowed;
         forceQuitConfirmed = allowed;
     },
+    onError: (err) => logger.error("[profiles] switch failed", err.message),
 });
-if (process.env.DASH_E2E === "1") {
-    globalThis.__profileSwitch = profileSwitch;
-}
 
 // Phase 2B unsaved-changes guard for app quit (Cmd+Q / File → Quit /
 // dock context-menu quit). Same shape as the window `close` handler
