@@ -97,12 +97,11 @@ describe("Quitting with bots mid-run (electron.js, US-018 AC6)", () => {
         expect(electronSrc).toMatch(
             /function holdQuitForRunningBots\(quit, onCancel = null\)/
         );
-        expect(electronSrc).toMatch(/botController\.listRunning\(\)/);
+        // The buttons and the waiting: public/closeQuestions.test.js.
         expect(electronSrc).toMatch(
-            /\["Stop them and quit", "Quit when they finish", "Cancel"\]/
+            /closeQuestions\.askAboutBots\(\{\s+verb: "quit"/
         );
-        expect(electronSrc).toMatch(/\.interruptAll\(\)/);
-        expect(electronSrc).toMatch(/botController\.whenIdle\(\)/);
+        expect(electronSrc).toMatch(/closeQuestions\.settle\(choice\)/);
     });
 
     it("checks before any await in before-quit, and from the tray's Quit", () => {

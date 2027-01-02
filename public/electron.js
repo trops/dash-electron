@@ -108,6 +108,8 @@ const {
 const profileFolders = require("./lib/profileFolders.cjs");
 const openedProfile = profileFolders.openAtStart(app);
 const { createProfileRestart } = require("./lib/profileRestart.cjs");
+const { createProfileSwitch } = require("./lib/profileSwitch.cjs");
+const { createCloseQuestions } = require("./lib/closeQuestions.cjs");
 const widgetDrafts = require("./widgetDrafts.cjs");
 const {
     applyWindowHardening,
@@ -232,8 +234,9 @@ if (!isDev) {
 let updateState = "idle"; // idle | checking | downloaded
 let manualCheckInProgress = false;
 
-// Restarts Dash into another profile's folder. Nothing in the app calls it
-// yet (US-6 steps 2 and 5); tests reach it through globalThis.
+// Restarts Dash into another profile's folder; profileSwitch (below) asks
+// first. Nothing in the app calls them yet (US-6 step 5); tests reach them
+// through globalThis.
 const profileRestart = createProfileRestart({
     app,
     folders: profileFolders,
@@ -4371,53 +4374,51 @@ let botRunsQuitConfirmed = false;
  */
 function holdQuitForRunningBots(quit, onCancel = null) {
     if (botRunsQuitConfirmed || process.env.DASH_E2E === "1") return true;
-    let running = [];
-    try {
-        running = botController.listRunning() || [];
-    } catch (_e) {
-        running = [];
-    }
-    if (!running.length) return true;
-    const names = running.map((r) => r.name);
-    const opts = {
-        type: "warning",
-        buttons: ["Stop them and quit", "Quit when they finish", "Cancel"],
-        defaultId: 1,
-        cancelId: 2,
-        title: "Bots are running",
-        message:
-            running.length === 1
-                ? `${names[0]} is still running.`
-                : `${running.length} bots are still running.`,
-        detail:
-            running.length === 1
+    const choice = closeQuestions.askAboutBots({
+        verb: "quit",
+        detail: (names) =>
+            names.length === 1
                 ? "If you stop it now, its run is saved as Interrupted."
                 : `${names.join(
                       ", "
                   )}.\n\nIf you stop them now, their runs are saved as Interrupted.`,
-    };
-    const win = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
-    const choice = win
-        ? dialog.showMessageBoxSync(win, opts)
-        : dialog.showMessageBoxSync(opts);
-    if (choice === 0) {
-        botRunsQuitConfirmed = true;
-        botController
-            .interruptAll()
-            .catch((err) =>
-                logger.warn("[bots] interrupt on quit failed", err.message)
-            )
-            .finally(quit);
-    } else if (choice === 1) {
-        botController.whenIdle().then(() => {
-            botRunsQuitConfirmed = true;
-            quit();
-        });
-    } else {
+    });
+    if (choice === "none") return true;
+    if (choice === "cancel") {
         profileRestart.cancel();
         if (onCancel) onCancel();
+        return false;
     }
+    closeQuestions.settle(choice).then((goOn) => {
+        if (!goOn) return;
+        botRunsQuitConfirmed = true;
+        quit();
+    });
     return false;
+}
+
+// What's asked, and waited for, before Dash closes.
+const closeQuestions = createCloseQuestions({
+    dialog,
+    botController,
+    getMainWindow: () => mainWindow,
+    getWindows: () => BrowserWindow.getAllWindows(),
+    warn: (...args) => logger.warn(...args),
+});
+
+// Opens another profile (dash-profiles PRD, US-6 step 2). It has asked
+// everything by the time it quits, so the quit's own questions are skipped.
+const profileSwitch = createProfileSwitch({
+    questions: closeQuestions,
+    folders: profileFolders,
+    restart: profileRestart,
+    allowQuit: (allowed) => {
+        botRunsQuitConfirmed = allowed;
+        forceQuitConfirmed = allowed;
+    },
+});
+if (process.env.DASH_E2E === "1") {
+    globalThis.__profileSwitch = profileSwitch;
 }
 
 // Phase 2B unsaved-changes guard for app quit (Cmd+Q / File → Quit /
