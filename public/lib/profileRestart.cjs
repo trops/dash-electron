@@ -27,6 +27,7 @@ function createProfileRestart({
     onError = () => {},
 }) {
     let wanted = null;
+    let more = {};
     let byUpdater = false;
     let listening = false;
 
@@ -35,7 +36,8 @@ function createProfileRestart({
         const id = wanted;
         wanted = null;
         try {
-            folders.openNext(id);
+            folders.openNext(id, { deleting: more.remove });
+            if (more.lastThing) more.lastThing();
         } catch (e) {
             // Dash is already closing: come back in the profile it was in.
             onError(e);
@@ -48,11 +50,19 @@ function createProfileRestart({
     }
 
     return {
-        /** Quit, then open profile `id`. Throws when it can't be opened. */
-        switchTo(id) {
+        /**
+         * Quit, then open profile `id`. Throws when it can't be opened.
+         * @param {{ again?: boolean, remove?: string,
+         *   lastThing?: () => void }} [opts]
+         *   again: restart even when it's the open one
+         *   remove: the open profile's id, to delete it once `id` is open
+         *   lastThing: done as Dash closes, before the restart
+         */
+        switchTo(id, opts = {}) {
             folders.assertCanOpen(id);
-            if (folders.current().id === id) return false;
+            if (!opts.again && folders.current().id === id) return false;
             wanted = id;
+            more = opts;
             byUpdater = !env.DASH_RESTART_CODE && !!updateReady();
             // Added now, not at startup, so it runs after the handlers that
             // save things on the way out.
@@ -67,6 +77,7 @@ function createProfileRestart({
         /** The quit was cancelled: stay in this profile. */
         cancel() {
             wanted = null;
+            more = {};
             byUpdater = false;
         },
     };

@@ -106,8 +106,44 @@ const {
 // Before anything reads userData: open the chosen profile's own folder
 // (off unless DASH_PROFILE_FOLDERS=1).
 const profileFolders = require("./lib/profileFolders.cjs");
-const openedProfile = profileFolders.openAtStart(app);
+// One Dash at a time on the same data: another could write in the middle of a
+// move or a switch. The one that's open comes to the front instead.
+const oneAtATime = process.env.DASH_PROFILE_FOLDERS === "1";
+if (oneAtATime && !app.requestSingleInstanceLock()) {
+    app.exit(0);
+    return;
+}
+// Today's profiles get a folder each, once, before any of Dash starts: then
+// this start does only that, and restarts.
+if (require("./lib/profileMoveStart.cjs").moveFirst({ app, dialog })) return;
+const openedProfile = profileFolders.openAtStart(app, process.env, {
+    appId: require("./appIdentifier").resolveAppIdentifier(
+        process.env,
+        readPackageName()
+    ),
+});
+let profileCopies = null;
+if (openedProfile) {
+    // dash-core reads both as it loads: what's the computer's, and what its
+    // pages can ask of the profiles.
+    globalThis.__dashDataFolders = openedProfile.shared;
+    profileCopies = require("./lib/profileCopies.cjs").createProfileCopies({
+        folders: profileFolders,
+        core: () => require("@trops/dash-core/electron"),
+        appId: openedProfile.appId,
+        getWindow: () => mainWindow,
+    });
+    globalThis.__dashProfileHost =
+        require("./lib/profileHost.cjs").createProfileHost({
+            folders: profileFolders,
+            copies: profileCopies,
+            shell: () => require("electron").shell,
+            profileSwitch: () => profileSwitch,
+        });
+}
 const { createProfileRestart } = require("./lib/profileRestart.cjs");
+const { createProfileSwitch } = require("./lib/profileSwitch.cjs");
+const { createCloseQuestions } = require("./lib/closeQuestions.cjs");
 const widgetDrafts = require("./widgetDrafts.cjs");
 const {
     applyWindowHardening,
@@ -232,8 +268,8 @@ if (!isDev) {
 let updateState = "idle"; // idle | checking | downloaded
 let manualCheckInProgress = false;
 
-// Restarts Dash into another profile's folder. Nothing in the app calls it
-// yet (US-6 steps 2 and 5); tests reach it through globalThis.
+// Restarts Dash into another profile's folder; profileSwitch (below) waits
+// for the bots first. dash-core's pages reach it through __dashProfileHost.
 const profileRestart = createProfileRestart({
     app,
     folders: profileFolders,
@@ -4196,6 +4232,14 @@ app.whenReady().then(() => {
     if (openedProfile?.problem) {
         logger.warn("[profiles]", openedProfile.problem);
     }
+    if (openedProfile) {
+        profileFolders
+            .finishDeleting((dir) => require("electron").shell.trashItem(dir))
+            .then((id) => id && profileCopies.forget(id))
+            .catch((err) =>
+                logger.error("[profiles] not in the Trash yet", err.message)
+            );
+    }
 
     buildMenu();
     createWindow();
@@ -4371,54 +4415,50 @@ let botRunsQuitConfirmed = false;
  */
 function holdQuitForRunningBots(quit, onCancel = null) {
     if (botRunsQuitConfirmed || process.env.DASH_E2E === "1") return true;
-    let running = [];
-    try {
-        running = botController.listRunning() || [];
-    } catch (_e) {
-        running = [];
-    }
-    if (!running.length) return true;
-    const names = running.map((r) => r.name);
-    const opts = {
-        type: "warning",
-        buttons: ["Stop them and quit", "Quit when they finish", "Cancel"],
-        defaultId: 1,
-        cancelId: 2,
-        title: "Bots are running",
-        message:
-            running.length === 1
-                ? `${names[0]} is still running.`
-                : `${running.length} bots are still running.`,
-        detail:
-            running.length === 1
+    const choice = closeQuestions.askAboutBots({
+        verb: "quit",
+        detail: (names) =>
+            names.length === 1
                 ? "If you stop it now, its run is saved as Interrupted."
                 : `${names.join(
                       ", "
                   )}.\n\nIf you stop them now, their runs are saved as Interrupted.`,
-    };
-    const win = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
-    const choice = win
-        ? dialog.showMessageBoxSync(win, opts)
-        : dialog.showMessageBoxSync(opts);
-    if (choice === 0) {
-        botRunsQuitConfirmed = true;
-        botController
-            .interruptAll()
-            .catch((err) =>
-                logger.warn("[bots] interrupt on quit failed", err.message)
-            )
-            .finally(quit);
-    } else if (choice === 1) {
-        botController.whenIdle().then(() => {
-            botRunsQuitConfirmed = true;
-            quit();
-        });
-    } else {
+    });
+    if (choice === "none") return true;
+    if (choice === "cancel") {
         profileRestart.cancel();
         if (onCancel) onCancel();
+        return false;
     }
+    closeQuestions.settle(choice).then((goOn) => {
+        if (!goOn) return;
+        botRunsQuitConfirmed = true;
+        quit();
+    });
     return false;
 }
+
+// What's asked, and waited for, before Dash closes.
+const closeQuestions = createCloseQuestions({
+    dialog,
+    botController,
+    getMainWindow: () => mainWindow,
+    getWindows: () => BrowserWindow.getAllWindows(),
+    warn: (...args) => logger.warn(...args),
+});
+
+// Opens another profile (dash-profiles PRD, US-6 step 2). dash-core's page
+// has asked everything by then, so the quit's own questions are skipped.
+const profileSwitch = createProfileSwitch({
+    questions: closeQuestions,
+    folders: profileFolders,
+    restart: profileRestart,
+    allowQuit: (allowed) => {
+        botRunsQuitConfirmed = allowed;
+        forceQuitConfirmed = allowed;
+    },
+    onError: (err) => logger.error("[profiles] switch failed", err.message),
+});
 
 // Phase 2B unsaved-changes guard for app quit (Cmd+Q / File → Quit /
 // dock context-menu quit). Same shape as the window `close` handler
@@ -4535,6 +4575,10 @@ app.on("window-all-closed", () => {
         mainWindow = null;
         app.quit();
     }
+});
+
+app.on("second-instance", () => {
+    if (oneAtATime && app.isReady()) showMainWindow();
 });
 
 app.on("activate", () => {

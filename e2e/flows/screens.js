@@ -30,6 +30,8 @@ const SCREENS = [
     "skills",
     // A step that opens in the Workflow, and where messages go.
     "stepflow",
+    // Profiles that are separate setups (off unless DASH_PROFILE_FOLDERS=1).
+    "profiles",
     // DASH-374: what Dash opens on, the first screen and the home screen.
     "start",
 ];
@@ -42,7 +44,13 @@ const SHARDS = [
     { name: "botsettings", screens: ["botsettings"] },
     {
         name: "settings",
-        screens: ["settings", "dashsettings", "addbot", "bots-and-teams"],
+        screens: [
+            "settings",
+            "dashsettings",
+            "addbot",
+            "bots-and-teams",
+            "profiles",
+        ],
     },
     { name: "widgets", screens: ["widgets"] },
     { name: "create", screens: ["create"] },
