@@ -1,6 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { launchApp, closeApp } = require("../helpers/electron-app");
 const { startTestServer, stopTestServer } = require("../helpers/test-server");
+const { openSettings } = require("../helpers/open-settings");
 
 /**
  * Theme from URL — End-to-End
@@ -38,10 +39,7 @@ test.afterAll(async () => {
 
 async function openThemeFromUrl(win) {
     const sidebar = win.locator("aside");
-    await win
-        .getByRole("button", { name: "Settings", exact: true })
-        .first()
-        .click();
+    await openSettings(win);
     await win.waitForTimeout(1000);
     await win
         .getByRole("dialog")

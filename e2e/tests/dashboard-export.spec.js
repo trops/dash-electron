@@ -9,6 +9,7 @@ const {
     restoreFileDialogs,
 } = require("../helpers/file-dialog-override");
 const { seedInstalledWidgets } = require("../helpers/seed-widgets");
+const { openSettings } = require("../helpers/open-settings");
 
 /**
  * Dashboard export — UI flow + zip output validation
@@ -103,10 +104,7 @@ test.afterAll(async () => {
 
 test("export a dashboard to .zip via Settings → Dashboards", async () => {
     await test.step("open Settings → Dashboards, select the seeded workspace", async () => {
-        await window
-            .getByRole("button", { name: "Settings", exact: true })
-            .first()
-            .click();
+        await openSettings(window);
         await window.waitForTimeout(1000);
         await window
             .getByRole("dialog")

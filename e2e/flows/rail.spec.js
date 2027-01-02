@@ -132,10 +132,7 @@ test("R11 A question to the lead is a conversation, not a job", async ({
         page.locator('[data-testid="planner-chat"]').first()
     ).toContainText("What's left on DASH-264?");
     // Settings › Jobs lists the real ones only.
-    await page
-        .getByRole("button", { name: /^Settings/ })
-        .first()
-        .click();
+    await F.openSettings(page);
     await page
         .locator('nav[aria-label="Settings sections"]')
         .getByRole("button", { name: /^Jobs/ })

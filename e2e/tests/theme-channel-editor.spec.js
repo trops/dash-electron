@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { launchApp, closeApp } = require("../helpers/electron-app");
+const { openSettings } = require("../helpers/open-settings");
 
 /**
  * Theme Studio → Channel Editor — E2E.
@@ -61,10 +62,7 @@ async function closeChannelEditor(win) {
 
 test("Theme Studio → Channel Editor — selected indicator + exact-match round trip", async () => {
     // ---- Step 1: navigate to the Studio --------------------------------
-    await window
-        .getByRole("button", { name: "Settings", exact: true })
-        .first()
-        .click();
+    await openSettings(window);
     await window.waitForTimeout(1000);
     await window
         .getByRole("dialog")

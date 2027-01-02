@@ -2,6 +2,7 @@ const { test, expect } = require("@playwright/test");
 const path = require("path");
 const { launchApp, closeApp } = require("../helpers/electron-app");
 const { seedInstalledWidgets } = require("../helpers/seed-widgets");
+const { openSettings } = require("../helpers/open-settings");
 
 /**
  * Widget uninstall — UI flow
@@ -36,10 +37,7 @@ test.afterAll(async () => {
 
 test("uninstall a widget from Settings → Widgets", async () => {
     await test.step("open Settings → Widgets, confirm 3 widgets", async () => {
-        await window
-            .getByRole("button", { name: "Settings", exact: true })
-            .first()
-            .click();
+        await openSettings(window);
         await window.waitForTimeout(1000);
         await window
             .getByRole("dialog")

@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { launchApp, closeApp } = require("../helpers/electron-app");
+const { openSettings } = require("../helpers/open-settings");
 
 /**
  * Settings → Folders — Create
@@ -29,10 +30,7 @@ test.afterAll(async () => {
 
 test("create folder via Settings → Folders", async () => {
     await test.step("open Settings → Folders", async () => {
-        await window
-            .getByRole("button", { name: "Settings", exact: true })
-            .first()
-            .click();
+        await openSettings(window);
         await window.waitForTimeout(1000);
         await window
             .getByRole("button", { name: "Folders", exact: true })

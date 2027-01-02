@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { launchApp, closeApp } = require("../helpers/electron-app");
+const { openSettings } = require("../helpers/open-settings");
 
 /**
  * Themes — "New Theme" opens the ThemeManagerModal with all 5
@@ -26,10 +27,7 @@ test.afterAll(async () => {
 });
 
 test("Themes → New Theme opens ThemeManagerModal with all 5 creation modes", async () => {
-    await window
-        .getByRole("button", { name: "Settings", exact: true })
-        .first()
-        .click();
+    await openSettings(window);
     await window.waitForTimeout(1000);
     await window
         .getByRole("dialog")

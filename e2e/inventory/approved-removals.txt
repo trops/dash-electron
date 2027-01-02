@@ -556,3 +556,13 @@ settings/MCP Server :: switch · set_team_settings :: DASH-373
 settings/MCP Server :: switch · test_team :: DASH-373
 settings/MCP Server :: switch · update_bot :: DASH-373
 settings/MCP Server :: button · Choose :: DASH-373
+
+# Settings is the first item of the account menu at the foot of the nav, no
+# longer a button of its own there (John, 2027-01-01, by voice: "Yeah, I still
+# think it should", and again with the first screen, "1 2 3 sound good as
+# discussed"). The account menu's screen here is account-menu.
+# Also approved then, and never in this list's screens: the Welcome window
+# with its Kitchen Sink offer, "Pick a dashboard" with its Search and New
+# Dashboard, and opening the last dashboard at start. The home screen and the
+# first screen replace them (flows HS1 to HS9, FS1 to FS8).
+* :: button · Settings :: DASH-374
