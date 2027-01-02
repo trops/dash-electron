@@ -85,6 +85,7 @@ jobs:
     flows:
         permissions:
             contents: read
+            actions: read
         uses: ./.github/workflows/e2e-flows.yml
         with:
             screens: ${{ github.event_name == 'pull_request' && 'changed' || 'all' }}

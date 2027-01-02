@@ -26,7 +26,10 @@ const r = spawnSync(
     {
         stdio: "inherit",
         cwd: path.resolve(__dirname, "../.."),
-        env: { ...process.env, STORIES_ONLY: tickets.join(",") },
+        env: {
+            ...process.env,
+            STORIES_ONLY: tickets.join(",") || process.env.STORIES_ONLY || "",
+        },
     }
 );
 process.exit(r.status == null ? 2 : r.status);

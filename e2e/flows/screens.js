@@ -38,9 +38,10 @@ const SHARDS = [
     { name: "dashboard", screens: ["dashboard"] },
     { name: "layout", screens: ["layout"] },
     { name: "botsettings", screens: ["botsettings"] },
+    { name: "settings", screens: ["settings"] },
     {
-        name: "settings",
-        screens: ["settings", "dashsettings", "addbot", "bots-and-teams"],
+        name: "dashsettings-bots",
+        screens: ["dashsettings", "addbot", "bots-and-teams"],
     },
     { name: "widgets", screens: ["widgets"] },
     { name: "create", screens: ["create"] },
@@ -54,4 +55,19 @@ const SHARDS = [
     },
 ];
 
-module.exports = { SCREENS, SHARDS };
+// The story check's parts, about 8 minutes each: DASH-350 and DASH-337 take
+// 4 to 6 minutes on their own. The last part runs every ticket the others don't name, so a new one is never left out.
+const LONG = [
+    ["DASH-350", "DASH-338", "DASH-333"],
+    ["DASH-337", "DASH-334", "DASH-335", "DASH-342"],
+];
+const STORY_SHARDS = [
+    ...LONG.map((t, i) => ({
+        name: String(i + 1),
+        only: t.join(","),
+        skip: "",
+    })),
+    { name: "rest", only: "", skip: LONG.flat().join(",") },
+];
+
+module.exports = { SCREENS, SHARDS, STORY_SHARDS };

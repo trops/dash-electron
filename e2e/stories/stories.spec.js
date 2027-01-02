@@ -104,6 +104,8 @@ const APPROVED = fs
     .map((l) => l.split(" :: "))
     .filter((p) => p.length >= 3);
 const only = (process.env.STORIES_ONLY || "").split(",").filter(Boolean);
+// CI's last part: every ticket the other parts don't name.
+const skip = (process.env.STORIES_SKIP || "").split(",").filter(Boolean);
 
 // A static file server for the Storybook build.
 const TYPES = {
@@ -220,7 +222,7 @@ async function renderStory(browser, base, id) {
 }
 
 const tickets = [...new Set(STATES.map((s) => s.ticket))].filter(
-    (t) => !only.length || only.includes(t)
+    (t) => (!only.length || only.includes(t)) && !skip.includes(t)
 );
 const results = [];
 let browser, server, base, ids;

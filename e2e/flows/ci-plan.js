@@ -9,8 +9,8 @@
  *
  * Prints JSON: { matrix: { include: [{ name, screens, part }] },
  * inventory: bool, why: string }. `matrix.include` is empty when nothing
- * needs a shard. With GITHUB_OUTPUT set it also writes `matrix`, `any`,
- * `inventory` and `why` there.
+ * needs a shard. `stories` is the story check's parts; `full`: every screen
+ * runs, and both checks. With GITHUB_OUTPUT set it also writes each there.
  *
  * A changed file maps to screens like this (when unsure: every screen):
  *   e2e/flows/<screen>.spec.js         that screen
@@ -22,7 +22,7 @@
  *                                      every screen, and the inventory
  */
 const fs = require("fs");
-const { SCREENS, SHARDS } = require("./screens");
+const { SCREENS, SHARDS, STORY_SHARDS } = require("./screens");
 
 // Every screen has a shard (a new spec added to SCREENS but no shard would
 // otherwise never run in CI).
@@ -42,7 +42,7 @@ const NOTHING = [
     /^e2e\/playwright\.config\.js$/,
     /\.test\.c?js$/,
     /^e2e\/flows\/(sync-actions|ci-summary)\.js$/,
-    /^scripts\/(?!copyDashReactFonts\.js$)/,
+    /^scripts\/(?!(copyDashReactFonts|fullPass)\.js$)/,
     /^\.github\/(?!workflows\/(e2e-flows|pr-ci)\.yml$)/,
     /^test-results\//,
     /^\.gitignore$/,
@@ -113,6 +113,8 @@ const out = {
     matrix: { include },
     any: include.length > 0,
     inventory: p.inventory,
+    stories: { include: STORY_SHARDS },
+    full: p.inventory && p.screens.length === SCREENS.length,
     why: p.why,
 };
 console.log(JSON.stringify(out, null, 1));
@@ -123,6 +125,8 @@ if (process.env.GITHUB_OUTPUT) {
             `matrix=${JSON.stringify(out.matrix)}`,
             `any=${out.any}`,
             `inventory=${out.inventory}`,
+            `stories=${JSON.stringify(out.stories)}`,
+            `full=${out.full}`,
             `why=${out.why.replace(/\n/g, " ")}`,
             "",
         ].join("\n")
