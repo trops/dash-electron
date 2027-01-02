@@ -272,7 +272,8 @@ describe("changes", () => {
         put(work, `${APP}/provider-holds.json`, ["run evil"]);
         open("default");
         assert.equal(get("default", PROVIDERS).Search.mcpConfig, undefined);
-        put(work, `${APP}/provider-holds.json`, []);
+        // Not a list: dash-core takes it as holding nothing.
+        put(work, `${APP}/provider-holds.json`, {});
         open("default");
         assert.equal(
             get("default", PROVIDERS).Search.mcpConfig.command,

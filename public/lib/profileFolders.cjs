@@ -28,7 +28,12 @@ const { randomUUID } = require("crypto");
 const sharing = require("./profileSharing.cjs");
 const { createItems, KINDS } = require("./profileItems.cjs");
 const { usedBy } = require("./profileUses.cjs");
-const { copyOwned, copyDashboards, copyAccount } = require("./profileNew.cjs");
+const {
+    copyOwned,
+    copyDashboards,
+    copyAccount,
+    copyWelcomed,
+} = require("./profileNew.cjs");
 
 const DEFAULT_ID = "default";
 const INDEX_FILE = "profile-folders.json";
@@ -308,6 +313,7 @@ function create(
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     try {
         if (platform === "win32") copyWindowsKey(root, dir);
+        copyWelcomed(from, dir);
         const items = createItems(appId);
         if (basedOnOpen || duplicate) copyOwned(items, from, dir);
         if (duplicate) copyDashboards(items, from, dir);

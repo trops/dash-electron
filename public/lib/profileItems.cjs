@@ -158,7 +158,9 @@ function createItems(appId) {
             const p = own(connections.read(dir), key);
             if (!p || !p.type) return "It isn't here any more.";
             const held = readJson(inApp(dir, "provider-holds.json"), []);
-            return p.needsRunApproval || held.includes(reachOf(p))
+            // As dash-core reads it: anything but a list holds nothing.
+            const isHeld = Array.isArray(held) && held.includes(reachOf(p));
+            return p.needsRunApproval || isHeld
                 ? "It needs your OK to run first."
                 : null;
         },

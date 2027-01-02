@@ -8,7 +8,7 @@
  */
 
 const path = require("path");
-const { copy, readJson, names } = require("./profileMoveFiles.cjs");
+const { copy, readJson } = require("./profileMoveFiles.cjs");
 const { KINDS, saveJson } = require("./profileItems.cjs");
 const { takeKeys } = require("./profileAccounts.cjs");
 const { ownKeys } = require("./profileSharing.cjs");
@@ -25,6 +25,12 @@ const SINGLE_FILES = [
 /** The Dash account's sign-in. */
 function copyAccount(from, to) {
     copy(path.join(from, ACCOUNT_FILE), path.join(to, ACCOUNT_FILE));
+}
+
+/** Welcome to Dash, seen: it isn't shown again in each new profile. */
+function copyWelcomed(from, to) {
+    const f = "dash-onboarding.json";
+    copy(path.join(from, f), path.join(to, f));
 }
 
 function copySingles(from, to) {
@@ -111,11 +117,16 @@ function copyDashboards(items, from, to) {
             pause: { global: false, bots: Object.keys(bots) },
         },
     });
-    for (const f of names(from)) {
-        if (/^dash-onboarding\.json$|^dash-install\.json$/.test(f)) {
-            copy(path.join(from, f), path.join(to, f));
-        }
-    }
+    copy(
+        path.join(from, "dash-install.json"),
+        path.join(to, "dash-install.json")
+    );
 }
 
-module.exports = { copyOwned, copyDashboards, copySingles, copyAccount };
+module.exports = {
+    copyOwned,
+    copyDashboards,
+    copySingles,
+    copyAccount,
+    copyWelcomed,
+};
