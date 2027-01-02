@@ -63,7 +63,8 @@ test("smoke: fresh launch renders critical chrome with no errors", async () => {
         await expect(sidebar).toBeVisible({ timeout: 5000 });
         // Three sidebar affordances every user sees on a fresh launch.
         // If any goes missing, the home screen has regressed.
-        // (The nav: the + beside Dash, search, Settings.)
+        // (The nav: the + beside Dash, search, the account menu, which has
+        // Settings.)
         await expect(
             sidebar.getByRole("button", { name: "Make something" })
         ).toBeVisible({ timeout: 5000 });
@@ -71,16 +72,14 @@ test("smoke: fresh launch renders critical chrome with no errors", async () => {
             sidebar.getByPlaceholder("Search or run…").first()
         ).toBeVisible({ timeout: 5000 });
         await expect(
-            sidebar.getByText("Settings", { exact: true }).first()
+            sidebar.getByRole("button", { name: /^Account: / }).first()
         ).toBeVisible({ timeout: 5000 });
     });
 
-    await test.step("empty-state copy is visible on first launch", async () => {
-        // `empty-state.spec.js` pins the specific copy; we just confirm
-        // the empty surface is reachable (not blocked by a modal or
-        // black screen).
+    await test.step("the first screen is visible on first launch", async () => {
+        // e2e/flows/start.spec.js tests it; here, only that it shows.
         await expect(
-            window.getByText("No dashboards open", { exact: false })
+            window.getByText("Hi, I'm Dash Lead", { exact: true })
         ).toBeVisible({ timeout: 5000 });
     });
 

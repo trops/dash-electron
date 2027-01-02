@@ -11,6 +11,7 @@ const {
     seedAuthToken,
     clearAuthToken,
 } = require("../helpers/auth-token-injector");
+const { openSettings } = require("../helpers/open-settings");
 
 /**
  * Widget update badge — UI surface for `checkUpdates`
@@ -95,10 +96,7 @@ test.afterAll(async () => {
 
 test("Settings → Widgets shows Update badge when registry has a newer version", async () => {
     await test.step("open Settings → Widgets", async () => {
-        await window
-            .getByRole("button", { name: "Settings", exact: true })
-            .first()
-            .click();
+        await openSettings(window);
         await window.waitForTimeout(1000);
         await window
             .getByRole("dialog")

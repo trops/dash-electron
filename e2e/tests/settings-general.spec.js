@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { launchApp, closeApp } = require("../helpers/electron-app");
+const { openSettings } = require("../helpers/open-settings");
 
 /**
  * Settings → General — toggle Debug Mode
@@ -29,10 +30,7 @@ test.afterAll(async () => {
 
 test("Settings → General renders + Debug Mode toggle works", async () => {
     await test.step("open Settings → General", async () => {
-        await window
-            .getByRole("button", { name: "Settings", exact: true })
-            .first()
-            .click();
+        await openSettings(window);
         await window.waitForTimeout(1000);
         await window
             .getByRole("button", { name: "General", exact: true })

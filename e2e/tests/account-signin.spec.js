@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { launchApp, closeApp } = require("../helpers/electron-app");
+const { openSettings } = require("../helpers/open-settings");
 
 /**
  * Account — signed-out UI surfaces the Sign In affordance
@@ -33,10 +34,7 @@ test.afterEach(async () => {
 });
 
 async function openAccountPane(win) {
-    await win
-        .getByRole("button", { name: "Settings", exact: true })
-        .first()
-        .click();
+    await openSettings(win);
     await win.waitForTimeout(1000);
     await win
         .getByRole("dialog")

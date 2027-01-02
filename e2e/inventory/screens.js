@@ -7,6 +7,10 @@
  * baseline (`npm run test:inventory -- --update`).
  */
 const F = require("../flows/_flows");
+const {
+    openSettings: openSettingsWindow,
+    settingsButton,
+} = require("../helpers/open-settings");
 
 const click = async (loc) => {
     await loc.first().click({ timeout: 8000 });
@@ -18,7 +22,8 @@ const WIDGETS = "Code Factory (Dash widgets)";
 
 async function openSettings(page, item) {
     await F.home(page);
-    await click(page.getByRole("button", { name: /^Settings/ }));
+    await openSettingsWindow(page);
+    await page.waitForTimeout(500);
     if (item)
         await click(
             page
@@ -98,6 +103,33 @@ async function editMode(page, dash = "Code Factory") {
 }
 
 const SCREENS = [
+    // What Dash opens on, and the account menu (DASH-374).
+    ...(F.core.has("start-screen")
+        ? [
+              {
+                  name: "home",
+                  go: async (p) => {
+                      await F.home(p);
+                      await click(
+                          p.getByRole("button", {
+                              name: "Dash: all your dashboards",
+                          })
+                      );
+                      await p
+                          .locator('[data-testid="home-card"]')
+                          .first()
+                          .waitFor();
+                  },
+              },
+              {
+                  name: "account-menu",
+                  go: async (p) => {
+                      await F.home(p);
+                      await settingsButton(p);
+                  },
+              },
+          ]
+        : []),
     // dashboard, view mode
     { name: "dashboard", go: (p) => F.home(p) },
     { name: "dashboard/widgets", go: (p) => F.home(p, WIDGETS) },

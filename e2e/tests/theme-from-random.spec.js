@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { launchApp, closeApp } = require("../helpers/electron-app");
+const { openSettings } = require("../helpers/open-settings");
 
 /**
  * Theme from Random — wizard smoke test (via ThemeManagerModal).
@@ -26,10 +27,7 @@ test.afterAll(async () => {
 });
 
 test("Theme from Random — palette renders + Regenerate produces fresh palette", async () => {
-    await window
-        .getByRole("button", { name: "Settings", exact: true })
-        .first()
-        .click();
+    await openSettings(window);
     await window.waitForTimeout(1000);
     await window
         .getByRole("dialog")

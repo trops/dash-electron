@@ -30,10 +30,7 @@ async function openSettings(page, section) {
     // A new profile has no dashboard to open first.
     await F.closeRail(page).catch(() => {});
     await page.keyboard.press("Escape");
-    await page
-        .getByRole("button", { name: /^Settings/ })
-        .first()
-        .click();
+    await F.openSettings(page);
     await nav(page).getByRole("button", { name: section }).first().click();
 }
 const openProfiles = async (page) => {

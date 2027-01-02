@@ -172,10 +172,15 @@ function within(promise, ms, what) {
 // dashboards' search) and the lead's launcher or right sidebar, hidden.
 async function hideShell(page) {
     await page.evaluate(() => {
-        const s = document.querySelector(
-            'input[type="search"], [role="searchbox"]'
-        );
-        const side = s && s.closest("aside, [role=complementary]");
+        // By its search box or, narrow (on a dashboard, DASH-374), where it
+        // has none, by the nav itself.
+        const side = [
+            'input[type="search"], [role="searchbox"]',
+            '[data-testid="dash-nav"]',
+        ]
+            .map((q) => document.querySelector(q))
+            .map((el) => el && el.closest("aside, [role=complementary]"))
+            .find(Boolean);
         if (side) side.setAttribute("data-e2e-shell", "");
         for (const l of document.querySelectorAll(
             '[data-testid="planner-launcher"], [data-testid="lead-dock"]'

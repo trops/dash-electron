@@ -7,6 +7,7 @@ const {
     overrideOpenDialog,
     restoreFileDialogs,
 } = require("../helpers/file-dialog-override");
+const { openSettings } = require("../helpers/open-settings");
 
 function copyDirSync(src, dest) {
     fs.mkdirSync(dest, { recursive: true });
@@ -76,10 +77,7 @@ test.afterAll(async () => {
 test("Load from Folder installs all widgets in the fixture directory", async () => {
     await test.step("open Settings → Widgets → Install picker", async () => {
         const sidebar = window.locator("aside");
-        await window
-            .getByRole("button", { name: "Settings", exact: true })
-            .first()
-            .click();
+        await openSettings(window);
         await window.waitForTimeout(1000);
         await window
             .getByRole("button", { name: "Widgets", exact: true })

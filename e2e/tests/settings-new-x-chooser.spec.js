@@ -1,5 +1,8 @@
 const { test, expect } = require("@playwright/test");
 const { launchApp, closeApp } = require("../helpers/electron-app");
+const {
+    openSettings: openSettingsWindow,
+} = require("../helpers/open-settings");
 
 /**
  * Audit #19 — consolidated "New X" chooser pattern.
@@ -47,10 +50,7 @@ test.afterAll(async () => {
 
 async function openSettings(sectionLabel) {
     const sidebar = window.locator("aside");
-    await window
-        .getByRole("button", { name: "Settings", exact: true })
-        .first()
-        .click();
+    await openSettingsWindow(window);
     await window.waitForTimeout(700);
     await window
         .getByRole("button", { name: sectionLabel, exact: true })

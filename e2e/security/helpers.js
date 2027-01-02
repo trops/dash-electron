@@ -14,6 +14,7 @@
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
+const { openSettings } = require("../helpers/open-settings");
 
 /**
  * Set the security flags by writing settings.json directly. Mirrors
@@ -197,10 +198,7 @@ async function clickJitDeny(window) {
 async function openPrivacyAndSecurity(window) {
     // Mirrors the navigation pattern in settings-general.spec.js:
     //   sidebar → Settings → <section>
-    await window
-        .getByRole("button", { name: "Settings", exact: true })
-        .first()
-        .click();
+    await openSettings(window);
     await window.waitForTimeout(1000);
     await window
         .getByRole("button", { name: "Permissions & approvals", exact: true })

@@ -86,10 +86,7 @@ test("J8 Approve / Send back on a waiting step", async () => {
 
 async function jobsPage(page) {
     await F.home(page);
-    await page
-        .getByRole("button", { name: /^Settings/ })
-        .first()
-        .click();
+    await F.openSettings(page);
     await page
         .locator('nav[aria-label="Settings sections"]')
         .getByRole("button", { name: /^Jobs/ })

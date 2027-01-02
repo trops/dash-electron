@@ -739,6 +739,8 @@ async function withFolders(page) {
             await window.mainApi.menuItems.saveMenuItem(appId, m);
     }, F.APP_ID);
     await F.reload(page);
+    // Dash opens on its home screen: show a dashboard.
+    if (await F.startPage(page).count()) await F.reopenLast(page);
     // The shown dashboard isn't in a folder: Uncategorized opens by itself.
     await expect(inFolder(page, "Uncategorized", "Probe")).toBeVisible();
 }
@@ -788,7 +790,7 @@ test("SB9 Collapsed: + first, a folder's icon lists its dashboards", async ({
     await page.getByRole("button", { name: "Collapse sidebar" }).click();
     await expect(nav(page).getByRole("button").first()).toHaveAttribute(
         "title",
-        "Make something"
+        F.core.has("start-screen") ? "Home" : "Make something"
     );
     await nav(page).getByTitle("Uncategorized").click();
     const menu = page.locator('[data-testid="nav-dashboards-menu"]');
@@ -799,10 +801,7 @@ test("SB9 Collapsed: + first, a folder's icon lists its dashboards", async ({
 
 test("SB4 Settings opens Settings", async ({ app: { page } }) => {
     await F.home(page);
-    await page
-        .getByRole("button", { name: /^Settings/ })
-        .first()
-        .click();
+    await F.openSettings(page);
     await expect(
         page.locator('nav[aria-label="Settings sections"]')
     ).toBeVisible();
@@ -811,7 +810,7 @@ test("SB4 Settings opens Settings", async ({ app: { page } }) => {
 test("SB4b Settings shows its gear", async ({ app: { page } }) => {
     F.core.need("workflow-path", "the Settings gear (DASH-329)");
     await F.home(page);
-    const s = page.getByRole("button", { name: /^Settings/ }).first();
+    const s = await F.settingsButton(page);
     await expect(s.locator("svg")).toHaveCount(1);
 });
 

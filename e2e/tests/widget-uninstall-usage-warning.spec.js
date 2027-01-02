@@ -2,6 +2,7 @@ const { test, expect } = require("@playwright/test");
 const path = require("path");
 const { launchApp, closeApp } = require("../helpers/electron-app");
 const { seedInstalledWidgets } = require("../helpers/seed-widgets");
+const { openSettings } = require("../helpers/open-settings");
 
 /**
  * Widget uninstall — usage warning regression spec
@@ -85,10 +86,7 @@ test.afterAll(async () => {
 
 test("uninstall confirm modal warns about affected dashboards", async () => {
     await test.step("open Settings → Widgets, select Current Weather", async () => {
-        await window
-            .getByRole("button", { name: "Settings", exact: true })
-            .first()
-            .click();
+        await openSettings(window);
         await window.waitForTimeout(1000);
         await window
             .getByRole("dialog")

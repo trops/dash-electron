@@ -384,7 +384,6 @@ describe("a dashboard copied to other profiles", () => {
 describe("a profile made from a file", () => {
     it("holds the file until it's loaded, out of the page's list", async () => {
         put("dash-registry-auth.json", { token: "t" });
-        put("dash-onboarding.json", { onboarding: { completed: true } });
         const { id } = await host.createForLoad({
             name: "From a file",
             held: "locked",
@@ -398,8 +397,6 @@ describe("a profile made from a file", () => {
         const has = (p, f) => fs.existsSync(path.join(root, "Profiles", p, f));
         assert.equal(has(id, "dash-registry-auth.json"), false);
         assert.equal(has(mine.id, "dash-registry-auth.json"), true);
-        // Welcome to Dash isn't shown again.
-        assert.equal(has(id, "dash-onboarding.json"), true);
         assert.equal(await host.heldLoad(), null);
         folders.openNext(id);
         start();

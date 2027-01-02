@@ -27,12 +27,6 @@ function copyAccount(from, to) {
     copy(path.join(from, ACCOUNT_FILE), path.join(to, ACCOUNT_FILE));
 }
 
-/** Welcome to Dash, seen: it isn't shown again in each new profile. */
-function copyWelcomed(from, to) {
-    const f = "dash-onboarding.json";
-    copy(path.join(from, f), path.join(to, f));
-}
-
 function copySingles(from, to) {
     for (const f of SINGLE_FILES) copy(path.join(from, f), path.join(to, f));
 }
@@ -128,5 +122,4 @@ module.exports = {
     copyDashboards,
     copySingles,
     copyAccount,
-    copyWelcomed,
 };

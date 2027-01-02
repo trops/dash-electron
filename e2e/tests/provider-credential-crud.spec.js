@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { launchApp, closeApp } = require("../helpers/electron-app");
+const { openSettings } = require("../helpers/open-settings");
 
 /**
  * Provider — Credential CRUD
@@ -31,10 +32,7 @@ test.afterAll(async () => {
 
 test("create credential provider via Settings → Providers", async () => {
     await test.step("open Settings → Providers", async () => {
-        await window
-            .getByRole("button", { name: "Settings", exact: true })
-            .first()
-            .click();
+        await openSettings(window);
         await window.waitForTimeout(1000);
         await window
             .getByRole("button", { name: "Providers", exact: true })

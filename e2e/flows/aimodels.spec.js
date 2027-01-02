@@ -22,10 +22,7 @@ const item = (page, name) =>
         .first();
 async function open(page, name) {
     await F.home(page);
-    await page
-        .getByRole("button", { name: /^Settings/ })
-        .first()
-        .click();
+    await F.openSettings(page);
     await expect(nav(page)).toBeVisible();
     if (name) await item(page, name).click();
 }

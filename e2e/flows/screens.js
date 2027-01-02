@@ -32,6 +32,8 @@ const SCREENS = [
     "stepflow",
     // Profiles that are separate setups (off unless DASH_PROFILE_FOLDERS=1).
     "profiles",
+    // DASH-374: what Dash opens on, the first screen and the home screen.
+    "start",
 ];
 
 const SHARDS = [
@@ -58,7 +60,7 @@ const SHARDS = [
     { name: "skills", screens: ["skills", "stepflow"] },
     {
         name: "bar-rail-jobs-team",
-        screens: ["commandbar", "rail", "jobs", "teamsetup"],
+        screens: ["commandbar", "rail", "jobs", "teamsetup", "start"],
     },
 ];
 

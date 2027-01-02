@@ -11,10 +11,7 @@ const nav = (page) => page.locator('nav[aria-label="Settings sections"]');
 async function open(page) {
     F.core.need("bots-directory", "Settings › Bots & teams (DASH-340)");
     await F.home(page);
-    await page
-        .getByRole("button", { name: /^Settings/ })
-        .first()
-        .click();
+    await F.openSettings(page);
     await expect(nav(page)).toBeVisible();
     await nav(page)
         .getByRole("button", { name: /^Bots & teams/ })
