@@ -43,6 +43,10 @@ on:
                 description: "trops/dash-react ref whose screen map stories the story check uses (default main)"
                 type: string
                 default: ""
+            reuse:
+                description: "don't run again what already passed in full, on the same code (scripts/fullPass.js)"
+                type: boolean
+                default: true
     workflow_dispatch:
         inputs:
             dash_core:
@@ -60,6 +64,8 @@ on:
 
 permissions:
     contents: read
+    # To find an earlier full pass (scripts/fullPass.js). Callers grant it too.
+    actions: read
 
 env:
     # Same as the local .npmrc (scripts/defaultNpmrc.sh).
@@ -70,8 +76,13 @@ jobs:
         runs-on: ubuntu-latest
         outputs:
             matrix: ${{ steps.plan.outputs.matrix }}
-            any: ${{ steps.plan.outputs.any }}
-            inventory: ${{ steps.plan.outputs.inventory }}
+            stories: ${{ steps.plan.outputs.stories }}
+            full: ${{ steps.plan.outputs.full }}
+            any: ${{ steps.plan.outputs.any == 'true' && !steps.passed.outputs.run }}
+            inventory: ${{ steps.plan.outputs.inventory == 'true' && !steps.passed.outputs.run }}
+            react: ${{ steps.passed.outputs.react }}
+            pass: ${{ steps.passed.outputs.pass }}
+            passed: ${{ steps.passed.outputs.run }}
         steps:
             - uses: actions/checkout@v5
               with:
@@ -92,6 +103,26 @@ jobs:
                   else
                       node e2e/flows/ci-plan.js ${SCREENS:-all}
                   fi
+            # The same code passed in full before (a release, after its pull
+            # request): say so, and run nothing. Not for a dash-core or
+            # dash-react asked for by name, or a run started by hand. Any
+            # doubt (GitHub doesn't answer): everything runs.
+            - name: Did this already pass in full?
+              id: passed
+              if: inputs.dash_core == '' && inputs.dash_react == ''
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  REUSE: ${{ inputs.reuse }}
+              run: |
+                  react="$(git ls-remote https://github.com/trops/dash-react refs/heads/main | cut -f1)" || react=""
+                  [[ -n "$react" ]] || exit 0
+                  pass="$(node scripts/fullPass.js key "$react")" || exit 0
+                  echo "react=$react" >> "$GITHUB_OUTPUT"
+                  echo "pass=$pass" >> "$GITHUB_OUTPUT"
+                  [[ "$REUSE" == "true" ]] || exit 0
+                  run="$(node scripts/fullPass.js find "$pass")" || run=""
+                  echo "run=$run" >> "$GITHUB_OUTPUT"
+                  echo "${run:-Not yet: running it.}"
 
     flows:
         needs: plan
@@ -181,15 +212,19 @@ jobs:
     stories:
         needs: plan
         if: needs.plan.outputs.inventory == 'true'
+        name: stories (${{ matrix.name }})
         # Playwright's Chromium doesn't support ubuntu-latest (26.04) yet.
         runs-on: ubuntu-24.04
         timeout-minutes: 60
+        strategy:
+            fail-fast: false
+            matrix: ${{ fromJSON(needs.plan.outputs.stories) }}
         steps:
             - uses: actions/checkout@v5
             - uses: actions/checkout@v5
               with:
                   repository: trops/dash-react
-                  ref: ${{ inputs.dash_react || 'main' }}
+                  ref: ${{ inputs.dash_react || needs.plan.outputs.react || 'main' }}
                   path: .dash-react
             - uses: actions/setup-node@v5
               with:
@@ -216,6 +251,8 @@ jobs:
             - name: Stories vs the app (xvfb)
               env:
                   STORIES_DIR: ${{ github.workspace }}/.dash-react/storybook-static
+                  STORIES_ONLY: ${{ matrix.only }}
+                  STORIES_SKIP: ${{ matrix.skip }}
               run: xvfb-run -a npm run test:stories
             - name: Summary
               if: always()
@@ -226,7 +263,7 @@ jobs:
               if: always()
               uses: actions/upload-artifact@v4
               with:
-                  name: ${{ inputs.label }}stories
+                  name: ${{ inputs.label }}stories-${{ matrix.name }}
                   path: e2e/stories/report/
                   retention-days: 30
                   if-no-files-found: ignore
@@ -248,13 +285,14 @@ jobs:
                   node e2e/flows/ci-summary.js reports/*/report.md
             - name: Pass or block
               env:
+                  PASSED: ${{ needs.plan.outputs.passed }}
                   PLAN: ${{ needs.plan.result }}
                   FLOWS: ${{ needs.flows.result }}
                   INVENTORY: ${{ needs.inventory.result }}
                   STORIES: ${{ needs.stories.result }}
                   RELEASE: ${{ inputs.release }}
               run: |
-                  echo "plan: $PLAN, flows: $FLOWS, inventory: $INVENTORY"
+                  echo "plan: $PLAN, flows: $FLOWS, inventory: $INVENTORY, stories: $STORIES"
                   bad=()
                   [[ "$PLAN" == "success" ]] || bad+=("planning the shards ($PLAN)")
                   [[ "$FLOWS" == "success" || "$FLOWS" == "skipped" ]] || bad+=("the action flows ($FLOWS)")
@@ -269,4 +307,26 @@ jobs:
                       echo "### $msg" >> "$GITHUB_STEP_SUMMARY"
                       exit 1
                   fi
-                  echo "All e2e flow checks passed."
+                  if [[ -n "$PASSED" ]]; then
+                      echo "This exact code already passed the full set: $PASSED" | tee -a "$GITHUB_STEP_SUMMARY"
+                  else
+                      echo "All e2e flow checks passed."
+                  fi
+            # The full set ran on exactly this code and passed: a later run of
+            # the same code finds this and doesn't repeat it. The release gate
+            # needs the inventory's baseline, so no pass without one.
+            - name: Remember the full pass
+              id: full
+              if: >-
+                  needs.plan.outputs.full == 'true' && needs.plan.outputs.pass != ''
+                  && needs.flows.result == 'success' && needs.inventory.result == 'success'
+                  && needs.stories.result == 'success' && hashFiles('e2e/inventory/baseline.json') != ''
+              run: echo "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > full-pass.txt
+            - name: Keep the full pass
+              if: steps.full.outcome == 'success'
+              uses: actions/upload-artifact@v4
+              with:
+                  name: ${{ needs.plan.outputs.pass }}
+                  path: full-pass.txt
+                  retention-days: 14
+                  overwrite: true

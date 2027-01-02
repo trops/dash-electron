@@ -19,9 +19,14 @@ jobs:
     # removed" inventory, on this tag's commit, so against the dash-core in
     # its package-lock.json: the one this release ships. Nothing is created,
     # built or published unless it passes (create-release needs it).
+    #
+    # When the pull request's own checks already passed the full set on this
+    # exact code (only the app's version number may differ), that pass counts
+    # and the set isn't run a second time (scripts/fullPass.js).
     e2e-gate:
         permissions:
             contents: read
+            actions: read
         uses: ./.github/workflows/e2e-flows.yml
         with:
             screens: all
