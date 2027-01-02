@@ -106,6 +106,13 @@ const {
 // Before anything reads userData: open the chosen profile's own folder
 // (off unless DASH_PROFILE_FOLDERS=1).
 const profileFolders = require("./lib/profileFolders.cjs");
+// One Dash at a time on the same data: another could write in the middle of a
+// move or a switch. The one that's open comes to the front instead.
+const oneAtATime = process.env.DASH_PROFILE_FOLDERS === "1";
+if (oneAtATime && !app.requestSingleInstanceLock()) {
+    app.exit(0);
+    return;
+}
 // Today's profiles get a folder each, once, before any of Dash starts: then
 // this start does only that, and restarts.
 if (require("./lib/profileMoveStart.cjs").moveFirst({ app, dialog })) return;
@@ -4568,6 +4575,10 @@ app.on("window-all-closed", () => {
         mainWindow = null;
         app.quit();
     }
+});
+
+app.on("second-instance", () => {
+    if (oneAtATime && app.isReady()) showMainWindow();
 });
 
 app.on("activate", () => {
